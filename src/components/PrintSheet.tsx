@@ -12,18 +12,27 @@ const kft = (ft: number) => (ft / 1000).toFixed(1);
 const n1 = (x: number) => round(x, 1).toFixed(1);
 const n2 = (x: number) => round(x, 2).toFixed(2);
 
+/** Width of the sheet in CSS pixels: 277 mm (see print.css). */
+const SHEET_WIDTH_PX = (277 / 25.4) * 96;
+
 /** Scales the fixed-size sheet down to the screen width; printing uses the real size. */
 export function PrintSheet(props: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const sheetWidth = el.firstElementChild?.getBoundingClientRect().width ?? 0;
-    const fit = () => setZoom(sheetWidth ? Math.min(1, el.clientWidth / sheetWidth) : 1);
+    // Measured on the parent: the scaled element's own size depends on the zoom, and
+    // observing it fed the result back into itself, which made the sheet flicker.
+    const parent = ref.current?.parentElement;
+    if (!parent) return;
+    const fit = () => {
+      const style = getComputedStyle(parent);
+      const width = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const next = Math.min(1, Math.floor((width / SHEET_WIDTH_PX) * 1000) / 1000);
+      setZoom((z) => (Math.abs(z - next) < 0.002 ? z : next));
+    };
     fit();
     const ro = new ResizeObserver(fit);
-    ro.observe(el);
+    ro.observe(parent);
     return () => ro.disconnect();
   }, []);
   return (
