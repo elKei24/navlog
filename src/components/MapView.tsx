@@ -138,6 +138,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    if (import.meta.env.DEV) (window as unknown as { __map: MlMap }).__map = map;
     map.addControl(new NavigationControl({ visualizePitch: false }));
     map.addControl(new ScaleControl({ unit: 'nautical' }));
     // Original label colours of the vector style, restored when leaving the satellite view.

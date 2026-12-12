@@ -71,7 +71,7 @@ label > input, label > select, label > textarea { color: var(--text); font-size:
 .maplibregl-ctrl button.active { background: #dbeafe; }
 .basemap-ctrl button { font-size: 16px; }
 .labels-ctrl button { font-weight: 700; font-size: 13px; }
-.wp-marker { position: relative; width: 14px; height: 14px; cursor: pointer; }
+.wp-marker { width: 14px; height: 14px; cursor: pointer; } /* MapLibre positions it absolutely, so no position rule here */
 .wp-dot { width: 14px; height: 14px; border-radius: 50%; background: #c026d3; border: 2px solid #fff; box-shadow: 0 0 0 1px #86198f; }
 .wp-marker.endpoint .wp-dot { background: #1d4ed8; box-shadow: 0 0 0 1px #1e3a8a; }
 .wp-marker.selected .wp-dot { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245,158,11,.4), 0 0 0 1px #b45309; }
