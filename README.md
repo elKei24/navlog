@@ -1,7 +1,7 @@
 # Navlog
 
 [![CI](https://github.com/elKei24/navlog/actions/workflows/ci.yml/badge.svg)](https://github.com/elKei24/navlog/actions/workflows/ci.yml)
-[![Deploy site](https://github.com/elKei24/navlog/actions/workflows/pages.yml/badge.svg)](https://github.com/elKei24/navlog/actions/workflows/pages.yml)
+[![Release](https://github.com/elKei24/navlog/actions/workflows/release.yml/badge.svg)](https://github.com/elKei24/navlog/actions/workflows/release.yml)
 [![Renovate](https://github.com/elKei24/navlog/actions/workflows/renovate.yml/badge.svg)](https://github.com/elKei24/navlog/actions/workflows/renovate.yml)
 
 **Open the app: <https://elkei24.github.io/navlog/>**

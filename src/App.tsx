@@ -159,10 +159,11 @@ export function App() {
             href="https://github.com/elKei24/navlog"
             target="_blank"
             rel="noopener noreferrer"
-            title="Source on GitHub"
+            title={`Navlog ${__APP_VERSION__} · Source on GitHub`}
           >
             <GitHubIcon />
             <span>GitHub</span>
+            <small className="version">{__APP_VERSION__}</small>
           </a>
         </div>
       </header>

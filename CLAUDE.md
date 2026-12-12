@@ -17,6 +17,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 ## Commits
 
 - Conventional Commits for messages and PR titles (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`, ...). CI rejects other PR titles.
+- The type decides about a release: `feat`, `fix`, `perf`, `refactor`, `build`, `style` and `revert` on `main` cut one and deploy it, `docs`, `test`, `ci` and `chore` do not (`.releaserc.json`). Pick the type by whether the built app changes.
 - Commits are GPG-signed; the git config does this. Do not pass `--no-gpg-sign`.
 - The human is the sole author. Note AI assistance with the kernel-style trailer, for example `Assisted-by: Claude:claude-fable-5-1`.
   Do not add `Co-Authored-By`, `Claude-Session` or any other AI trailer.
