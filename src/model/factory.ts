@@ -1,5 +1,5 @@
 import { identityCard } from '../nav/compass';
-import type { Aircraft, Navlog, Waypoint } from './types';
+import type { Aircraft, FrequencySection, FrequencySectionKind, Navlog, Waypoint } from './types';
 
 export const newId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -60,8 +60,7 @@ export function newNavlog(partial: Partial<Navlog> = {}): Navlog {
     extraDistance: 0,
     notes: '',
     waypoints: [],
-    frequencies: [],
-    alternateFrequencies: [],
+    frequencySections: defaultFrequencySections(),
     fieldElevationDeparture: '',
     fieldElevationDestination: '',
     defaultWeather: { windDir: 0, windSpeed: 0, qnh: 1013, temp: null },
@@ -70,3 +69,11 @@ export function newNavlog(partial: Partial<Navlog> = {}): Navlog {
     ...partial,
   };
 }
+
+export function newFrequencySection(kind: FrequencySectionKind, partial: Partial<FrequencySection> = {}): FrequencySection {
+  return { id: newId(), kind, title: kind === 'custom' ? 'En route' : '', frequencies: [], ...partial };
+}
+
+/** The three sections a fresh navlog starts with. */
+export const defaultFrequencySections = (): FrequencySection[] =>
+  (['departure', 'destination', 'alternate'] as const).map((kind) => newFrequencySection(kind));

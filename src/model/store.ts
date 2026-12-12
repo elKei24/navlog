@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { EMPTY_DATABASE, type Aircraft, type Database, type Navlog } from './types';
+import { upgradeNavlog } from './upgrade';
 
 export const STORAGE_KEY = 'navlog.db';
 
@@ -15,9 +16,6 @@ function load(): Database {
     return EMPTY_DATABASE;
   }
 }
-
-/** Fills in fields that older versions of the app did not store. */
-export const upgradeNavlog = (n: Navlog): Navlog => ({ ...n, departure: n.departure ?? '', destination: n.destination ?? '' });
 
 let db: Database = typeof localStorage === 'undefined' ? EMPTY_DATABASE : load();
 const listeners = new Set<() => void>();

@@ -59,6 +59,17 @@ export interface Frequency {
   value: string;
 }
 
+export type FrequencySectionKind = 'departure' | 'destination' | 'alternate' | 'custom';
+
+/** A titled group of frequencies, one box column on the printed sheet. */
+export interface FrequencySection {
+  id: string;
+  kind: FrequencySectionKind;
+  /** Empty: derived from the kind, i.e. the departure, destination or alternate name (see `sectionTitle`). */
+  title: string;
+  frequencies: Frequency[];
+}
+
 export interface Navlog {
   id: string;
   title: string;
@@ -82,9 +93,8 @@ export interface Navlog {
   extraDistance: number;
   notes: string;
   waypoints: Waypoint[];
-  /** Departure/destination and alternate frequencies. */
-  frequencies: Frequency[];
-  alternateFrequencies: Frequency[];
+  /** By default one section each for departure, destination and alternate; the pilot can add, rename and remove sections. */
+  frequencySections: FrequencySection[];
   fieldElevationDeparture: string;
   fieldElevationDestination: string;
   /** Weather used where nothing is entered at any waypoint. */

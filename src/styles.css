@@ -188,7 +188,11 @@ input.inherited::placeholder { color: var(--text); font-style: italic; }
 .fuel-table tr.total th, .fuel-table tr.total td.num { font-weight: 700; color: var(--text); border-top: 1px solid var(--border-strong); }
 .fuel-table tr.bad th, .fuel-table tr.bad td { color: var(--danger); font-weight: 700; border-top: 1px solid var(--border-strong); }
 .fuel-table input.narrow { width: 4.5em; text-align: right; }
-.freq-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.freq-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+.freq-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+.freq-head input { min-width: 0; width: 100%; font-weight: 600; }
+.freq-kind { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; min-width: 70px; }
+.freq-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
 .freq-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; margin-bottom: 4px; }
 .freq-row input { min-width: 0; width: 100%; }
 .freq-list > button { margin-top: 4px; }

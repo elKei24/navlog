@@ -95,9 +95,9 @@ The **Flight & fuel** view holds everything that is not a waypoint:
 
 - **Flight**: title, date, pilot, call sign (defaults to the aircraft's), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
 - **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
-- **Additional distance** ("Ad2Trip") is entered below the table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
+- **Additional distance** is entered below the table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
 - **Default weather**, see above.
-- **Frequencies** for the departure and destination and for the alternate, printed in the frequency box of the sheet.
+- **Frequencies** in sections. A new navlog has one section each for the departure, the destination and the alternate; their titles follow those names unless you type your own. Add sections for en-route stations (FIS, a TMA, a CTR you cross), rename them and remove the ones you do not need. Each section is one column of the frequency box on the sheet, two side by side.
 
 The date matters: the magnetic variation is computed from the World Magnetic Model for the date of the flight.
 

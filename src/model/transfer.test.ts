@@ -37,6 +37,37 @@ describe('transfer', () => {
   });
 });
 
+describe('upgrade', () => {
+  it('turns the old frequency lists into sections', async () => {
+    const { upgradeNavlog } = await import('./upgrade');
+    const { frequencySections, departure, destination, ...rest } = newNavlog({ title: 'Old' });
+    const old = { ...rest, frequencies: [{ label: 'TWR', value: '118.100' }], alternateFrequencies: [{ label: 'INFO', value: '123.500' }] };
+    const n = upgradeNavlog(old);
+    expect(n.departure).toBe('');
+    expect(n.destination).toBe('');
+    expect(n.frequencySections.map((s) => [s.kind, s.frequencies.length])).toEqual([['departure', 1], ['destination', 0], ['alternate', 1]]);
+    expect('frequencies' in n).toBe(false);
+    expect(upgradeNavlog(newNavlog({ frequencySections: [] })).frequencySections).toEqual([]);
+  });
+
+  it('is applied to imported files', () => {
+    const n = newNavlog({ title: 'Imported' });
+    const text = serialize({ navlogs: [{ ...n, frequencySections: undefined as never, frequencies: [{ label: 'GND', value: '121.900' }] } as never] });
+    const parsed = parse(text);
+    expect(parsed.navlogs[0]?.frequencySections[0]?.frequencies).toEqual([{ label: 'GND', value: '121.900' }]);
+  });
+
+  it('derives section titles from the flight', async () => {
+    const { sectionTitle } = await import('./frequencies');
+    const n = newNavlog({ waypoints: [newWaypoint({ name: 'LECN' }), newWaypoint({ name: 'LEVC' })], alternate: 'LECH' });
+    expect(n.frequencySections.map((s) => sectionTitle(s, n))).toEqual(['LECN', 'LEVC', 'LECH']);
+    const [first] = n.frequencySections;
+    expect(sectionTitle({ ...first!, title: 'Castellón' }, n)).toBe('Castellón');
+    expect(sectionTitle({ id: 'x', kind: 'custom', title: '', frequencies: [] }, n)).toBe('Section');
+    expect(sectionTitle({ id: 'x', kind: 'alternate', title: '', frequencies: [] }, newNavlog())).toBe('Alternate');
+  });
+});
+
 describe('endpoints', () => {
   it('fall back to the ends of the route', async () => {
     const { departureName, destinationName } = await import('./endpoints');

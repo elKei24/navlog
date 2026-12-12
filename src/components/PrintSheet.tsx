@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
-import { departureName, destinationName } from '../model/endpoints';
-import type { Aircraft, Navlog } from '../model/types';
+import { KIND_LABEL, sectionTitle } from '../model/frequencies';
+import type { Aircraft, FrequencySection, Navlog } from '../model/types';
 
 interface Props {
   navlog: Navlog;
@@ -51,9 +51,11 @@ function Sheet({ navlog, aircraft, computed }: Props) {
   const legs = computed.legs;
   const fuelCell = (x: number) => `${n1(x)} ${unit}`;
   const callsign = navlog.callsign || aircraft?.callsign || '';
-  const departure = departureName(navlog);
-  const destination = destinationName(navlog);
-  const freqRows = Math.max(navlog.frequencies.length, navlog.alternateFrequencies.length, 3);
+  // The frequency box has two columns; sections are laid out in pairs, each pair with at least two lines to write on.
+  const sectionPairs: [FrequencySection, FrequencySection | undefined][] = [];
+  navlog.frequencySections.forEach((section, i) => {
+    if (i % 2 === 0) sectionPairs.push([section, navlog.frequencySections[i + 1]]);
+  });
 
   return (
     <div className="sheet">
@@ -80,7 +82,7 @@ function Sheet({ navlog, aircraft, computed }: Props) {
         <table className="sheet-fuel">
           <tbody>
             <tr><th>Taxi Fuel:</th><td>{fuelCell(f.taxi)}</td><th>Reserve Fuel:</th><td>{fuelCell(f.reserve)}</td></tr>
-            <tr><th>Trip Fuel:</th><td>{fuelCell(f.trip)}</td><th>Ad2Trip Fuel:</th><td>{fuelCell(f.extra)}</td></tr>
+            <tr><th>Trip Fuel:</th><td>{fuelCell(f.trip)}</td><th>Add. Dist. Fuel:</th><td>{fuelCell(f.extra)}</td></tr>
             <tr><th>Cont Fuel:</th><td>{fuelCell(f.contingency)}</td><th>Total Req Fuel:</th><td>{fuelCell(f.required)}</td></tr>
             <tr><th>Alt Fuel:</th><td>{fuelCell(f.alternate)}</td><th>Fuel on Board:</th><td>{fuelCell(f.onBoard)}</td></tr>
           </tbody>
@@ -88,7 +90,7 @@ function Sheet({ navlog, aircraft, computed }: Props) {
         <div className="sheet-info">
           <div className="sheet-info-row">
             <span><b>Alt:</b> {navlog.alternate}</span>
-            <span><b>Ad2Trip:</b> {navlog.extraDistance ? `${navlog.extraDistance} NM` : '–'}</span>
+            <span><b>Add. distance:</b> {navlog.extraDistance ? `${navlog.extraDistance} NM` : '–'}</span>
             <span><b>RoC/RoD:</b> {computed.climbNote}</span>
           </div>
           <div className="sheet-notes"><b>Notes:</b> {navlog.notes}</div>
@@ -178,7 +180,7 @@ function Sheet({ navlog, aircraft, computed }: Props) {
             <tr className="totals">
               <td rowSpan={2} className="c-fix grey" />
               <td className="grey" />
-              <td colSpan={9} className="total-row"><b>Ad2Trip »</b></td>
+              <td colSpan={9} className="total-row"><b>Add. distance »</b></td>
               <TotalCells distance={computed.extra.distance} time={computed.extra.time} fuel={computed.extra.fuel} />
             </tr>
             <tr className="totals">
@@ -204,21 +206,27 @@ function Sheet({ navlog, aircraft, computed }: Props) {
           </table>
           <table className="sheet-freq">
             <thead>
-              <tr><th colSpan={4} className="dark">Airport Frequencies</th></tr>
-              <tr><th colSpan={2}>Dep./Dest.</th><th colSpan={2}>Alt.</th></tr>
-              <tr><td colSpan={2} className="center">{departure}{destination && destination !== departure ? ` / ${destination}` : ''}</td><td colSpan={2} className="center">{navlog.alternate}</td></tr>
+              <tr><th colSpan={4} className="dark">Frequencies</th></tr>
             </thead>
             <tbody>
-              {Array.from({ length: freqRows }, (_, i) => {
-                const a = navlog.frequencies[i];
-                const b = navlog.alternateFrequencies[i];
-                return (
-                  <tr key={i}>
-                    <td>{a?.label}</td><td className="num">{a?.value}</td>
-                    <td>{b?.label}</td><td className="num">{b?.value}</td>
+              {sectionPairs.map(([a, b], p) => (
+                <Fragment key={a.id}>
+                  <tr>
+                    <th colSpan={2}>{printedTitle(a, navlog)}</th>
+                    <th colSpan={2}>{b ? printedTitle(b, navlog) : ''}</th>
                   </tr>
-                );
-              })}
+                  {Array.from({ length: Math.max(a.frequencies.length, b?.frequencies.length ?? 0, 2) }, (_, i) => {
+                    const fa = a.frequencies[i];
+                    const fb = b?.frequencies[i];
+                    return (
+                      <tr key={`${p}-${i}`}>
+                        <td>{fa?.label}</td><td className="num">{fa?.value}</td>
+                        <td>{fb?.label}</td><td className="num">{fb?.value}</td>
+                      </tr>
+                    );
+                  })}
+                </Fragment>
+              ))}
               <tr className="elev"><th>Field Elev</th><td>{navlog.fieldElevationDeparture}</td><th>Field Elev</th><td>{navlog.fieldElevationDestination}</td></tr>
               <tr><th>Block In</th><td /><th colSpan={2} className="center">Log Time</th></tr>
               <tr><th>Block Out</th><td /><td colSpan={2} /></tr>
@@ -281,4 +289,13 @@ function TotalCells({ distance, time, fuel }: { distance: number; time: number; 
       <td className="num total-cell">{n1(fuel)}</td>
     </>
   );
+}
+
+const KIND_ABBREVIATION = { departure: 'Dep.', destination: 'Dest.', alternate: 'Alt.' };
+
+/** Section header in the frequency box: the kind as a prefix, unless the title already says it. */
+function printedTitle(section: FrequencySection, navlog: Navlog): string {
+  const title = sectionTitle(section, navlog);
+  if (section.kind === 'custom' || title === KIND_LABEL[section.kind]) return title;
+  return `${KIND_ABBREVIATION[section.kind]} ${title}`;
 }

@@ -71,7 +71,9 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `waypoints.ts` | Pure helpers that return a changed navlog: insert, update, remove, move, reverse. Also `effectiveAltitudes`, which resolves inherited altitudes, and `defaultName` / `DEFAULT_NAME` for "WP n" names. |
 | `endpoints.ts` | Departure and destination names: the fields when set, else the ends of the route. |
 | `compute.ts` | `compute(navlog, aircraft)` turns a navlog into legs, totals and the fuel plan. Also the formatting helpers (`fmtHeading`, `fmtSigned`, `formatMinutes`, `round`). |
-| `store.ts` | The localStorage-backed store: `useDatabase()` for components (via `useSyncExternalStore`) and `actions` to change it. `upgradeNavlog` fills in fields that older versions did not store. |
+| `store.ts` | The localStorage-backed store: `useDatabase()` for components (via `useSyncExternalStore`) and `actions` to change it. |
+| `upgrade.ts` | `upgradeNavlog` fills in fields that older versions did not store, for stored and for imported data. |
+| `frequencies.ts` | Titles of the frequency sections, derived from the departure, destination and alternate when not set. |
 | `transfer.ts` | Export file format, validation on import, file download. |
 
 ### `src/components/`
@@ -103,7 +105,7 @@ A navlog holds its waypoints inline, in route order. A waypoint has a position, 
 
 Export files have the same shape plus a header (`format: "navlog"`, `version: 1`, `exportedAt`). Import validates the structure, fills in fields that older files lack, and merges by id.
 
-When you add a field to `Navlog` or `Waypoint`, give it a default in `factory.ts`, fill it in for stored data in `upgradeNavlog` (`store.ts`) and for imported data in `transfer.ts`, so that old data keeps loading.
+When you add a field to `Navlog` or `Waypoint`, give it a default in `factory.ts`, and fill it in for old data in `upgradeNavlog` (`upgrade.ts`), which both the store and the importer apply, so that old data keeps loading.
 
 ## The computation
 

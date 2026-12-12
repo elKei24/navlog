@@ -1,6 +1,7 @@
 // Export and import of the stored data as JSON files.
 
 import type { Aircraft, Database, Navlog } from './types';
+import { upgradeNavlog } from './upgrade';
 
 export interface TransferFile {
   format: 'navlog';
@@ -40,9 +41,7 @@ function checkNavlog(x: unknown): Navlog {
     if (!isRecord(w) || typeof w.id !== 'string' || typeof w.lat !== 'number' || typeof w.lon !== 'number') throw new Error(`Invalid waypoint in navlog ${String(x.title)}`);
     if (typeof w.altitude !== 'number') w.altitude = null;
   }
-  if (typeof x.departure !== 'string') x.departure = '';
-  if (typeof x.destination !== 'string') x.destination = '';
-  return x as unknown as Navlog;
+  return upgradeNavlog(x as unknown as Navlog);
 }
 
 /** Parses an exported file or a raw database. Throws with a readable message on bad input. */

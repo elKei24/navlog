@@ -1,6 +1,8 @@
 import { round, type Computed } from '../model/compute';
 import { departureName, destinationName } from '../model/endpoints';
-import type { Aircraft, Frequency, Navlog } from '../model/types';
+import { newFrequencySection } from '../model/factory';
+import { defaultSectionTitle, KIND_LABEL } from '../model/frequencies';
+import type { Aircraft, Frequency, FrequencySection, FrequencySectionKind, Navlog } from '../model/types';
 import { NumField, TextField } from '../ui/fields';
 
 interface Props {
@@ -18,6 +20,12 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
   const dw = navlog.defaultWeather;
   const dep = departureName(navlog);
   const dest = destinationName(navlog);
+  const addSection = (kind: FrequencySectionKind) => {
+    const sections = [...navlog.frequencySections, newFrequencySection(kind)];
+    // Keep the standard sections in their usual order, custom ones go to the end.
+    const order: FrequencySectionKind[] = ['departure', 'destination', 'alternate', 'custom'];
+    set({ frequencySections: sections.sort((a, b) => order.indexOf(a.kind) - order.indexOf(b.kind)) });
+  };
   return (
     <div className="flight-panel">
       <section className="card">
@@ -67,27 +75,56 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
       <section className="card">
         <h3>Frequencies</h3>
         <div className="freq-columns">
-          <FrequencyList title={dep || dest ? `${dep}${dest && dest !== dep ? ` / ${dest}` : ''}` : 'Departure / destination'} list={navlog.frequencies} onChange={(frequencies) => set({ frequencies })} />
-          <FrequencyList title={`Alternate ${navlog.alternate}`} list={navlog.alternateFrequencies} onChange={(alternateFrequencies) => set({ alternateFrequencies })} />
+          {navlog.frequencySections.map((section) => (
+            <FrequencySectionEditor
+              key={section.id}
+              section={section}
+              navlog={navlog}
+              onChange={(next) => set({ frequencySections: navlog.frequencySections.map((x) => (x.id === section.id ? next : x)) })}
+              onRemove={() => set({ frequencySections: navlog.frequencySections.filter((x) => x.id !== section.id) })}
+            />
+          ))}
         </div>
+        <div className="freq-add">
+          {(['departure', 'destination', 'alternate'] as const)
+            .filter((kind) => !navlog.frequencySections.some((x) => x.kind === kind))
+            .map((kind) => (
+              <button key={kind} type="button" onClick={() => addSection(kind)}>+ {KIND_LABEL[kind]}</button>
+            ))}
+          <button type="button" onClick={() => addSection('custom')}>+ Section</button>
+        </div>
+        <p className="hint">A section is one column of the frequency box on the sheet. Add sections for en-route stations such as FIS or a TMA, rename them freely, and remove the ones you do not need.</p>
       </section>
     </div>
   );
 }
 
-function FrequencyList({ title, list, onChange }: { title: string; list: Frequency[]; onChange: (list: Frequency[]) => void }) {
-  const update = (i: number, patch: Partial<Frequency>) => onChange(list.map((f, j) => (i === j ? { ...f, ...patch } : f)));
+function FrequencySectionEditor({ section, navlog, onChange, onRemove }: { section: FrequencySection; navlog: Navlog; onChange: (section: FrequencySection) => void; onRemove: () => void }) {
+  const list = section.frequencies;
+  const setList = (frequencies: Frequency[]) => onChange({ ...section, frequencies });
+  const update = (i: number, patch: Partial<Frequency>) => setList(list.map((f, j) => (i === j ? { ...f, ...patch } : f)));
+  const fallback = defaultSectionTitle(section, navlog);
   return (
     <div className="freq-list">
-      <h4>{title}</h4>
+      <div className="freq-head">
+        <span className="freq-kind">{KIND_LABEL[section.kind]}</span>
+        <TextField
+          value={section.title}
+          onCommit={(v) => onChange({ ...section, title: v })}
+          placeholder={fallback || (section.kind === 'custom' ? 'Title' : KIND_LABEL[section.kind])}
+          aria-label="Section title"
+          title={section.kind === 'custom' ? 'Title of the section' : `Empty: the ${KIND_LABEL[section.kind].toLowerCase()} of the flight`}
+        />
+        <button type="button" className="danger" aria-label="Remove section" title="Remove section" onClick={onRemove}>×</button>
+      </div>
       {list.map((f, i) => (
         <div key={i} className="freq-row">
           <TextField value={f.label} onCommit={(v) => update(i, { label: v })} placeholder="TWR" aria-label="Station" />
           <TextField value={f.value} onCommit={(v) => update(i, { value: v })} placeholder="118.100" aria-label="Frequency" />
-          <button type="button" className="danger" aria-label="Remove" onClick={() => onChange(list.filter((_, j) => j !== i))}>×</button>
+          <button type="button" className="danger" aria-label="Remove" onClick={() => setList(list.filter((_, j) => j !== i))}>×</button>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...list, { label: '', value: '' }])}>+ Frequency</button>
+      <button type="button" onClick={() => setList([...list, { label: '', value: '' }])}>+ Frequency</button>
     </div>
   );
 }
