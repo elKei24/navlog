@@ -56,9 +56,9 @@ function labelGeoJson(wps: Waypoint[]): FeatureCollection {
 
 type Basemap = 'satellite' | 'streets' | 'topo';
 const BASEMAPS: { id: Basemap; label: string; title: string }[] = [
-  { id: 'satellite', label: '🛰', title: 'Satellite imagery' },
-  { id: 'streets', label: '🗺', title: 'Street map' },
-  { id: 'topo', label: '⛰', title: 'Topographic map' },
+  { id: 'satellite', label: 'Sat', title: 'Satellite imagery' },
+  { id: 'streets', label: 'Map', title: 'Street map' },
+  { id: 'topo', label: 'Topo', title: 'Topographic map' },
 ];
 const readBasemap = (): Basemap => {
   const v = localStorage.getItem(BASEMAP_KEY);

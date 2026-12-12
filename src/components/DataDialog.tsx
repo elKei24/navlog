@@ -98,8 +98,8 @@ export function DataDialog({ open, onClose, current }: Props) {
                   {pending.data.navlogs.length} navlog(s) ({known(pending.data.navlogs, db.navlogs)} already here).
                 </p>
                 <ul className="hint">
-                  {pending.data.aircraft.map((a) => <li key={a.id}>✈ {a.registration}</li>)}
-                  {pending.data.navlogs.map((n) => <li key={n.id}>🧭 {n.date} · {n.title || 'untitled'} ({n.waypoints.length} waypoints)</li>)}
+                  {pending.data.aircraft.map((a) => <li key={a.id}>Aircraft {a.registration}</li>)}
+                  {pending.data.navlogs.map((n) => <li key={n.id}>Navlog {n.date} · {n.title || 'untitled'} ({n.waypoints.length} waypoints)</li>)}
                 </ul>
                 <p className="hint">Entries that are already here are replaced by the imported version, everything else is kept.</p>
                 <button type="button" className="primary" onClick={doImport}>Import</button>
