@@ -128,9 +128,13 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
             placeholder="C172"
           />
         </label>
-        <label>
+        <label title="Empty: the registration">
           Call sign
-          <TextField value={aircraft.callsign} onCommit={(v) => update({ callsign: v })} />
+          <TextField
+            value={aircraft.callsign}
+            onCommit={(v) => update({ callsign: v })}
+            placeholder={aircraft.registration}
+          />
         </label>
         <label>
           Fuel unit

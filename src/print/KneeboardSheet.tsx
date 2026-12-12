@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from 'react';
 import { fmtHeading, formatMinutes, round, type Leg } from '../model/compute';
-import { departureName, destinationName } from '../model/endpoints';
+import { callsign, departureName, destinationName } from '../model/endpoints';
 import { sectionTitle } from '../model/frequencies';
 import './kneeboard.css';
 import type { SheetProps } from './layout';
@@ -27,8 +27,8 @@ export function KneeboardSheet({ navlog, aircraft, computed }: SheetProps) {
   const f = computed.fuel;
   const wps = navlog.waypoints;
   const legs = computed.legs;
-  const callsign = navlog.callsign || aircraft?.callsign || aircraft?.registration || '';
-  const acLine = [aircraft?.type, aircraft?.registration !== callsign && aircraft?.registration]
+  const sign = callsign(navlog, aircraft);
+  const acLine = [aircraft?.type, aircraft?.registration !== sign && aircraft?.registration]
     .filter(Boolean)
     .join(' · ');
   const takeoffFuel = f.onBoard - f.taxi;
@@ -39,7 +39,7 @@ export function KneeboardSheet({ navlog, aircraft, computed }: SheetProps) {
     <div className="sheet kb">
       <section className="kb-panel">
         <header className="kb-head">
-          <div className="kb-callsign">{callsign || ' '}</div>
+          <div className="kb-callsign">{sign || ' '}</div>
           <div className="kb-route">
             <div className="kb-route-names">
               {departureName(navlog)} <Arrow dir="level" /> {destinationName(navlog)}
