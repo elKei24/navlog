@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { newAircraft, newNavlog, newWaypoint } from './factory';
-import { compute, derivedCas, fmtHeading, fmtSigned, formatMinutes } from './compute';
+import {
+  altitudeWarning,
+  altitudeWarningText,
+  compute,
+  derivedCas,
+  fmtHeading,
+  fmtSigned,
+  formatMinutes,
+} from './compute';
 
 const aircraft = newAircraft({
   registration: 'OO-WAR',
@@ -121,6 +129,59 @@ describe('derivedCas', () => {
     // 1500 ft at 500 fpm = 3 min at 80 kt = 4 NM of 9 NM
     expect(derivedCas(aircraft, 9, 3000, 4500)).toBeCloseTo((4 * 80 + 5 * 100) / 9);
     expect(derivedCas(aircraft, 1, 0, 5000)).toBe(80);
+  });
+});
+
+describe('altitudeWarning', () => {
+  const rates = { climbRate: 500, descentRate: 400 };
+  it('is silent when the change fits, also exactly', () => {
+    expect(altitudeWarning(rates, 3000, 3000, 0, 0)).toBeUndefined();
+    expect(altitudeWarning(rates, 1000, 3000, 4, 90)).toBeUndefined();
+    expect(altitudeWarning(rates, 3000, 1000, 5, 90)).toBeUndefined();
+  });
+  it('warns about a climb that takes longer than the leg', () => {
+    expect(altitudeWarning(rates, 1000, 3000, 3, 90)).toEqual({
+      kind: 'climb',
+      change: 2000,
+      rate: 500,
+      requiredRate: 2000 / 3,
+      time: 4,
+      distance: 6,
+    });
+  });
+  it('checks a descent against the rate of descent', () => {
+    expect(altitudeWarning(rates, 3000, 1000, 4.5, 120)).toMatchObject({
+      kind: 'descent',
+      rate: 400,
+      time: 5,
+      distance: 10,
+    });
+  });
+  it('warns about a change on a leg without length', () => {
+    expect(altitudeWarning(rates, 1000, 2000, 0, 0)?.requiredRate).toBe(Infinity);
+  });
+  it('does not check against a rate that is not entered', () => {
+    expect(altitudeWarning({ climbRate: 0, descentRate: 0 }, 0, 9000, 1, 90)).toBeUndefined();
+  });
+});
+
+describe('compute altitude warnings', () => {
+  it('flags the leg that is too short for its climb, and only with an aircraft', () => {
+    const n = navlog();
+    // Leg 1 is about 8 NM; 6000 ft at 500 ft/min takes 12 min.
+    n.waypoints[1]!.altitude = 8000;
+    n.waypoints[2]!.altitude = 8000;
+    const c = compute(n, aircraft);
+    expect(c.legs[0]!.altitudeWarning).toMatchObject({ kind: 'climb', change: 6000, time: 12 });
+    expect(c.legs[1]!.altitudeWarning).toBeUndefined();
+    expect(altitudeWarningText(c.legs[0]!)).toMatch(
+      /^Climb of 6000 ft takes 12 min at 500 ft\/min \([\d.]+ NM\), but the leg is only [\d.]+ min \([\d.]+ NM\) long\. It would take \d+ ft\/min\.$/,
+    );
+    expect(altitudeWarningText(c.legs[1]!)).toBe('');
+    expect(compute(n, undefined).legs[0]!.altitudeWarning).toBeUndefined();
+  });
+  it('is silent on the unchanged route', () => {
+    expect(compute(navlog(), aircraft).legs.every((l) => !l.altitudeWarning)).toBe(true);
   });
 });
 

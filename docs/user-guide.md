@@ -37,8 +37,8 @@ Open **Aircraft** in the top bar. Each aircraft has:
 | --- | --- |
 | Registration, type, call sign | Printed in the header of the log. The call sign can be overridden per flight. |
 | Cruise CAS, climb CAS | The calibrated airspeed of each leg: the cruise value, or a mix of climb and cruise on legs that climb. |
-| Rate of climb | How much of a climbing leg is flown at climb speed. Also printed as "RoC/RoD" on the sheet. |
-| Rate of descent | Printed on the sheet for reference. |
+| Rate of climb | How much of a climbing leg is flown at climb speed, and whether a climb fits into its leg. Also printed as "RoC" on the classic sheet. |
+| Rate of descent | Whether a descent fits into its leg. |
 | Fuel flow, fuel unit | Fuel per leg and the fuel plan. Gallons or litres, the whole log uses the unit of the aircraft. |
 | Compass deviation card | For each magnetic heading 000, 030, …, 330, the compass heading to steer. The deviation of a leg is interpolated between the two nearest entries. Leave the card untouched if you have none; it then adds nothing. |
 
@@ -76,6 +76,8 @@ Interpolated weather values and inherited altitudes are shown in italics.
 ### Altitudes
 
 An altitude is entered at a waypoint and holds until the next waypoint that has one. A leg runs from the altitude of its first waypoint to the altitude of its second; climbing legs are flown partly at climb speed.
+
+If a leg is too short for its climb or descent at the aircraft's rate of climb or descent, the altitude of the leg is marked ⚠ in red and a line above the table says how long the change takes and what rate the leg would need. The check uses the leg's planned time, so it follows the wind. Lengthen the leg, change the altitudes, or spread the change over more legs. Without an aircraft, or with a rate of 0, nothing is checked.
 
 You can leave the altitude of a waypoint empty. It then flies at the altitude of the previous waypoint, and keeps following it: change the previous waypoint's altitude, and every following waypoint without an altitude of its own changes with it. New waypoints start that way. The inherited altitude is shown in italics. The first waypoint without an altitude uses 3000 ft.
 

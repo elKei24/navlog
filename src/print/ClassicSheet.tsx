@@ -93,7 +93,7 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
               <b>Add. distance:</b> {navlog.extraDistance ? `${navlog.extraDistance} NM` : '–'}
             </span>
             <span>
-              <b>RoC/RoD:</b> {computed.climbNote}
+              <b>RoC:</b> {computed.climbNote}
             </span>
           </div>
           <div className="sheet-notes">
