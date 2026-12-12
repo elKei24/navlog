@@ -166,7 +166,10 @@ The sheet is HTML with sizes in millimetres (`print.css`), laid out for A4 lands
 npm test
 ```
 
-Vitest runs every `src/**/*.test.ts`. The navigation maths and the model are covered; the components are not unit-tested. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
+Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and the model are covered; the components are not unit-tested.
+
+- `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
+- `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
 
 ## Continuous integration and deployment
 
