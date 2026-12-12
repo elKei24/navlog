@@ -70,10 +70,10 @@ function Sheet({ navlog, aircraft, computed }: Props) {
           </tr>
           <tr>
             <th>Oil level:</th><td />
-            <th>Startup:</th><td className="z">Z</td>
-            <th>Takeoff:</th><td className="z">Z</td>
-            <th>Landing:</th><td className="z">Z</td>
-            <th>Shutdown:</th><td className="z">Z</td>
+            <th>Block out:</th><td className="z">Z</td>
+            <th>Block in:</th><td className="z">Z</td>
+            <th>Hobbs out:</th><td />
+            <th>Hobbs in:</th><td />
             <th>Landings:</th><td />
           </tr>
         </tbody>
@@ -228,8 +228,6 @@ function Sheet({ navlog, aircraft, computed }: Props) {
                 </Fragment>
               ))}
               <tr className="elev"><th>Field Elev</th><td>{navlog.fieldElevationDeparture}</td><th>Field Elev</th><td>{navlog.fieldElevationDestination}</td></tr>
-              <tr><th>Block In</th><td /><th colSpan={2} className="center">Log Time</th></tr>
-              <tr><th>Block Out</th><td /><td colSpan={2} /></tr>
             </tbody>
           </table>
           <div className="sheet-side-notes"><b>Notes:</b></div>
