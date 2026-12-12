@@ -150,6 +150,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
   const mapRef = useRef<MlMap | null>(null);
   const markersRef = useRef(new globalThis.Map<string, Marker>());
   const [loaded, setLoaded] = useState(false);
+  // Phones fold the hint behind a button. Until the user toggles it, it shows only for an empty route.
+  const [hintOpen, setHintOpen] = useState<boolean | null>(null);
   // The map's event handlers are registered once, so they read the latest props from a ref.
   const stateRef = useRef({ navlog, selectedId, onSelect, onChange });
   useLayoutEffect(() => {
@@ -306,6 +308,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     });
     map.on('mouseenter', 'route-hit', () => (map.getCanvas().style.cursor = 'copy'));
     map.on('mouseleave', 'route-hit', () => (map.getCanvas().style.cursor = ''));
+    // Like the compact attribution, the hint gets out of the way once the map is dragged.
+    map.on('drag', () => setHintOpen(false));
     map.on('moveend', () => {
       const c = map.getCenter();
       localStorage.setItem(
@@ -406,10 +410,22 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     map.fitBounds(b, { padding: 60, maxZoom: 12, duration: 0 });
   }, [navlog.id, navlog.waypoints, loaded]);
 
+  const showHint = hintOpen ?? navlog.waypoints.length === 0;
+
   return (
     <div className="map-wrap">
       <div ref={containerRef} className="map" />
-      <div className="map-hint">
+      <button
+        type="button"
+        className="map-hint-toggle"
+        aria-label="How to use the map"
+        aria-expanded={showHint}
+        aria-controls="map-hint"
+        onClick={() => setHintOpen(!showHint)}
+      >
+        ?
+      </button>
+      <div id="map-hint" className={showHint ? 'map-hint open' : 'map-hint'}>
         {navlog.waypoints.length === 0
           ? 'Click on the map to place the first waypoint.'
           : 'Click to add a waypoint after the selected one, click on a leg to insert, drag markers to move.'}
