@@ -2,8 +2,61 @@
   color-scheme: light;
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 14px;
+  --bg: #f3f4f6;
+  --panel: #fff;
+  --border: #d1d5db;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #1d4ed8;
+  --danger: #b91c1c;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
-.topbar { display: flex; align-items: center; gap: 12px; padding: 6px 12px; background: #1f2937; color: #fff; }
-.topbar h1 { font-size: 16px; margin: 0; }
+html, body, #root { height: 100%; }
+body { margin: 0; color: var(--text); background: var(--bg); }
+#root { display: flex; flex-direction: column; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--border); background: #fff; border-radius: 4px; padding: 4px 10px; }
+button:hover { background: #f9fafb; }
+button:disabled { opacity: .5; cursor: default; }
+button.danger { color: var(--danger); border-color: var(--danger); }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+input, select, textarea { border: 1px solid var(--border); border-radius: 4px; padding: 3px 6px; background: #fff; }
+input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; outline-offset: -1px; }
+label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--muted); }
+label > input, label > select, label > textarea { color: var(--text); font-size: 14px; }
+.hint { color: var(--muted); font-size: 12px; margin: 4px 0; }
+.spacer { flex: 1; }
+
+.topbar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #1f2937; color: #fff; flex-wrap: wrap; }
+.topbar h1 { font-size: 16px; margin: 0 8px 0 0; }
+.topbar button { background: #374151; color: #fff; border-color: #4b5563; }
+.topbar button:hover { background: #4b5563; }
+.topbar select { background: #374151; color: #fff; border-color: #4b5563; max-width: 40vw; }
+
+.main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.empty { padding: 24px; text-align: center; font-size: 16px; }
+
+/* Dialogs */
+.dialog { border: none; border-radius: 8px; padding: 0; max-width: min(960px, 96vw); width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.dialog::backdrop { background: rgba(0,0,0,.4); }
+.dialog-body { padding: 16px 20px 20px; }
+.dialog-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.dialog-header h2 { margin: 0; font-size: 18px; }
+.close { border: none; background: none; font-size: 22px; line-height: 1; padding: 0 6px; }
+
+.aircraft-layout { display: grid; grid-template-columns: 200px 1fr; gap: 20px; }
+.aircraft-list ul { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.aircraft-list li button { width: 100%; text-align: left; display: flex; flex-direction: column; }
+.aircraft-list li button.selected { border-color: var(--accent); background: #eff6ff; }
+.aircraft-list li button span { font-size: 12px; color: var(--muted); }
+.aircraft-form { display: flex; flex-direction: column; gap: 12px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
+.deviation-card { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
+.deviation-card table { border-collapse: collapse; width: 100%; }
+.deviation-card th { font-weight: 500; font-size: 12px; color: var(--muted); padding: 2px; }
+.deviation-card td { padding: 2px; }
+.deviation-card td input { width: 100%; min-width: 2.5em; text-align: center; padding: 3px 2px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 640px) {
+  .aircraft-layout { grid-template-columns: 1fr; }
+}

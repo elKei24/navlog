@@ -1,0 +1,197 @@
+// Derives the leg values of a navlog from its waypoints, the aircraft and the weather.
+
+import { isaTemp, pressureAltitude, trueAirspeed, windTriangle } from '../nav/air';
+import { deviation } from '../nav/compass';
+import { bearingDeg, distanceNm, midpoint } from '../nav/geo';
+import { magneticVariation } from '../nav/variation';
+import { weatherAt, type Weather, type WeatherSample } from '../nav/weather';
+import type { Aircraft, Navlog, Waypoint } from './types';
+
+export interface Leg {
+  from: Waypoint;
+  to: Waypoint;
+  /** NM */
+  distance: number;
+  /** Distance from the departure to the start of this leg, NM. */
+  distanceBefore: number;
+  /** Trip distance still to fly after this leg, NM. */
+  remainingDistance: number;
+  /** True course. */
+  tc: number;
+  altitudeFrom: number;
+  altitudeTo: number;
+  /** Mean altitude used for the airspeed computation. */
+  altitudeMean: number;
+  /** Weather at the middle of the leg. */
+  weather: Weather;
+  /** True whether the weather was entered at a waypoint of this leg or interpolated. */
+  cas: number;
+  casDerived: number;
+  tas: number;
+  wca: number;
+  th: number;
+  /** Variation as applied on the log: −E / +W. */
+  variation: number;
+  mh: number;
+  deviation: number;
+  ch: number;
+  gs: number;
+  /** Minutes. */
+  ete: number;
+  /** Minutes from takeoff to the end of this leg. */
+  eteCumulative: number;
+  fuel: number;
+  /** Fuel left after this leg. */
+  remainingFuel: number;
+}
+
+export interface FuelPlan {
+  taxi: number;
+  trip: number;
+  contingency: number;
+  alternate: number;
+  reserve: number;
+  extra: number;
+  required: number;
+  onBoard: number;
+  /** On board minus required. */
+  margin: number;
+  flow: number;
+  unit: string;
+}
+
+export interface Computed {
+  legs: Leg[];
+  totalDistance: number;
+  /** Minutes. */
+  totalTime: number;
+  totalFuel: number;
+  /** Additional distance on top of the trip, with time and fuel at the trip's average ground speed. */
+  extra: { distance: number; time: number; fuel: number };
+  grandTotal: { distance: number; time: number; fuel: number };
+  fuel: FuelPlan;
+  /** Climb gradient note, e.g. "500 fpm (≈ 1000 ft in 2.7 NM)". */
+  climbNote: string;
+}
+
+export const round = (x: number, digits = 0) => {
+  const f = 10 ** digits;
+  return Math.round(x * f) / f;
+};
+
+function weatherSamples(waypoints: Waypoint[]): WeatherSample[] {
+  const samples: WeatherSample[] = [];
+  let at = 0;
+  waypoints.forEach((wp, i) => {
+    if (i > 0) at += distanceNm(waypoints[i - 1]!, wp);
+    const w = wp.weather;
+    if (w.windDir === undefined && w.windSpeed === undefined && w.temp === undefined && w.qnh === undefined) return;
+    samples.push({
+      at,
+      altitude: wp.altitude,
+      wind: w.windDir !== undefined || w.windSpeed !== undefined ? { dir: w.windDir ?? 0, speed: w.windSpeed ?? 0 } : undefined,
+      temp: w.temp,
+      qnh: w.qnh,
+    });
+  });
+  return samples;
+}
+
+/** CAS for a leg: climb CAS over the part of the leg spent climbing, cruise CAS for the rest, distance-weighted. */
+export function derivedCas(aircraft: Aircraft, distance: number, altitudeFrom: number, altitudeTo: number): number {
+  const climb = altitudeTo - altitudeFrom;
+  if (climb <= 0 || distance <= 0 || aircraft.climbRate <= 0) return aircraft.cruiseCas;
+  const climbDistance = Math.min(distance, (climb / aircraft.climbRate) * (aircraft.climbCas / 60));
+  return (climbDistance * aircraft.climbCas + (distance - climbDistance) * aircraft.cruiseCas) / distance;
+}
+
+export function climbNote(aircraft: Aircraft): string {
+  if (aircraft.climbRate <= 0) return '';
+  const nmPer1000 = (1000 / aircraft.climbRate) * (aircraft.climbCas / 60);
+  return `${aircraft.climbRate} fpm (≈ 1000 ft in ${round(nmPer1000, 1)} NM)`;
+}
+
+export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Computed {
+  const ac = aircraft ?? { cruiseCas: 100, climbCas: 80, climbRate: 500, descentRate: 500, fuelFlow: 0, fuelUnit: 'gal', deviationCard: [] as number[] };
+  const wps = navlog.waypoints;
+  const date = new Date(navlog.date || Date.now());
+  const samples = weatherSamples(wps);
+  const fallbackBase = navlog.defaultWeather;
+
+  const distances = wps.slice(1).map((wp, i) => distanceNm(wps[i]!, wp));
+  const totalDistance = distances.reduce((a, b) => a + b, 0);
+
+  const legs: Leg[] = [];
+  let distanceBefore = 0;
+  let eteCumulative = 0;
+  let remainingFuel = navlog.fuelOnBoard - navlog.taxiFuel;
+  for (let i = 0; i < wps.length - 1; i++) {
+    const from = wps[i]!;
+    const to = wps[i + 1]!;
+    const distance = distances[i]!;
+    const altitudeMean = (from.altitude + to.altitude) / 2;
+    const fallback: Weather = { ...fallbackBase, temp: fallbackBase.temp ?? isaTemp(altitudeMean) };
+    const weather = weatherAt(samples, distanceBefore + distance / 2, altitudeMean, fallback);
+    const tc = distance > 0 ? bearingDeg(from, to) : 0;
+    const casDerived = derivedCas(ac as Aircraft, distance, from.altitude, to.altitude);
+    const cas = from.casOverride ?? casDerived;
+    const tas = trueAirspeed(cas, pressureAltitude(altitudeMean, weather.qnh), weather.temp);
+    const { wca, th, gs } = windTriangle(tc, tas, weather.windDir, weather.windSpeed);
+    const variationEast = from.variationOverride ?? magneticVariation(midpoint(from, to), date);
+    const variation = -variationEast;
+    const mh = ((th + variation) % 360 + 360) % 360;
+    const dev = deviation(ac.deviationCard, mh);
+    const ch = ((mh + dev) % 360 + 360) % 360;
+    const ete = gs > 0 ? (distance / gs) * 60 : 0;
+    const fuel = (ete / 60) * ac.fuelFlow;
+    eteCumulative += ete;
+    remainingFuel -= fuel;
+    legs.push({
+      from, to, distance, distanceBefore,
+      remainingDistance: Math.max(0, totalDistance - distanceBefore - distance),
+      tc, altitudeFrom: from.altitude, altitudeTo: to.altitude, altitudeMean,
+      weather, cas, casDerived, tas, wca, th, variation, mh, deviation: dev, ch, gs, ete, eteCumulative, fuel, remainingFuel,
+    });
+    distanceBefore += distance;
+  }
+
+  const totalTime = legs.reduce((a, l) => a + l.ete, 0);
+  const totalFuel = legs.reduce((a, l) => a + l.fuel, 0);
+  const averageGs = totalTime > 0 ? totalDistance / (totalTime / 60) : ac.cruiseCas;
+  const extraTime = averageGs > 0 ? (navlog.extraDistance / averageGs) * 60 : 0;
+  const extra = { distance: navlog.extraDistance, time: extraTime, fuel: (extraTime / 60) * ac.fuelFlow };
+  const trip = totalFuel;
+  const contingency = Math.max((5 / 60) * ac.fuelFlow, 0.05 * trip);
+  const reserve = (navlog.reserveMinutes / 60) * ac.fuelFlow;
+  const required = navlog.taxiFuel + trip + contingency + navlog.alternateFuel + reserve + extra.fuel;
+  return {
+    legs,
+    totalDistance,
+    totalTime,
+    totalFuel,
+    extra,
+    grandTotal: { distance: totalDistance + extra.distance, time: totalTime + extra.time, fuel: totalFuel + extra.fuel },
+    fuel: {
+      taxi: navlog.taxiFuel, trip, contingency, alternate: navlog.alternateFuel, reserve, extra: extra.fuel,
+      required, onBoard: navlog.fuelOnBoard, margin: navlog.fuelOnBoard - required, flow: ac.fuelFlow, unit: ac.fuelUnit,
+    },
+    climbNote: aircraft ? climbNote(aircraft) : '',
+  };
+}
+
+/** Formats minutes as h:mm. */
+export function formatMinutes(minutes: number): string {
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return `${h}:${m.toString().padStart(2, '0')}`;
+}
+
+/** Formats a heading as three digits. */
+export const fmtHeading = (deg: number) => (((Math.round(deg) % 360) + 360) % 360).toString().padStart(3, '0');
+
+/** Formats a signed correction, e.g. "+5" or "-1". */
+export const fmtSigned = (x: number) => {
+  const r = Math.round(x);
+  return r === 0 ? '+0' : r > 0 ? `+${r}` : `${r}`;
+};

@@ -1,7 +1,57 @@
+import { useEffect, useState } from 'react';
+import { AircraftDialog } from './components/AircraftDialog';
+import { newNavlog } from './model/factory';
+import { actions, useDatabase } from './model/store';
+
+const CURRENT_KEY = 'navlog.current';
+
 export function App() {
+  const db = useDatabase();
+  const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
+  const [aircraftOpen, setAircraftOpen] = useState(false);
+  const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
+
+  useEffect(() => {
+    if (navlog) localStorage.setItem(CURRENT_KEY, navlog.id);
+  }, [navlog]);
+
+  const create = () => {
+    const n = newNavlog({ title: 'New flight', aircraftId: db.aircraft[0]?.id ?? null });
+    actions.saveNavlog(n);
+    setCurrentId(n.id);
+  };
+  const duplicate = () => {
+    if (!navlog) return;
+    const n = newNavlog({ ...navlog, title: `${navlog.title} (copy)` });
+    actions.saveNavlog(n);
+    setCurrentId(n.id);
+  };
+  const remove = () => {
+    if (!navlog || !confirm(`Delete navlog "${navlog.title}"?`)) return;
+    actions.deleteNavlog(navlog.id);
+    setCurrentId(null);
+  };
+
   return (
-    <header className="topbar">
-      <h1>🧭 Navlog</h1>
-    </header>
+    <>
+      <header className="topbar">
+        <h1>🧭 Navlog</h1>
+        <select value={navlog?.id ?? ''} onChange={(e) => setCurrentId(e.target.value)} aria-label="Navlog">
+          {db.navlogs.length === 0 && <option value="">No navlogs yet</option>}
+          {db.navlogs.map((n) => (
+            <option key={n.id} value={n.id}>{n.date} · {n.title || 'untitled'}</option>
+          ))}
+        </select>
+        <button type="button" onClick={create}>New</button>
+        <button type="button" onClick={duplicate} disabled={!navlog}>Duplicate</button>
+        <button type="button" onClick={remove} disabled={!navlog}>Delete</button>
+        <span className="spacer" />
+        <button type="button" onClick={() => setAircraftOpen(true)}>Aircraft</button>
+      </header>
+      <main className="main">
+        {navlog ? <p className="hint">{navlog.title}</p> : <p className="hint empty">Create a navlog to start planning.</p>}
+      </main>
+      <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
+    </>
   );
 }
