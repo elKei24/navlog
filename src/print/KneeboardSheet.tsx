@@ -1,14 +1,9 @@
 import { Fragment, type CSSProperties } from 'react';
-import { fmtHeading, formatMinutes, round, type Computed, type Leg } from '../model/compute';
+import { fmtHeading, formatMinutes, round, type Leg } from '../model/compute';
 import { departureName, destinationName } from '../model/endpoints';
 import { sectionTitle } from '../model/frequencies';
-import type { Aircraft, Navlog } from '../model/types';
-
-interface Props {
-  navlog: Navlog;
-  aircraft: Aircraft | undefined;
-  computed: Computed;
-}
+import './kneeboard.css';
+import type { SheetProps } from './layout';
 
 const n1 = (x: number) => round(x, 1).toFixed(1);
 /** Leg distance: one decimal only where it matters. */
@@ -28,7 +23,7 @@ const rowHeight = (waypoints: number) =>
  * waypoints and legs on the left half; what is written down and looked up on the right half.
  * Only what is needed in the air is printed; the planning values stay on the classic form.
  */
-export function KneeboardSheet({ navlog, aircraft, computed }: Props) {
+export function KneeboardSheet({ navlog, aircraft, computed }: SheetProps) {
   const f = computed.fuel;
   const wps = navlog.waypoints;
   const legs = computed.legs;

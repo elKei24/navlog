@@ -4,11 +4,11 @@ import { DataDialog } from './components/DataDialog';
 import { FlightPanel } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
-import { PrintSheet, type PrintLayout } from './components/PrintSheet';
 import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
+import { PrintView } from './print/PrintView';
 import {
   CompassIcon,
   FuelIcon,
@@ -22,7 +22,6 @@ import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
 const LAYOUT_KEY = 'navlog.layout';
-const PRINT_LAYOUT_KEY = 'navlog.printLayout';
 
 type View = 'map' | 'navlog' | 'flight';
 /** Desktop layout: map above the table, or one of them on its own. */
@@ -37,23 +36,6 @@ const loadLayout = (): Layout => {
   return v === 'map' || v === 'table' ? v : 'split';
 };
 
-const PRINT_LAYOUTS: { id: PrintLayout; label: string; title: string; hint: string }[] = [
-  {
-    id: 'classic',
-    label: 'Classic',
-    title: 'The paper form with every planning value',
-    hint: 'The full form, for planning and filing.',
-  },
-  {
-    id: 'kneeboard',
-    label: 'Kneeboard',
-    title: 'Only what is needed in flight',
-    hint: 'For the flight: fold in the middle to A5.',
-  },
-];
-const loadPrintLayout = (): PrintLayout =>
-  localStorage.getItem(PRINT_LAYOUT_KEY) === 'kneeboard' ? 'kneeboard' : 'classic';
-
 export function App() {
   const db = useDatabase();
   const narrow = useMediaQuery(NARROW);
@@ -65,7 +47,6 @@ export function App() {
   const [view, setView] = useState<View>('map');
   const [layout, setLayout] = useState<Layout>(loadLayout);
   const [printing, setPrinting] = useState(false);
-  const [printLayout, setPrintLayout] = useState<PrintLayout>(loadPrintLayout);
   const [dataOpen, setDataOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
@@ -187,45 +168,12 @@ export function App() {
         </div>
       </header>
       {printing && navlog ? (
-        <div className="print-view">
-          <div className="print-toolbar">
-            <button type="button" onClick={() => setPrinting(false)}>
-              ← Back
-            </button>
-            <div className="layout-switch" role="radiogroup" aria-label="Print layout">
-              {PRINT_LAYOUTS.map(({ id, label, title }) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="radio"
-                  aria-checked={printLayout === id}
-                  className={printLayout === id ? 'active' : ''}
-                  title={title}
-                  onClick={() => {
-                    setPrintLayout(id);
-                    localStorage.setItem(PRINT_LAYOUT_KEY, id);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className="hint">
-              {PRINT_LAYOUTS.find((l) => l.id === printLayout)!.hint} Print and choose “Save as PDF”
-              to get the PDF. Set the paper to A4 landscape if the browser does not pick it up.
-            </span>
-            <span className="spacer" />
-            <button type="button" className="primary" onClick={() => window.print()}>
-              Print / save as PDF
-            </button>
-          </div>
-          <PrintSheet
-            layout={printLayout}
-            navlog={navlog}
-            aircraft={aircraft}
-            computed={computed!}
-          />
-        </div>
+        <PrintView
+          navlog={navlog}
+          aircraft={aircraft}
+          computed={computed!}
+          onClose={() => setPrinting(false)}
+        />
       ) : (
         <main className={`main${narrow ? ' narrow' : ` layout-${layout}`}`}>
           {navlog ? (

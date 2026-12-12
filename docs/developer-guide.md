@@ -42,13 +42,12 @@ In the dev build the map instance is exposed as `window.__map`, which is handy f
 ```
 index.html              entry page, favicon
 src/main.tsx            mounts <App>
-src/App.tsx             top bar, views, dialogs, print mode
+src/App.tsx             top bar, views, dialogs
 src/styles.css          the app's styles, including the phone layout
-src/print.css           the printed sheet (dimensions in mm) and @media print rules
-src/kneeboard.css       the kneeboard print layout
 src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
+src/print/              the print view and the print layouts
 src/ui/                 small shared pieces: input fields, icons, a media-query hook
 docs/                   this documentation and the screenshots
 .github/workflows/      CI, release and Pages deployment, Renovate
@@ -95,8 +94,6 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `FlightPanel.tsx` | Flight data, fuel plan, default weather, frequencies. |
 | `AircraftDialog.tsx` | Aircraft list and form, with the deviation card. |
 | `DataDialog.tsx` | Export and import. |
-| `PrintSheet.tsx` | The printable sheet, scaled to the screen with CSS `zoom` and printed at full size. Holds the classic form. |
-| `KneeboardSheet.tsx` | The second print layout, for use in flight. |
 
 Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view) lives in `App`.
 
@@ -149,9 +146,29 @@ MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import
 
 ## Printing
 
-The sheet is HTML with sizes in millimetres (`print.css`), laid out for A4 landscape with `@page { size: A4 landscape; margin: 8mm }`. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom. The PDF is whatever the browser's print dialog produces.
+Everything about printing is in `src/print/`:
 
-There are two layouts, chosen in the print toolbar and kept in localStorage under `navlog.printLayout`: the classic form (`Sheet` in `PrintSheet.tsx`) and the kneeboard sheet (`KneeboardSheet.tsx`, `kneeboard.css`). Both share the `.sheet` paper and the page setup. The kneeboard sheet is two grid columns with a gutter for the fold; its route strip sets the row height `--kb-h` from the number of waypoints so that the strip fills the page, and the type sizes follow it within limits.
+| File | Contents |
+| --- | --- |
+| `layout.ts` | The `PrintLayout` and `SheetProps` types and the papers. |
+| `layouts.ts` | `PRINT_LAYOUTS`, the list of layouts in the order of the switch; the first is the default. |
+| `PrintView.tsx`, `print.css` | The print mode: toolbar with the layout switch, the sheet scaled to the screen, the `@page` rule and the `@media print` rules. |
+| `ClassicSheet.tsx`, `classic.css` | The classic two-line form. |
+| `KneeboardSheet.tsx`, `kneeboard.css` | The sheet for use in flight. |
+
+A sheet is HTML with sizes in millimetres. Its root element has the class `sheet`, which is the paper: white, sized from the layout's `paper` through `--sheet-width` and `--sheet-height`, with a shadow on screen. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom; the `@page` size comes from the layout's paper, the margin is 8 mm. The PDF is whatever the browser's print dialog produces.
+
+The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id`; an id that no longer exists falls back to the default.
+
+To add a layout:
+
+1. Write the sheet as a component taking `SheetProps` (the navlog, the aircraft and the computed legs), with `sheet` plus a class of its own on the root element, and a stylesheet next to it that the component imports. Scope every rule to that class.
+2. Add an entry to `PRINT_LAYOUTS` in `layouts.ts` with an `id`, the texts for the switch and the `paper`. For a paper other than A4 landscape, define it in `layout.ts`.
+3. Describe it in the user guide.
+
+The switch, the scaling, the page setup and the stored choice need no change.
+
+The kneeboard sheet is two grid columns with a gutter for the fold; its route strip sets the row height `--kb-h` from the number of waypoints so that the strip fills the page, and the type sizes follow it within limits.
 
 ## Phone layout
 

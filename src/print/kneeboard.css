@@ -1,5 +1,5 @@
 /* The kneeboard sheet: A4 landscape, folded in the middle to two A5 panels. Sizes in mm.
-   The paper itself (size, shadow, print reset) comes from .sheet in print.css. */
+   The paper itself (size, shadow, print reset) is .sheet in print.css. */
 .kb {
   position: relative;
   display: grid;
@@ -459,6 +459,6 @@
 @media print {
   /* Fills the page so that the notes take what is left and the fold marks sit at the edges. */
   .sheet.kb {
-    min-height: 190mm;
+    min-height: var(--sheet-height);
   }
 }

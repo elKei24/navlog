@@ -1,55 +1,16 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
 import { KIND_LABEL, sectionTitle } from '../model/frequencies';
-import type { Aircraft, FrequencySection, Navlog } from '../model/types';
-import { KneeboardSheet } from './KneeboardSheet';
-
-/** The classic paper form with every planning value, or the reduced sheet for use in flight. */
-export type PrintLayout = 'classic' | 'kneeboard';
-
-interface Props {
-  navlog: Navlog;
-  aircraft: Aircraft | undefined;
-  computed: Computed;
-}
+import type { FrequencySection, Navlog } from '../model/types';
+import './classic.css';
+import type { SheetProps } from './layout';
 
 const kft = (ft: number) => (ft / 1000).toFixed(1);
 const n1 = (x: number) => round(x, 1).toFixed(1);
 const n2 = (x: number) => round(x, 2).toFixed(2);
 
-/** Width of the sheet in CSS pixels: 277 mm (see print.css). */
-const SHEET_WIDTH_PX = (277 / 25.4) * 96;
-
-/** Scales the fixed-size sheet down to the screen width; printing uses the real size. */
-export function PrintSheet({ layout, ...props }: Props & { layout: PrintLayout }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState(1);
-  useEffect(() => {
-    // Measured on the parent: the scaled element's own size depends on the zoom, and
-    // observing it fed the result back into itself, which made the sheet flicker.
-    const parent = ref.current?.parentElement;
-    if (!parent) return;
-    const fit = () => {
-      const style = getComputedStyle(parent);
-      const width =
-        parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-      const next = Math.min(1, Math.floor((width / SHEET_WIDTH_PX) * 1000) / 1000);
-      setZoom((z) => (Math.abs(z - next) < 0.002 ? z : next));
-    };
-    fit();
-    const ro = new ResizeObserver(fit);
-    ro.observe(parent);
-    return () => ro.disconnect();
-  }, []);
-  return (
-    <div ref={ref} className="sheet-scaler" style={{ zoom }}>
-      {layout === 'kneeboard' ? <KneeboardSheet {...props} /> : <Sheet {...props} />}
-    </div>
-  );
-}
-
 /** The navigation log laid out like the paper form, for printing on A4 landscape. */
-function Sheet({ navlog, aircraft, computed }: Props) {
+export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
   const f = computed.fuel;
   const unit = f.unit;
   const wps = navlog.waypoints;
@@ -63,7 +24,7 @@ function Sheet({ navlog, aircraft, computed }: Props) {
   });
 
   return (
-    <div className="sheet">
+    <div className="sheet classic">
       <table className="sheet-head">
         <tbody>
           <tr>
