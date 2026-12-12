@@ -55,7 +55,7 @@ Create a navlog with **New**, pick the aircraft in the toolbar of the table, and
 - **Drag** a marker to move its waypoint. The leg labels follow while you drag.
 - **Click a marker** to select it. The card in the corner of the map edits the name, a note (what to look for), the altitude, the position and the order, and deletes the waypoint.
 
-A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
+A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet, and a click on the water of a lake gets the name of the lake rather than that of a town on its shore. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
 
 Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery, the street map and the topographic map, and the **Aa** button hides or shows the place names and other labels.
 

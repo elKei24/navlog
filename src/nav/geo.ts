@@ -91,3 +91,51 @@ export function rhumbMidpoint(a: LatLon, b: LatLon): LatLon {
     Math.abs(Δψ) > 1e-12 ? ((λ2 - λ1) * f(φm) + λ1 * f(φ2) - λ2 * f(φ1)) / Δψ : (λ1 + λ2) / 2;
   return { lat: toDeg(φm), lon: norm180(toDeg(λm)) };
 }
+
+/** Offset of p from the origin o in NM east and north, on a plane tangent at o. For short distances. */
+const localNm = (o: LatLon, p: LatLon): [number, number] => [
+  toRad(norm180(p.lon - o.lon)) * Math.cos(toRad(o.lat)) * EARTH_RADIUS_NM,
+  toRad(p.lat - o.lat) * EARTH_RADIUS_NM,
+];
+
+/**
+ * Distance in NM from `at` to the nearest point of a line through `path`, on a plane tangent
+ * at `at`: good for a path a few NM away. Infinity for an empty path.
+ */
+export function distanceToPathNm(at: LatLon, path: LatLon[]): number {
+  const pts = path.map((p) => localNm(at, p));
+  if (pts.length === 1) return Math.hypot(...pts[0]!);
+  let best = Infinity;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1]!;
+    const [bx, by] = pts[i]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy;
+    // Fraction along the segment of the point nearest to the origin.
+    const t = len2 > 0 ? Math.min(1, Math.max(0, -(ax * dx + ay * dy) / len2)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+
+/**
+ * Whether `at` lies inside the area bounded by `rings`, by the even-odd rule: a point in a hole
+ * (an island in a lake) is outside. Rings may be open or closed; not for areas across the
+ * antimeridian.
+ */
+export function insideRings(at: LatLon, rings: LatLon[][]): boolean {
+  let inside = false;
+  for (const ring of rings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const a = ring[i]!;
+      const b = ring[j]!;
+      if (
+        a.lat > at.lat !== b.lat > at.lat &&
+        at.lon < a.lon + ((at.lat - a.lat) / (b.lat - a.lat)) * (b.lon - a.lon)
+      )
+        inside = !inside;
+    }
+  }
+  return inside;
+}

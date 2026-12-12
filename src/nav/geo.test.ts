@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   bearingDeg,
   distanceNm,
+  distanceToPathNm,
+  insideRings,
   interpolate,
   midpoint,
   norm180,
@@ -78,5 +80,54 @@ describe('rhumbLine', () => {
     expect(rhumbLine(lecn, m).distance).toBeCloseTo(rhumbLine(m, morella).distance, 6);
     expect(rhumbLine(lecn, m).bearing).toBeCloseTo(rhumbLine(lecn, morella).bearing, 6);
     expect(rhumbMidpoint({ lat: 40, lon: 0 }, { lat: 40, lon: 2 })).toEqual({ lat: 40, lon: 1 });
+  });
+});
+
+describe('distanceToPathNm', () => {
+  // A line running north along the meridian of 11°E, in two segments.
+  const line = [
+    { lat: 48, lon: 11 },
+    { lat: 48.05, lon: 11 },
+    { lat: 48.1, lon: 11 },
+  ];
+  it('is the perpendicular distance beside a segment', () => {
+    const at = { lat: 48.03, lon: 11.05 };
+    expect(distanceToPathNm(at, line)).toBeCloseTo(distanceNm(at, { lat: 48.03, lon: 11 }), 2);
+  });
+  it('is the distance to the end beyond the line', () => {
+    const at = { lat: 48.2, lon: 11.02 };
+    expect(distanceToPathNm(at, line)).toBeCloseTo(distanceNm(at, line[2]!), 2);
+  });
+  it('is zero on the line', () => {
+    expect(distanceToPathNm({ lat: 48.07, lon: 11 }, line)).toBeCloseTo(0);
+  });
+  it('takes a single point as it is and an empty path as out of reach', () => {
+    const at = { lat: 48, lon: 11.1 };
+    expect(distanceToPathNm(at, [line[0]!])).toBeCloseTo(distanceNm(at, line[0]!), 2);
+    expect(distanceToPathNm(at, [])).toBe(Infinity);
+  });
+});
+
+describe('insideRings', () => {
+  const square = (lat: number, lon: number, size: number) => [
+    { lat, lon },
+    { lat, lon: lon + size },
+    { lat: lat + size, lon: lon + size },
+    { lat: lat + size, lon },
+    { lat, lon },
+  ];
+  const lake = square(48, 11, 0.3);
+  const island = square(48.1, 11.1, 0.1);
+  it('tells inside from outside', () => {
+    expect(insideRings({ lat: 48.05, lon: 11.05 }, [lake])).toBe(true);
+    expect(insideRings({ lat: 48.05, lon: 11.35 }, [lake])).toBe(false);
+    expect(insideRings({ lat: 47.95, lon: 11.05 }, [lake])).toBe(false);
+  });
+  it('takes a hole as outside', () => {
+    expect(insideRings({ lat: 48.15, lon: 11.15 }, [lake, island])).toBe(false);
+    expect(insideRings({ lat: 48.25, lon: 11.15 }, [lake, island])).toBe(true);
+  });
+  it('is false without rings', () => {
+    expect(insideRings({ lat: 48, lon: 11 }, [])).toBe(false);
   });
 });
