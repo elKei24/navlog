@@ -1,6 +1,6 @@
 {
   "name": "navlog",
-  "version": "0.0.0",
+  "version": "0.0.0-development",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,7 +12,8 @@
     "format": "oxfmt",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm test && npm run build",
-    "prepare": "lefthook install"
+    "prepare": "lefthook install",
+    "release": "semantic-release"
   },
   "dependencies": {
     "geomagnetism": "^0.2.0",
@@ -21,14 +22,18 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
+    "@semantic-release/exec": "^7.1.0",
     "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "conventional-changelog-conventionalcommits": "^10.4.1",
     "lefthook": "^2.3.2",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
+    "semantic-release": "^26.0.2",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.1.2"

@@ -13,7 +13,7 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 - [Phone layout](#phone-layout)
 - [Linting and formatting](#linting-and-formatting)
 - [Tests](#tests)
-- [Continuous integration and deployment](#continuous-integration-and-deployment)
+- [Continuous integration, releases and deployment](#continuous-integration-releases-and-deployment)
 - [Dependency updates](#dependency-updates)
 - [Conventions](#conventions)
 
@@ -50,7 +50,8 @@ src/model/              data types, computation of the legs, storage, export/imp
 src/components/         the React components
 src/ui/                 small shared pieces: input fields, icons, a media-query hook
 docs/                   this documentation and the screenshots
-.github/workflows/      CI, Pages deployment, Renovate
+.github/workflows/      CI, release and Pages deployment, Renovate
+.releaserc.json         which commits release, and what the release notes list
 .oxlintrc.json          linter configuration
 .oxfmtrc.json           formatter configuration
 lefthook.yml            the pre-commit hook
@@ -171,12 +172,17 @@ Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and 
 - `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
 - `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
 
-## Continuous integration and deployment
+## Continuous integration, releases and deployment
 
-- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: typecheck, lint and formatting check, tests, build, on the Node.js version from `.nvmrc`. A newer run on the same branch cancels an older one. On pull requests it also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`.
-- `.github/workflows/pages.yml` builds and deploys to GitHub Pages on every push to `main`, and can be started by hand (workflow_dispatch). The repository's Pages source must be set to "GitHub Actions".
+- `.github/workflows/ci.yml` runs on every pull request: typecheck, lint and formatting check, tests, build, on the Node.js version from `.nvmrc`. A newer run on the same branch cancels an older one. It also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`. Pull requests are squash-merged with the title as the commit message, so the title is what decides about a release.
+- `.github/workflows/release.yml` runs on every push to `main`. It repeats the checks, and then:
+  1. [semantic-release](https://semantic-release.gitbook.io/) works out the next version from the commits since the last tag, as configured in `.releaserc.json`: `feat` bumps the minor version, `fix`, `perf`, `refactor`, `build`, `style` and `revert` the patch version, and a `!` after the type or a `BREAKING CHANGE:` footer the major version. `docs`, `test`, `ci` and `chore` commits do not release, so use them only for changes that do not alter the built app. Renovate titles updates of runtime dependencies `fix(deps)` (released, listed under _Dependencies_) and everything else `chore(deps)`.
+  2. If a release is due, it tags `main` (`vX.Y.Z`) and creates a GitHub release with generated notes.
+  3. That tag is built with `APP_VERSION=X.Y.Z` and deployed to GitHub Pages. Nothing is deployed without a release.
 
-There is no release process: `main` is what is deployed.
+The app shows its version next to the GitHub link, in the top bar on a desktop and in the menu on a phone. `vite.config.ts` injects it as `__APP_VERSION__`; builds without `APP_VERSION` show `dev-<commit>`. The version in `package.json` is a placeholder.
+
+To deploy an existing release again, start the _Release_ workflow by hand with its tag. The repository's Pages source must be set to "GitHub Actions". semantic-release needs Node.js 26 or newer, so keep `.nvmrc` there.
 
 ## Dependency updates
 

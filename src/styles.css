@@ -236,6 +236,12 @@ label > textarea {
 .repo-link span {
   display: none;
 } /* icon only on a desktop; the phone menu shows the label */
+.repo-link .version {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+  margin-left: -3px;
+}
 
 .main {
   flex: 1;
@@ -1063,6 +1069,9 @@ input.inherited::placeholder {
   }
   .topbar .actions .repo-link span {
     display: inline;
+  }
+  .topbar .actions .repo-link .version {
+    margin-left: auto;
   }
   .main.narrow .map-section {
     flex: 1;
