@@ -1,0 +1,21 @@
+# Navlog
+
+A VFR navigation log in the browser: Vite, React, TypeScript, MapLibre, localStorage. No backend.
+Read `docs/developer-guide.md` for the code layout, the data model and how `compute()` works.
+
+## Working on it
+
+- `npm run check` runs typecheck, tests and build; CI runs the same. Run it before committing.
+- `src/nav/` is pure, React-free maths with a `.test.ts` next to every file. Keep it that way and add tests for new maths.
+- Changing `Navlog` or `Waypoint` in `src/model/types.ts`: add the default in `factory.ts` and fill it in for old data in `upgrade.ts`, so stored and imported data keep loading.
+- Units: NM, kt, ft, degrees true unless named otherwise, hPa, °C, minutes. Keep headings as numbers and format only for display.
+- No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device.
+- Check changes to the UI in a narrow window too; the phone layout is the `@media (max-width: 800px)` block in `styles.css`.
+- Keep `docs/` in step with user-visible or structural changes.
+
+## Commits
+
+- Conventional Commits for messages and PR titles (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`, ...). CI rejects other PR titles.
+- Commits are GPG-signed; the git config does this. Do not pass `--no-gpg-sign`.
+- The human is the sole author. Note AI assistance with the kernel-style trailer, for example `Assisted-by: Claude:claude-fable-5-1`.
+  Do not add `Co-Authored-By`, `Claude-Session` or any other AI trailer.
