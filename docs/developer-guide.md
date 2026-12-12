@@ -183,9 +183,9 @@ There is no release process: `main` is what is deployed.
 Two repository rulesets (Settings → Rules) guard the history; they apply to everyone, administrators included.
 
 - `main`: changes arrive by pull request only, squash-merged, with the `ci` check green and every review thread resolved. No approvals are required, since there is one maintainer. Commits must be signed (squash merges are signed by GitHub), the history stays linear, and the branch cannot be force-pushed or deleted.
-- Tags: cannot be moved or deleted; only administrators can create them.
+- Tags: cannot be moved or deleted. Creating them is not restricted, because the release workflow creates the `vX.Y.Z` tags with the workflow token, and GitHub does not let the Actions app bypass a rule in a personal repository.
 
-Renovate's automerge goes through the same gate. The check does not have to be up to date with `main`, because Renovate runs once a day and would otherwise merge one update per day.
+Renovate's automerge and the release workflow go through the same gates. The check does not have to be up to date with `main`, because Renovate runs once a day and would otherwise merge one update per day.
 
 ## Dependency updates
 
