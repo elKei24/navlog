@@ -1,0 +1,78 @@
+/* The print view and the paper that every print layout is drawn on. Dimensions are in mm.
+   --sheet-width and --sheet-height come from the paper of the selected layout (see PrintView). */
+.print-view {
+  background: #e2e6ec;
+  flex: 1;
+  overflow: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.sheet-scaler {
+  flex: 1;
+}
+.print-toolbar {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 8px 14px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+.print-toolbar .hint {
+  color: var(--muted);
+}
+.sheet {
+  width: var(--sheet-width);
+  min-height: var(--sheet-height);
+  margin: 0 auto;
+  padding: 4mm;
+  background: #fff;
+  color: #000;
+  font-family: Arial, Helvetica, sans-serif;
+  line-height: 1.15;
+  box-sizing: border-box;
+  box-shadow: 0 8px 30px rgba(15, 23, 42, 0.18);
+}
+@media print {
+  html,
+  body,
+  #root {
+    height: auto;
+  }
+  body {
+    background: #fff;
+  }
+  .topbar,
+  .print-toolbar {
+    display: none !important;
+  }
+  .print-view {
+    background: none;
+    padding: 0;
+    overflow: visible;
+    display: block;
+  }
+  .sheet-scaler {
+    zoom: 1 !important;
+  }
+  .sheet {
+    margin: 0;
+    padding: 0;
+    width: auto;
+    min-height: 0;
+    box-shadow: none;
+  }
+}
+@media (max-width: 800px) {
+  .print-view {
+    padding: 8px;
+  }
+  .print-toolbar {
+    flex-wrap: wrap;
+  }
+  .print-toolbar .hint {
+    order: 3;
+    flex-basis: 100%;
+  }
+}
