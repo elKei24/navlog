@@ -150,7 +150,7 @@ After the legs come the totals, the additional distance (at the average ground s
 
 Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Dragging updates the route GeoJSON live and saves on `dragend`. Because the map handlers are registered once, they read the latest props from a ref.
 
-New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM).
+New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM). The tiles label a lake along its centre line, not at a point, so the distance to a lake is the one to that line (`distanceToPathNm`). A click inside a lake or pond polygon of the `water` layer (`insideRings`) gives the lake a longer reach and more weight, so that the water of a wide lake is named after the lake.
 
 MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import, because the default worker URL does not survive bundling.
 
