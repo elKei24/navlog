@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
+import { FlightPanel } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
 import { WaypointCard } from './components/WaypointCard';
@@ -14,6 +15,7 @@ export function App() {
   const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'navlog' | 'flight'>('navlog');
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
@@ -64,15 +66,23 @@ export function App() {
               {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
             </section>
             <section className="table-section">
-              <NavlogTable
-                navlog={navlog}
-                aircraft={aircraft}
-                aircraftList={db.aircraft}
-                computed={computed!}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-                onChange={actions.saveNavlog}
-              />
+              <nav className="tabs">
+                <button type="button" className={tab === 'navlog' ? 'active' : ''} onClick={() => setTab('navlog')}>Navlog</button>
+                <button type="button" className={tab === 'flight' ? 'active' : ''} onClick={() => setTab('flight')}>Flight &amp; fuel</button>
+              </nav>
+              {tab === 'navlog' ? (
+                <NavlogTable
+                  navlog={navlog}
+                  aircraft={aircraft}
+                  aircraftList={db.aircraft}
+                  computed={computed!}
+                  selectedId={selectedId}
+                  onSelect={setSelectedId}
+                  onChange={actions.saveNavlog}
+                />
+              ) : (
+                <FlightPanel navlog={navlog} aircraft={aircraft} computed={computed!} onChange={actions.saveNavlog} />
+              )}
             </section>
           </>
         ) : (

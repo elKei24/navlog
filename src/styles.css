@@ -118,3 +118,25 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 .navlog-table tfoot td.total-label { text-align: right; padding-right: 12px; }
 .navlog-table tfoot .grand-total td { background: #e5e7eb; }
 .inline-field { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
+
+/* Tabs and flight panel */
+.tabs { display: flex; gap: 2px; padding: 4px 12px 0; background: #e5e7eb; border-bottom: 1px solid var(--border); }
+.tabs button { border: 1px solid var(--border); border-bottom: none; border-radius: 6px 6px 0 0; background: #f3f4f6; color: var(--muted); padding: 5px 14px; }
+.tabs button.active { background: var(--panel); color: var(--text); font-weight: 600; margin-bottom: -1px; }
+.flight-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; padding: 12px; overflow: auto; align-content: start; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+.card h3 { margin: 0; font-size: 14px; }
+.card h3 small { font-weight: 400; color: var(--muted); }
+.card h4 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 500; }
+.fuel-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.fuel-table th { text-align: left; font-weight: 500; padding: 3px 12px 3px 0; }
+.fuel-table td { padding: 3px 8px 3px 0; }
+.fuel-table td.num { text-align: right; min-width: 3.5em; }
+.fuel-table td.muted { color: var(--muted); font-size: 12px; }
+.fuel-table tr.total th, .fuel-table tr.total td.num { font-weight: 700; border-top: 1px solid var(--border); }
+.fuel-table tr.bad th, .fuel-table tr.bad td { color: var(--danger); font-weight: 700; border-top: 1px solid var(--border); }
+.fuel-table input.narrow { width: 4.5em; text-align: right; }
+.freq-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.freq-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; margin-bottom: 4px; }
+.freq-row input { min-width: 0; width: 100%; }
+.freq-list > button { margin-top: 4px; }
