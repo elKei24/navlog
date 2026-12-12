@@ -55,7 +55,7 @@ Create a navlog with **New**, pick the aircraft in the toolbar of the table, and
 - **Drag** a marker to move its waypoint. The leg labels follow while you drag.
 - **Click a marker** to select it. The card in the corner of the map edits the name, a note (what to look for), the altitude, the position and the order, and deletes the waypoint.
 
-A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
+A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet, and a click on the water of a lake gets the name of the lake rather than that of a town on its shore. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
 
 Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery, the street map and the topographic map, and the **Aa** button hides or shows the place names and other labels.
 
@@ -115,6 +115,8 @@ The date matters: the magnetic variation is computed from the World Magnetic Mod
 
 **Print** shows the sheet as it will be printed, in A4 landscape. Use the **Print / save as PDF** button and choose "Save as PDF" in the browser's print dialog to get a PDF file. If the browser does not pick up the paper size, set it to A4 landscape and keep the scale at 100 %. The browser suggests the navlog's title as the file name. The print view can be bookmarked, see [The screen](#the-screen).
 
+The check point column of the classic form is as wide as its longest name or note, up to a limit. Longer texts wrap onto several lines and are printed in smaller type so that the row keeps its height; a text that is too long even for that makes its row higher.
+
 The sheet has the layout of the traditional two-line navlog: the upper line of each leg carries course, altitude, wind, CAS, TC, TH, MH, CH, the leg distance, GS, ETE and fuel; the lower line the temperature, TAS, WCA, variation, deviation, the remaining distance and the remaining fuel. The ATE, ATA and "Act." columns and the ATIS box stay empty for the flight.
 
 ### Kneeboard
@@ -162,4 +164,4 @@ To try the app with something in it, import [`examples/castellon-to-valencia.jso
 
 ![The map, the navlog table and the flight view on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways.
+On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.

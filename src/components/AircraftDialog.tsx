@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { newAircraft } from '../model/factory';
+import { PLACEHOLDER } from '../model/placeholders';
 import { actions, useDatabase } from '../model/store';
 import type { Aircraft } from '../model/types';
 import { CARD_HEADINGS } from '../nav/compass';
@@ -125,7 +126,7 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
           <TextField
             value={aircraft.type}
             onCommit={(v) => update({ type: v })}
-            placeholder="C172"
+            placeholder={PLACEHOLDER.aircraftType}
           />
         </label>
         <label title="Empty: the registration">

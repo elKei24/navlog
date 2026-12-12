@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useLayoutEffect, useRef } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
 import { callsign } from '../model/endpoints';
 import { KIND_LABEL, sectionTitle } from '../model/frequencies';
@@ -22,6 +22,9 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
   navlog.frequencySections.forEach((section, i) => {
     if (i % 2 === 0) sectionPairs.push([section, navlog.frequencySections[i + 1]]);
   });
+
+  const logRef = useRef<HTMLTableElement>(null);
+  useFitCheckPoints(logRef, wps.map((wp) => `${wp.name}\n${wp.note}`).join('\n'));
 
   return (
     <div className="sheet classic">
@@ -103,7 +106,7 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
       </div>
 
       <div className="sheet-body">
-        <table className="sheet-log">
+        <table className="sheet-log" ref={logRef}>
           <colgroup>
             <col className="col-fix" />
             <col className="col-vor" />
@@ -340,6 +343,54 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
       </div>
     </div>
   );
+}
+
+/** Widest and narrowest check point column, and the room around the text in a cell, in mm. */
+const FIX_MAX_MM = 34;
+const FIX_MIN_MM = 22;
+const FIX_PADDING_MM = 2.4;
+/** Font scales to try, in order, on a check point that makes its row higher than the others. */
+const FIX_SCALES = [0.95, 0.9, 0.85, 0.8, 0.75];
+
+/**
+ * Fits the check point column to its texts: as wide as the longest one, up to a maximum, where
+ * they wrap. A check point that would then make its row higher than the form's two lines is set
+ * in smaller type, down to a limit; below that the row grows. Measured in the browser, because
+ * only it knows where the lines break. `texts` is what the result depends on.
+ */
+function useFitCheckPoints(ref: React.RefObject<HTMLTableElement | null>, texts: string) {
+  useLayoutEffect(() => {
+    const table = ref.current;
+    const reference = table?.querySelector<HTMLElement>('.totals .c-fix');
+    if (!table || !reference) return;
+    const cells = [...table.querySelectorAll<HTMLElement>('td.fix')];
+    const width = (el: Element) => el.getBoundingClientRect().width;
+    const height = (el: Element) => el.getBoundingClientRect().height;
+
+    for (const cell of cells) cell.style.removeProperty('--fix-scale');
+    table.style.setProperty('--fix-width', `${FIX_MAX_MM}mm`);
+    // Lengths are read in whatever the print view is zoomed to, so they are only compared
+    // with each other: the column is FIX_MAX_MM wide at this point.
+    table.classList.add('measuring');
+    const mmPerPx = FIX_MAX_MM / width(reference);
+    const widest = Math.max(0, ...cells.flatMap((cell) => [...cell.children].map(width)));
+    table.classList.remove('measuring');
+    const fit = Math.ceil((widest * mmPerPx + FIX_PADDING_MM) * 10) / 10;
+    table.style.setProperty('--fix-width', `${Math.min(FIX_MAX_MM, Math.max(FIX_MIN_MM, fit))}mm`);
+
+    table.classList.add('fitting');
+    // The empty cell next to the totals is as high as a row is without long texts.
+    const rowHeight = height(reference) + 1;
+    for (const cell of cells) {
+      for (const scale of FIX_SCALES) {
+        if (height(cell) <= rowHeight) break;
+        cell.style.setProperty('--fix-scale', String(scale));
+      }
+    }
+    table.classList.remove('fitting');
+    // `texts` is not read here but decides what the DOM that is measured looks like.
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies
+  }, [ref, texts]);
 }
 
 /** Upper line of a leg: course, altitude, wind, CAS, TC/TH/MH, CH, leg distance, GS, ETE, fuel. */

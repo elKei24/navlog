@@ -1,10 +1,12 @@
-import { useState, type InputHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
 
 type Base = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>;
 
 /**
  * Numeric input that keeps what the user types while the field has focus and
- * commits the parsed number on blur or Enter. An empty field commits `undefined`.
+ * commits the parsed number on blur or Enter. An empty field commits `undefined`. Escape drops
+ * what was typed. A field that goes away while it is being edited commits as well, since no
+ * blur event is sent for it.
  */
 export function NumField({
   value,
@@ -40,6 +42,14 @@ export function NumField({
       else setText(format(value));
     }
   };
+  // Set by Escape: the blur that follows runs before the text is reset, and must not commit it.
+  const cancelled = useRef(false);
+  // The edit to commit if the field is removed now: only one that is under way and changed something.
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    pending.current = focused && text !== format(value) ? commit : null;
+  });
+  useEffect(() => () => pending.current?.(), []);
   return (
     <input
       type="text"
@@ -50,13 +60,15 @@ export function NumField({
       onChange={(e) => setText(e.target.value)}
       onBlur={() => {
         setFocused(false);
-        commit();
+        if (cancelled.current) cancelled.current = false;
+        else commit();
       }}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+        if (e.key === 'Enter') e.currentTarget.blur();
         if (e.key === 'Escape') {
+          cancelled.current = true;
           setText(format(value));
-          (e.target as HTMLInputElement).blur();
+          e.currentTarget.blur();
         }
       }}
     />

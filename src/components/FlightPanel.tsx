@@ -3,6 +3,7 @@ import { round, type Computed } from '../model/compute';
 import { defaultCallsign, departureName, destinationName } from '../model/endpoints';
 import { newFrequencySection } from '../model/factory';
 import { defaultSectionTitle, KIND_LABEL } from '../model/frequencies';
+import { PLACEHOLDER } from '../model/placeholders';
 import type {
   Aircraft,
   Frequency,
@@ -85,7 +86,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
             <TextField
               value={navlog.alternate}
               onCommit={(v) => set({ alternate: v })}
-              placeholder="LECH"
+              placeholder={PLACEHOLDER.alternate}
             />
           </label>
           <label>
@@ -93,7 +94,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
             <TextField
               value={navlog.fieldElevationDeparture}
               onCommit={(v) => set({ fieldElevationDeparture: v })}
-              placeholder="20 ft"
+              placeholder={PLACEHOLDER.fieldElevationDeparture}
             />
           </label>
           <label>
@@ -101,7 +102,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
             <TextField
               value={navlog.fieldElevationDestination}
               onCommit={(v) => set({ fieldElevationDestination: v })}
-              placeholder="1181 ft"
+              placeholder={PLACEHOLDER.fieldElevationDestination}
             />
           </label>
         </div>
@@ -355,13 +356,13 @@ function FrequencySectionEditor({
           <TextField
             value={f.label}
             onCommit={(v) => update(i, { label: v })}
-            placeholder="TWR"
+            placeholder={PLACEHOLDER.frequencyLabel}
             aria-label="Station"
           />
           <TextField
             value={f.value}
             onCommit={(v) => update(i, { value: v })}
-            placeholder="118.100"
+            placeholder={PLACEHOLDER.frequencyValue}
             aria-label="Frequency"
           />
           <button

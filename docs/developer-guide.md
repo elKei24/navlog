@@ -83,6 +83,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `store.ts` | The localStorage-backed store: `useDatabase()` for components (via `useSyncExternalStore`) and `actions` to change it. |
 | `upgrade.ts` | `upgradeNavlog` fills in fields that older versions did not store, for stored and for imported data. |
 | `frequencies.ts` | Titles of the frequency sections, derived from the departure, destination and alternate when not set. |
+| `placeholders.ts` | The sample values shown in empty form fields, taken from the example flight in `examples/`. |
 | `transfer.ts` | Export file format, validation on import, file download. |
 
 ### `src/components/`
@@ -152,7 +153,7 @@ After the legs come the totals, the additional distance (at the average ground s
 
 Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Dragging updates the route GeoJSON live and saves on `dragend`. Because the map handlers are registered once, they read the latest props from a ref.
 
-New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM).
+New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM). The tiles label a lake along its centre line, not at a point, so the distance to a lake is the one to that line (`distanceToPathNm`). A click inside a lake or pond polygon of the `water` layer (`insideRings`) gives the lake a longer reach and more weight, so that the water of a wide lake is named after the lake.
 
 MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import, because the default worker URL does not survive bundling.
 
@@ -169,6 +170,8 @@ Everything about printing is in `src/print/`:
 | `KneeboardSheet.tsx`, `kneeboard.css` | The sheet for use in flight. |
 
 A sheet is HTML with sizes in millimetres. Its root element has the class `sheet`, which is the paper: white, sized from the layout's `paper` through `--sheet-width` and `--sheet-height`, with a shadow on screen. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom; the `@page` size comes from the layout's paper, the margin is 8 mm. The PDF is whatever the browser's print dialog produces.
+
+The check point column of the classic form is fitted to its texts by `useFitCheckPoints` in `ClassicSheet.tsx`: it is as wide as the longest name or note, between 22 and 34 mm, and the other columns share the rest of the table. Longer texts wrap. A check point that would make its row higher than the two lines of the form is set in smaller type, down to three quarters of the normal size; only then does the row grow. This is measured in the browser after rendering, since only the browser knows where the lines break, and it sets the custom properties `--fix-width` on the table and `--fix-scale` on the cell.
 
 The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id`; an id that no longer exists falls back to the default.
 
@@ -203,7 +206,7 @@ npm test
 Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and the model are covered; the components are not unit-tested.
 
 - `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
-- `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The screenshots in `docs/screenshots/` are taken with this flight loaded: 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the three phone views, and the `.sheet` element for the two print layouts.
+- `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The sample values in empty form fields (`src/model/placeholders.ts`) are taken from this flight, and the test checks that they still match. The screenshots in `docs/screenshots/` are taken with this flight loaded: 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the three phone views, and the `.sheet` element for the two print layouts.
 - `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
 
 ## Continuous integration, releases and deployment

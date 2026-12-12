@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { compute } from './compute';
 import { newAircraft, newNavlog, newWaypoint } from './factory';
+import { PLACEHOLDER } from './placeholders';
 import { parse } from './transfer';
 
 // The example in examples/ is what a new user imports first, so it has to keep loading and
@@ -47,5 +48,18 @@ describe('examples/castellon-to-valencia.json', () => {
       expect(Number.isFinite(leg.ch)).toBe(true);
     }
     expect(r.fuel.margin).toBeGreaterThan(0);
+  });
+
+  it('is where the sample values in empty form fields come from', () => {
+    const n = data.navlogs[0]!;
+    const departure = n.frequencySections.find((s) => s.kind === 'departure')!.frequencies[0]!;
+    expect(PLACEHOLDER).toEqual({
+      aircraftType: data.aircraft[0]!.type,
+      alternate: n.alternate,
+      fieldElevationDeparture: n.fieldElevationDeparture,
+      fieldElevationDestination: n.fieldElevationDestination,
+      frequencyLabel: departure.label,
+      frequencyValue: departure.value,
+    });
   });
 });
