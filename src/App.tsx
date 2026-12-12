@@ -81,7 +81,7 @@ export function App() {
           <button type="button" onClick={act(() => setDataOpen(true))}>Export / import</button>
           <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>Print</button>
           <a className="repo-link" href="https://github.com/elKei24/navlog" target="_blank" rel="noopener noreferrer" title="Source on GitHub">
-            <GitHubIcon /><span>Source on GitHub</span>
+            <GitHubIcon /><span>GitHub</span>
           </a>
         </div>
       </header>
