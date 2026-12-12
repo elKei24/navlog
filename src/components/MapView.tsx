@@ -13,6 +13,7 @@ setWorkerUrl(workerUrl);
 
 const VIEW_KEY = 'navlog.mapview';
 const BASEMAP_KEY = 'navlog.basemap';
+const LABELS_KEY = 'navlog.labels';
 
 interface Props {
   navlog: Navlog;
@@ -90,6 +91,33 @@ class BasemapControl implements IControl {
   }
 }
 
+/** Button that shows or hides the place names and road labels of the base map. */
+class LabelsControl implements IControl {
+  private container!: HTMLDivElement;
+  constructor(private readonly onToggle: (on: boolean) => void, private on: boolean) {}
+  onAdd() {
+    this.container = document.createElement('div');
+    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group labels-ctrl';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Show or hide place names and labels';
+    btn.textContent = 'Aa';
+    btn.className = this.on ? 'active' : '';
+    btn.setAttribute('aria-pressed', String(this.on));
+    btn.onclick = () => {
+      this.on = !this.on;
+      btn.className = this.on ? 'active' : '';
+      btn.setAttribute('aria-pressed', String(this.on));
+      this.onToggle(this.on);
+    };
+    this.container.appendChild(btn);
+    return this.container;
+  }
+  onRemove() {
+    this.container.remove();
+  }
+}
+
 export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
@@ -128,6 +156,13 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       localStorage.setItem(BASEMAP_KEY, b);
     };
     map.addControl(new BasemapControl(applyBasemap, readBasemap()));
+    // Symbol layers of the base style (not the route labels), hidden together by the labels toggle.
+    const baseSymbolLayers: string[] = [];
+    const applyLabels = (on: boolean) => {
+      for (const id of baseSymbolLayers) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      localStorage.setItem(LABELS_KEY, on ? '1' : '0');
+    };
+    map.addControl(new LabelsControl(applyLabels, localStorage.getItem(LABELS_KEY) !== '0'));
     map.on('load', () => {
       const basemap = readBasemap();
       map.addSource('satellite', {
@@ -141,6 +176,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       const layers = map.getStyle().layers;
       const firstSymbol = layers.find((l) => l.type === 'symbol')?.id;
       for (const l of layers) {
+        if (l.type === 'symbol') baseSymbolLayers.push(l.id);
         if (l.type === 'symbol' && l.layout?.['text-field']) {
           labelPaint.set(l.id, {
             color: map.getPaintProperty(l.id, 'text-color'),
@@ -159,6 +195,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       });
       map.addLayer({ id: 'topo', type: 'raster', source: 'topo', layout: { visibility: basemap === 'topo' ? 'visible' : 'none' } });
       applyBasemap(basemap);
+      applyLabels(localStorage.getItem(LABELS_KEY) !== '0');
       map.addSource('route', { type: 'geojson', data: routeGeoJson([]) });
       map.addLayer({ id: 'route-hit', type: 'line', source: 'route', paint: { 'line-width': 18, 'line-opacity': 0 } });
       map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-width': 6, 'line-color': '#fff', 'line-opacity': 0.8 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
