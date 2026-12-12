@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
+import { MapView } from './components/MapView';
+import { WaypointCard } from './components/WaypointCard';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
 
@@ -9,7 +11,9 @@ export function App() {
   const db = useDatabase();
   const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
   const [aircraftOpen, setAircraftOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
+  const selected = navlog?.waypoints.find((w) => w.id === selectedId);
 
   useEffect(() => {
     if (navlog) localStorage.setItem(CURRENT_KEY, navlog.id);
@@ -49,7 +53,19 @@ export function App() {
         <button type="button" onClick={() => setAircraftOpen(true)}>Aircraft</button>
       </header>
       <main className="main">
-        {navlog ? <p className="hint">{navlog.title}</p> : <p className="hint empty">Create a navlog to start planning.</p>}
+        {navlog ? (
+          <>
+            <section className="map-section">
+              <MapView navlog={navlog} selectedId={selectedId} onSelect={setSelectedId} onChange={actions.saveNavlog} />
+              {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
+            </section>
+            <section className="table-section">
+              <p className="hint">{navlog.waypoints.length} waypoints</p>
+            </section>
+          </>
+        ) : (
+          <p className="hint empty">Create a navlog to start planning.</p>
+        )}
       </main>
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
     </>
