@@ -133,6 +133,8 @@ The rows shrink with the number of waypoints; up to about 17 waypoints fit on on
 
 Importing merges: an entry that already exists on the device (same id) is replaced by the imported version, everything else is added. Nothing is deleted by an import.
 
+To try the app with something in it, import [`examples/morella-round-trip.json`](../examples/morella-round-trip.json) from the repository: the flight shown in the screenshots of this guide, with its aircraft. Both are fictional; [`examples/README.md`](../examples/README.md) says what the flight shows.
+
 ## How the numbers are derived
 
 | Value | Source |
