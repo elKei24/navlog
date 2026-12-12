@@ -1,0 +1,171 @@
+# Developer guide
+
+Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLibre GL JS for the map, and the browser's localStorage for the data. It is built and deployed to GitHub Pages by GitHub Actions.
+
+## Contents
+
+- [Running it](#running-it)
+- [How the code is organised](#how-the-code-is-organised)
+- [Data model and storage](#data-model-and-storage)
+- [The computation](#the-computation)
+- [The map](#the-map)
+- [Printing](#printing)
+- [Phone layout](#phone-layout)
+- [Tests](#tests)
+- [Continuous integration and deployment](#continuous-integration-and-deployment)
+- [Dependency updates](#dependency-updates)
+- [Conventions](#conventions)
+
+## Running it
+
+Needs a current Node.js LTS.
+
+```sh
+npm ci
+npm run dev        # dev server with hot reload at http://localhost:5173/navlog/
+npm run typecheck  # tsc --noEmit
+npm test           # vitest run
+npm run build      # production build into dist/
+npm run preview    # serves dist/ at http://localhost:4173/navlog/
+npm run check      # typecheck, tests and build in one go; CI runs the same
+```
+
+The app is served under `/navlog/` (the `base` in `vite.config.ts`) because that is its path on GitHub Pages.
+
+In the dev build the map instance is exposed as `window.__map`, which is handy for debugging and for browser automation.
+
+## How the code is organised
+
+```
+index.html              entry page, favicon
+src/main.tsx            mounts <App>
+src/App.tsx             top bar, views, dialogs, print mode
+src/styles.css          the app's styles, including the phone layout
+src/print.css           the printed sheet (dimensions in mm) and @media print rules
+src/nav/                pure navigation maths, no React, fully tested
+src/model/              data types, computation of the legs, storage, export/import
+src/components/         the React components
+src/ui/                 small shared pieces: input fields, icons, a media-query hook
+docs/                   this documentation and the screenshots
+.github/workflows/      CI, Pages deployment, Renovate
+```
+
+### `src/nav/`
+
+| File | Contents |
+| --- | --- |
+| `geo.ts` | Lat/lon helpers, haversine distance and initial bearing, interpolation, and the rhumb-line functions (`rhumbLine`, `rhumbMidpoint`) the legs use. |
+| `air.ts` | ISA temperature, pressure altitude, density ratio, TAS from CAS, and the wind triangle (`windTriangle` returns WCA, TH and GS). |
+| `compass.ts` | The 12 card headings, an identity card, and the interpolated deviation for a magnetic heading. |
+| `variation.ts` | Magnetic variation from the World Magnetic Model via the `geomagnetism` package, with the model cached per date. |
+| `weather.ts` | `weatherAt`: interpolation of wind (as a vector), temperature (reduced to sea level with the ISA lapse rate) and QNH along the route, held constant beyond the ends, with a fallback for values nobody entered. |
+
+Everything here is a pure function of its arguments and has a `.test.ts` next to it.
+
+### `src/model/`
+
+| File | Contents |
+| --- | --- |
+| `types.ts` | `Aircraft`, `Waypoint`, `Navlog`, `Database`. Plain JSON-serialisable objects. |
+| `factory.ts` | `newAircraft`, `newWaypoint`, `newNavlog` with the defaults, and `newId`. |
+| `waypoints.ts` | Pure helpers that return a changed navlog: insert, update, remove, move, reverse. Also `effectiveAltitudes`, which resolves inherited altitudes, and `defaultName` / `DEFAULT_NAME` for "WP n" names. |
+| `endpoints.ts` | Departure and destination names: the fields when set, else the ends of the route. |
+| `compute.ts` | `compute(navlog, aircraft)` turns a navlog into legs, totals and the fuel plan. Also the formatting helpers (`fmtHeading`, `fmtSigned`, `formatMinutes`, `round`). |
+| `store.ts` | The localStorage-backed store: `useDatabase()` for components (via `useSyncExternalStore`) and `actions` to change it. `upgradeNavlog` fills in fields that older versions did not store. |
+| `transfer.ts` | Export file format, validation on import, file download. |
+
+### `src/components/`
+
+| File | Contents |
+| --- | --- |
+| `MapView.tsx` | The MapLibre map: base maps, labels toggle, route and leg labels as GeoJSON layers, draggable markers, click handling. |
+| `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
+| `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
+| `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
+| `FlightPanel.tsx` | Flight data, fuel plan, default weather, frequencies. |
+| `AircraftDialog.tsx` | Aircraft list and form, with the deviation card. |
+| `DataDialog.tsx` | Export and import. |
+| `PrintSheet.tsx` | The printable sheet, scaled to the screen with CSS `zoom` and printed at full size. |
+
+Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view) lives in `App`.
+
+## Data model and storage
+
+The whole database is one JSON object in localStorage under the key `navlog.db`:
+
+```json
+{ "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
+```
+
+A few UI preferences have keys of their own: `navlog.current` (the open navlog), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
+
+A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
+
+Export files have the same shape plus a header (`format: "navlog"`, `version: 1`, `exportedAt`). Import validates the structure, fills in fields that older files lack, and merges by id.
+
+When you add a field to `Navlog` or `Waypoint`, give it a default in `factory.ts`, fill it in for stored data in `upgradeNavlog` (`store.ts`) and for imported data in `transfer.ts`, so that old data keeps loading.
+
+## The computation
+
+`compute()` in `src/model/compute.ts` is the heart of the app. For a navlog and its aircraft it walks the waypoints and produces one `Leg` per pair:
+
+1. **Geometry**: distance and true course of the rhumb line from one waypoint to the next (`rhumbLine`). The map draws the same straight line.
+2. **Altitudes**: `effectiveAltitudes` resolves inherited altitudes; the leg goes from the first waypoint's altitude to the second's and uses the mean for the air data.
+3. **Weather**: the waypoints with weather entries become `WeatherSample`s along the route (distance from departure, altitude). `weatherAt` interpolates them at the middle of the leg; the navlog's default weather is the fallback.
+4. **CAS**: cruise CAS, or `derivedCas` for a climbing leg, unless the waypoint has a `casOverride`.
+5. **TAS**: from CAS, the pressure altitude (mean altitude corrected for QNH) and the temperature.
+6. **Wind triangle**: WCA, TH and GS.
+7. **Headings**: variation from the World Magnetic Model at the midpoint for the flight date (or `variationOverride`), applied as −E / +W to get MH; deviation from the aircraft's card to get CH.
+8. **Time and fuel**: ETE from distance and GS, fuel from ETE and fuel flow, with running totals and the remaining distance and fuel.
+
+After the legs come the totals, the additional distance (at the average ground speed of the trip) and the fuel plan. `App` memoises `compute()` on the navlog and the aircraft, so it runs once per change.
+
+`compute.test.ts` checks the structure of the result, the fuel plan, the overrides and a leg against values from the spreadsheet the app replaces.
+
+## The map
+
+`MapView` creates one MapLibre map per mount with the [OpenFreeMap](https://openfreemap.org) "liberty" vector style. On load it adds:
+
+- a raster source and layer for the Esri World Imagery, inserted below the first symbol layer so that labels stay on top, and one for OpenTopoMap on top of everything; the base map buttons toggle their visibility. In the satellite view the labels of the vector style are recoloured white with a dark halo; the original paint is remembered and restored.
+- the symbol layers of the base style are collected so that the **Aa** button can hide them all.
+- GeoJSON sources for the route (one `LineString` per leg, with a wide invisible `route-hit` layer for clicks on a leg) and for the leg labels (one point per leg midpoint, rotated along the leg).
+
+Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Dragging updates the route GeoJSON live and saves on `dragend`. Because the map handlers are registered once, they read the latest props from a ref.
+
+New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM).
+
+MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import, because the default worker URL does not survive bundling.
+
+## Printing
+
+The sheet is HTML with sizes in millimetres (`print.css`), laid out for A4 landscape with `@page { size: A4 landscape; margin: 8mm }`. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom. The PDF is whatever the browser's print dialog produces.
+
+## Phone layout
+
+`useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map, the table and the flight view are separate views with a bottom navigation, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
+
+## Tests
+
+```sh
+npm test
+```
+
+Vitest runs every `src/**/*.test.ts`. The navigation maths and the model are covered; the components are not unit-tested. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
+
+## Continuous integration and deployment
+
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: typecheck, tests, build, and a syntax check of the JSON files. On pull requests it also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`.
+- `.github/workflows/pages.yml` builds and deploys to GitHub Pages on every push to `main`, and can be started by hand (workflow_dispatch). The repository's Pages source must be set to "GitHub Actions".
+
+There is no release process: `main` is what is deployed.
+
+## Dependency updates
+
+`.github/workflows/renovate.yml` runs a self-hosted Renovate daily, configured in `renovate.json` and `.github/renovate-global.json`. It needs the repository secret `RENOVATE_TOKEN`, a personal access token with `repo` and `workflow` scope, so that it can also update the GitHub Actions in the workflows. Renovate waits 3 days after a release, opens all pull requests at once, and merges minor, patch, pin and digest updates and lock file maintenance automatically once CI passes. Major updates stay open for review.
+
+## Conventions
+
+- TypeScript in strict mode with `noUncheckedIndexedAccess`; prefer small pure functions, and keep anything that can be computed out of the stored data.
+- Commit messages and pull request titles follow Conventional Commits.
+- Units: nautical miles, knots, feet, degrees true unless named otherwise, hPa, °C, minutes for times. Headings are kept as numbers in degrees and formatted only for display.
+- No analytics, no third-party scripts beyond the map tiles and imagery.

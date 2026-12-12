@@ -1,0 +1,143 @@
+# User guide
+
+Navlog is a VFR navigation log in the browser: <https://elkei24.github.io/navlog/>. You plan the route on a map, enter what you know about the weather, and get a navigation log in the layout of the classic paper form, ready to print or to save as PDF.
+
+Everything you enter is stored in the browser you use, on the device you use. Nothing is sent anywhere. Use **Export / import** to keep a backup or to move data to another device.
+
+## Contents
+
+- [The screen](#the-screen)
+- [Aircraft](#aircraft)
+- [Planning a flight](#planning-a-flight)
+  - [The route on the map](#the-route-on-the-map)
+  - [The navlog table](#the-navlog-table)
+  - [Altitudes](#altitudes)
+  - [Weather](#weather)
+  - [Flight data and fuel](#flight-data-and-fuel)
+- [Printing](#printing)
+- [Export and import](#export-and-import)
+- [How the numbers are derived](#how-the-numbers-are-derived)
+- [On a phone](#on-a-phone)
+
+## The screen
+
+![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
+
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the print view.
+
+On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. On a phone, the map, the table and the flight view are three separate views with a navigation bar at the bottom.
+
+## Aircraft
+
+Open **Aircraft** in the top bar. Each aircraft has:
+
+| Field | Used for |
+| --- | --- |
+| Registration, type, call sign | Printed in the header of the log. The call sign can be overridden per flight. |
+| Cruise CAS, climb CAS | The calibrated airspeed of each leg: the cruise value, or a mix of climb and cruise on legs that climb. |
+| Rate of climb | How much of a climbing leg is flown at climb speed. Also printed as "RoC/RoD" on the sheet. |
+| Rate of descent | Printed on the sheet for reference. |
+| Fuel flow, fuel unit | Fuel per leg and the fuel plan. Gallons or litres, the whole log uses the unit of the aircraft. |
+| Compass deviation card | For each magnetic heading 000, 030, …, 330, the compass heading to steer. The deviation of a leg is interpolated between the two nearest entries. Leave the card untouched if you have none; it then adds nothing. |
+
+A navlog refers to its aircraft, so a change to the aircraft shows in every navlog that uses it. Deleting an aircraft keeps the navlogs, they only lose the link.
+
+## Planning a flight
+
+Create a navlog with **New**, pick the aircraft in the toolbar of the table, and place the waypoints.
+
+### The route on the map
+
+- **Click** on an empty spot to add a waypoint after the selected one, or at the end of the route if none is selected.
+- **Click on a leg** to insert a waypoint into that leg.
+- **Drag** a marker to move its waypoint. The leg labels follow while you drag.
+- **Click a marker** to select it. The card in the corner of the map edits the name, a note (what to look for), the altitude, the position and the order, and deletes the waypoint.
+
+A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
+
+Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery, the street map and the topographic map, and the **Aa** button hides or shows the place names and other labels.
+
+### The navlog table
+
+![The flight view](screenshots/desktop-flight.jpg)
+
+The table lists the same waypoints with the derived legs in between. The waypoint rows are where you type; the leg rows show what follows from it.
+
+Per waypoint: name and note, the VOR ident and frequency to print next to it, the altitude, and the weather (wind direction and speed, temperature, QNH). The arrows at the right move a waypoint up or down the route, **×** deletes it. **Reverse route** turns the whole route around, and **+ Waypoint** appends one near the last.
+
+Per leg: TC, altitude, the weather used, CAS, TAS, WCA, TH, variation, MH, deviation, CH, leg distance, distance remaining, GS, ETE, cumulative time, fuel for the leg and fuel remaining.
+
+Two values in the leg rows can be overridden: the **CAS** of the leg and the **variation**. The field shows the derived value as a placeholder; type a value to override it and clear the field to go back. Type the variation east-positive, as it is printed on charts; the log shows and prints it as −E / +W like the paper form.
+
+Interpolated weather values and inherited altitudes are shown in italics.
+
+### Altitudes
+
+An altitude is entered at a waypoint and holds until the next waypoint that has one. A leg runs from the altitude of its first waypoint to the altitude of its second; climbing legs are flown partly at climb speed.
+
+You can leave the altitude of a waypoint empty. It then flies at the altitude of the previous waypoint, and keeps following it: change the previous waypoint's altitude, and every following waypoint without an altitude of its own changes with it. New waypoints start that way. The inherited altitude is shown in italics. The first waypoint without an altitude uses 3000 ft.
+
+### Weather
+
+Enter the weather you have, where you have it. Each of wind, temperature and QNH is independent, so you can enter the wind forecast at three points and the QNH at the two airfields only.
+
+- **Wind** is interpolated as a vector between the entries along the route.
+- **Temperature** is reduced to sea level with the ISA lapse rate at the altitude of the waypoint where it was entered, interpolated, and brought back to the altitude of the leg. The temperature at an airfield at 20 ft thus gives the right value for a leg at 3000 ft.
+- **QNH** is interpolated between the entries. QNH is already a sea-level value, so it needs no altitude correction; the pressure at the cruising altitude is derived from it.
+
+Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the **default weather** in the flight view applies. Its temperature can be left empty to use ISA at the leg altitude.
+
+The weather of a leg is taken at the middle of the leg, at the mean altitude of the leg.
+
+### Flight data and fuel
+
+The **Flight & fuel** view holds everything that is not a waypoint:
+
+- **Flight**: title, date, pilot, call sign (defaults to the aircraft's), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
+- **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
+- **Additional distance** ("Ad2Trip") is entered below the table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
+- **Default weather**, see above.
+- **Frequencies** for the departure and destination and for the alternate, printed in the frequency box of the sheet.
+
+The date matters: the magnetic variation is computed from the World Magnetic Model for the date of the flight.
+
+## Printing
+
+![The printed sheet](screenshots/print.jpg)
+
+**Print** shows the sheet as it will be printed, in A4 landscape. Use the **Print / save as PDF** button and choose "Save as PDF" in the browser's print dialog to get a PDF file. If the browser does not pick up the paper size, set it to A4 landscape and keep the scale at 100 %.
+
+The sheet has the layout of the traditional two-line navlog: the upper line of each leg carries course, altitude, wind, CAS, TC, TH, MH, CH, the leg distance, GS, ETE and fuel; the lower line the temperature, TAS, WCA, variation, deviation, the remaining distance and the remaining fuel. The ATE, ATA and "Act." columns and the ATIS box stay empty for the flight.
+
+## Export and import
+
+**Export / import** writes and reads JSON files.
+
+- **This navlog** exports the open navlog together with the aircraft it uses, so the file stands on its own.
+- **Aircraft** exports one aircraft.
+- **Everything** exports all navlogs and aircraft, the full backup.
+
+Importing merges: an entry that already exists on the device (same id) is replaced by the imported version, everything else is added. Nothing is deleted by an import.
+
+## How the numbers are derived
+
+| Value | Source |
+| --- | --- |
+| TC, distance | Rhumb line between the waypoints: a constant true course, the straight line drawn on the map. On VFR leg lengths it is within a few metres of the great circle. |
+| Altitude | Entered per waypoint, inherited from the previous waypoint when empty. A leg runs from the altitude of its first to that of its second waypoint. |
+| CAS | Cruise CAS, or on a climbing leg a distance-weighted mix of climb and cruise CAS, the climb distance following from the rate of climb and the climb CAS. Can be overridden per leg. |
+| TAS | CAS / √σ, with the density ratio σ from the pressure altitude (mean altitude of the leg corrected for the QNH) and the temperature. |
+| WCA, TH, GS | Wind triangle with the interpolated wind at the middle of the leg. |
+| Variation | World Magnetic Model (WMM 2025) at the middle of the leg for the date of the flight. Can be overridden per leg. Shown as −E / +W. |
+| MH | TH + variation (as −E / +W). |
+| Deviation, CH | Interpolated from the deviation card of the aircraft for the MH; CH = MH + deviation. |
+| ETE | Distance / GS. |
+| Fuel | ETE × fuel flow. |
+| Contingency | max(5 min, 5 % of trip fuel). |
+| Additional distance | Flown at the average ground speed of the trip. |
+
+## On a phone
+
+![The map, the navlog table and the flight view on a phone](screenshots/phone.jpg)
+
+On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways.
