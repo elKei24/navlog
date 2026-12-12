@@ -1,0 +1,208 @@
+{
+  "format": "navlog",
+  "version": 1,
+  "exportedAt": "2026-12-12T12:00:00.000Z",
+  "aircraft": [
+    {
+      "id": "demo-aircraft",
+      "registration": "EC-NVA",
+      "type": "C172",
+      "callsign": "EC-NVA",
+      "cruiseCas": 95,
+      "climbCas": 75,
+      "climbRate": 600,
+      "descentRate": 500,
+      "fuelFlow": 8,
+      "fuelUnit": "gal",
+      "deviationCard": [1, 31, 59, 88, 118, 149, 180, 211, 241, 272, 301, 331],
+      "notes": "Fictional aircraft of the example. 40 gal usable."
+    }
+  ],
+  "navlogs": [
+    {
+      "id": "demo-lech-levc",
+      "title": "Castellón to Valencia",
+      "date": "2026-04-18",
+      "pilot": "Demo Pilot",
+      "aircraftId": "demo-aircraft",
+      "callsign": "",
+      "departure": "",
+      "destination": "",
+      "alternate": "LECN",
+      "alternateFuel": 3,
+      "taxiFuel": 1.1,
+      "reserveMinutes": 45,
+      "fuelOnBoard": 30,
+      "extraDistance": 5,
+      "notes": "Call Valencia APP before Sagunt.\nLECN is 33 NM from LEVC.",
+      "waypoints": [
+        {
+          "id": "demo-lech-levc-lech",
+          "name": "LECH",
+          "note": "",
+          "lat": 40.2123,
+          "lon": 0.0697,
+          "altitude": 1181,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {
+            "windDir": 60,
+            "windSpeed": 8,
+            "temp": 17,
+            "qnh": 1019
+          }
+        },
+        {
+          "id": "demo-lech-levc-mari-a-cristina-reservoir",
+          "name": "María Cristina reservoir",
+          "note": "dam at the east end",
+          "lat": 40.0454,
+          "lon": -0.1622,
+          "altitude": 3000,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {},
+          "casOverride": 80,
+          "fuelFlowOverride": 9.5
+        },
+        {
+          "id": "demo-lech-levc-vallat-reservoir",
+          "name": "Vallat reservoir",
+          "note": "narrow lake in the gorge",
+          "lat": 40.0289,
+          "lon": -0.322,
+          "altitude": 4500,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {
+            "windDir": 40,
+            "windSpeed": 8,
+            "temp": 12
+          },
+          "fuelFlowOverride": 9.5
+        },
+        {
+          "id": "demo-lech-levc-areno-s-reservoir",
+          "name": "Arenós reservoir",
+          "note": "large lake, Montanejos below the dam",
+          "lat": 40.0859,
+          "lon": -0.5493,
+          "altitude": 5500,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {
+            "windDir": 330,
+            "windSpeed": 10,
+            "temp": 8
+          }
+        },
+        {
+          "id": "demo-lech-levc-segorbe",
+          "name": "Segorbe",
+          "note": "cathedral town in the valley, motorway",
+          "lat": 39.8519,
+          "lon": -0.4896,
+          "altitude": null,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {
+            "windDir": 300,
+            "windSpeed": 8,
+            "temp": 9
+          }
+        },
+        {
+          "id": "demo-lech-levc-sagunt",
+          "name": "Sagunt",
+          "note": "castle ridge, steel works at the port",
+          "lat": 39.6793,
+          "lon": -0.2786,
+          "altitude": 2500,
+          "vorIdent": "VLC",
+          "vorFreq": "116.100",
+          "weather": {
+            "windDir": 110,
+            "windSpeed": 9,
+            "temp": 16
+          }
+        },
+        {
+          "id": "demo-lech-levc-puc-ol",
+          "name": "Puçol",
+          "note": "town between the motorway and the beach",
+          "lat": 39.6172,
+          "lon": -0.3028,
+          "altitude": 1000,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {}
+        },
+        {
+          "id": "demo-lech-levc-levc",
+          "name": "LEVC",
+          "note": "",
+          "lat": 39.4882,
+          "lon": -0.4813,
+          "altitude": 240,
+          "vorIdent": "",
+          "vorFreq": "",
+          "weather": {
+            "windDir": 100,
+            "windSpeed": 10,
+            "temp": 19,
+            "qnh": 1018
+          }
+        }
+      ],
+      "frequencySections": [
+        {
+          "id": "demo-lech-levc-freq-departure",
+          "kind": "departure",
+          "title": "",
+          "frequencies": [
+            {
+              "label": "TWR",
+              "value": "120.680"
+            },
+            {
+              "label": "ATIS",
+              "value": "121.080"
+            }
+          ]
+        },
+        {
+          "id": "demo-lech-levc-freq-destination",
+          "kind": "destination",
+          "title": "",
+          "frequencies": [
+            {
+              "label": "APP",
+              "value": "120.100"
+            }
+          ]
+        },
+        {
+          "id": "demo-lech-levc-freq-alternate",
+          "kind": "alternate",
+          "title": "",
+          "frequencies": [
+            {
+              "label": "RADIO",
+              "value": "123.500"
+            }
+          ]
+        }
+      ],
+      "fieldElevationDeparture": "1181 ft",
+      "fieldElevationDestination": "240 ft",
+      "defaultWeather": {
+        "windDir": 90,
+        "windSpeed": 8,
+        "qnh": 1019,
+        "temp": null
+      },
+      "createdAt": "2026-12-12T12:00:00.000Z",
+      "updatedAt": "2026-12-12T12:00:00.000Z"
+    }
+  ]
+}

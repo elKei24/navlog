@@ -7,12 +7,12 @@ import { parse } from './transfer';
 // The example in examples/ is what a new user imports first, so it has to keep loading and
 // has to make sense: complete, with its aircraft and enough fuel.
 const text = readFileSync(
-  new URL('../../examples/morella-round-trip.json', import.meta.url),
+  new URL('../../examples/castellon-to-valencia.json', import.meta.url),
   'utf8',
 );
 const data = parse(text);
 
-describe('examples/morella-round-trip.json', () => {
+describe('examples/castellon-to-valencia.json', () => {
   it('imports unchanged, in the shape the app stores today', () => {
     const raw = JSON.parse(text) as { aircraft: unknown[]; navlogs: unknown[] };
     expect(data.aircraft).toEqual(raw.aircraft);
