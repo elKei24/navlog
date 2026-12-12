@@ -56,6 +56,9 @@ label > input, label > select, label > textarea { color: var(--text); font-size:
 .topbar select { max-width: 40vw; font-weight: 500; }
 .topbar .actions { display: contents; }
 .menu-toggle { display: none; }
+.repo-link { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); margin-left: 6px; padding: 4px; border-radius: 6px; text-decoration: none; }
+.repo-link:hover { color: var(--text); }
+.repo-link span { display: none; }
 
 .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .empty { padding: 48px 24px; text-align: center; font-size: 16px; }
@@ -209,6 +212,8 @@ input.inherited::placeholder { color: var(--text); font-style: italic; }
   .topbar .actions.open { display: flex; }
   .topbar .actions button { text-align: left; padding: 10px 14px; border-color: transparent; box-shadow: none; }
   .topbar .actions .spacer { border-top: 1px solid var(--border); margin: 4px 0; }
+  .topbar .actions .repo-link { margin: 4px 0 0; padding: 10px 14px; border-top: 1px solid var(--border); border-radius: 0; font-size: 13px; }
+  .topbar .actions .repo-link span { display: inline; }
   .main.narrow .map-section { flex: 1; height: auto; min-height: 0; border-bottom: none; }
   .main.narrow .table-section { flex: 1; min-height: 0; }
   .bottom-nav { display: flex; border-top: 1px solid var(--border); background: var(--panel); padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 4px; }

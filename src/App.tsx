@@ -9,7 +9,7 @@ import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
-import { CompassIcon, FuelIcon, ListIcon, MapIcon, MenuIcon } from './ui/icons';
+import { CompassIcon, FuelIcon, GitHubIcon, ListIcon, MapIcon, MenuIcon } from './ui/icons';
 import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
@@ -80,6 +80,9 @@ export function App() {
           <button type="button" onClick={act(() => setAircraftOpen(true))}>Aircraft</button>
           <button type="button" onClick={act(() => setDataOpen(true))}>Export / import</button>
           <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>Print</button>
+          <a className="repo-link" href="https://github.com/elKei24/navlog" target="_blank" rel="noopener noreferrer" title="Source on GitHub">
+            <GitHubIcon /><span>Source on GitHub</span>
+          </a>
         </div>
       </header>
       {printing && navlog ? (
