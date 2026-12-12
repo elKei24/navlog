@@ -9,17 +9,22 @@ import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
+import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
 
+type View = 'map' | 'navlog' | 'flight';
+
 export function App() {
   const db = useDatabase();
+  const narrow = useMediaQuery(NARROW);
   const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [tab, setTab] = useState<'navlog' | 'flight'>('navlog');
+  const [view, setView] = useState<View>('map');
   const [printing, setPrinting] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
@@ -45,24 +50,36 @@ export function App() {
     actions.deleteNavlog(navlog.id);
     setCurrentId(null);
   };
+  const act = (fn: () => void) => () => {
+    setMenuOpen(false);
+    fn();
+  };
+
+  // On a phone the map, the table and the flight panel are separate views; on a desktop the map sits above the other two.
+  const showMap = !narrow || view === 'map';
+  const bottomView: Exclude<View, 'map'> = view === 'flight' ? 'flight' : 'navlog';
+  const showBottom = !narrow || view !== 'map';
 
   return (
     <>
       <header className="topbar">
-        <h1>🧭 Navlog</h1>
+        <h1>🧭<span className="title-text"> Navlog</span></h1>
         <select value={navlog?.id ?? ''} onChange={(e) => setCurrentId(e.target.value)} aria-label="Navlog">
           {db.navlogs.length === 0 && <option value="">No navlogs yet</option>}
           {db.navlogs.map((n) => (
             <option key={n.id} value={n.id}>{n.date} · {n.title || 'untitled'}</option>
           ))}
         </select>
-        <button type="button" onClick={create}>New</button>
-        <button type="button" onClick={duplicate} disabled={!navlog}>Duplicate</button>
-        <button type="button" onClick={remove} disabled={!navlog}>Delete</button>
-        <span className="spacer" />
-        <button type="button" onClick={() => setAircraftOpen(true)}>Aircraft</button>
-        <button type="button" onClick={() => setDataOpen(true)}>Export / import</button>
-        <button type="button" onClick={() => setPrinting(true)} disabled={!navlog}>Print</button>
+        <button type="button" className="menu-toggle" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>☰</button>
+        <div className={`actions${menuOpen ? ' open' : ''}`}>
+          <button type="button" onClick={act(create)}>New</button>
+          <button type="button" onClick={act(duplicate)} disabled={!navlog}>Duplicate</button>
+          <button type="button" onClick={act(remove)} disabled={!navlog}>Delete</button>
+          <span className="spacer" />
+          <button type="button" onClick={act(() => setAircraftOpen(true))}>Aircraft</button>
+          <button type="button" onClick={act(() => setDataOpen(true))}>Export / import</button>
+          <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>Print</button>
+        </div>
       </header>
       {printing && navlog ? (
         <div className="print-view">
@@ -75,37 +92,52 @@ export function App() {
           <PrintSheet navlog={navlog} aircraft={aircraft} computed={computed!} />
         </div>
       ) : (
-      <main className="main">
-        {navlog ? (
-          <>
-            <section className="map-section">
-              <MapView navlog={navlog} selectedId={selectedId} onSelect={setSelectedId} onChange={actions.saveNavlog} />
-              {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
-            </section>
-            <section className="table-section">
-              <nav className="tabs">
-                <button type="button" className={tab === 'navlog' ? 'active' : ''} onClick={() => setTab('navlog')}>Navlog</button>
-                <button type="button" className={tab === 'flight' ? 'active' : ''} onClick={() => setTab('flight')}>Flight &amp; fuel</button>
-              </nav>
-              {tab === 'navlog' ? (
-                <NavlogTable
-                  navlog={navlog}
-                  aircraft={aircraft}
-                  aircraftList={db.aircraft}
-                  computed={computed!}
-                  selectedId={selectedId}
-                  onSelect={setSelectedId}
-                  onChange={actions.saveNavlog}
-                />
-              ) : (
-                <FlightPanel navlog={navlog} aircraft={aircraft} computed={computed!} onChange={actions.saveNavlog} />
+        <main className={`main${narrow ? ' narrow' : ''}`}>
+          {navlog ? (
+            <>
+              {showMap && (
+                <section className="map-section">
+                  <MapView navlog={navlog} selectedId={selectedId} onSelect={setSelectedId} onChange={actions.saveNavlog} />
+                  {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
+                </section>
               )}
-            </section>
-          </>
-        ) : (
-          <p className="hint empty">Create a navlog to start planning.</p>
-        )}
-      </main>
+              {showBottom && (
+                <section className="table-section">
+                  {!narrow && (
+                    <nav className="tabs">
+                      <button type="button" className={bottomView === 'navlog' ? 'active' : ''} onClick={() => setView('navlog')}>Navlog</button>
+                      <button type="button" className={bottomView === 'flight' ? 'active' : ''} onClick={() => setView('flight')}>Flight &amp; fuel</button>
+                    </nav>
+                  )}
+                  {bottomView === 'navlog' ? (
+                    <NavlogTable
+                      navlog={navlog}
+                      aircraft={aircraft}
+                      aircraftList={db.aircraft}
+                      computed={computed!}
+                      selectedId={selectedId}
+                      onSelect={setSelectedId}
+                      onChange={actions.saveNavlog}
+                    />
+                  ) : (
+                    <FlightPanel navlog={navlog} aircraft={aircraft} computed={computed!} onChange={actions.saveNavlog} />
+                  )}
+                </section>
+              )}
+              {narrow && (
+                <nav className="bottom-nav">
+                  {(['map', 'navlog', 'flight'] as View[]).map((v) => (
+                    <button key={v} type="button" className={view === v ? 'active' : ''} onClick={() => setView(v)}>
+                      {v === 'map' ? '🗺 Map' : v === 'navlog' ? '📋 Navlog' : '⛽ Flight'}
+                    </button>
+                  ))}
+                </nav>
+              )}
+            </>
+          ) : (
+            <p className="hint empty">Create a navlog to start planning.</p>
+          )}
+        </main>
       )}
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
       <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} current={navlog} />

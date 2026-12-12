@@ -16,6 +16,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 - **Weather**: wind, temperature and QNH can be entered at any waypoint, each value on its own. Legs without an entry get interpolated values (wind as a vector, temperature reduced to sea level with the ISA lapse rate and brought back to the leg altitude); beyond the first and last entry the nearest value is used. Interpolated values are shown in italics.
 - **Flight & fuel**: pilot, date, alternate, notes, frequencies, field elevations, the fuel plan (taxi, trip, contingency = max(5 min, 5 %), alternate, final reserve, additional distance, required, on board, margin).
 - **Print**: a print view in A4 landscape that the browser saves as PDF.
+- **Phone**: on small screens the map, the navlog table and the flight panel are separate views with a bottom navigation; the table keeps the check point column in view while scrolling sideways.
 - **Data**: everything is stored in the browser (localStorage). Export a single navlog (with its aircraft), a single aircraft or everything as JSON, and import such files on another device.
 
 ## How the numbers are derived

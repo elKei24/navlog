@@ -1,5 +1,6 @@
 /* The printable navigation log. Dimensions are in mm so that the sheet fits A4 landscape. */
-.print-view { background: #6b7280; flex: 1; overflow: auto; padding: 16px; }
+.print-view { background: #6b7280; flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; }
+.sheet-scaler { flex: 1; }
 .print-toolbar { display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: #1f2937; color: #fff; }
 .print-toolbar .hint { color: #d1d5db; }
 .print-toolbar button { background: #374151; color: #fff; border-color: #4b5563; }
@@ -69,7 +70,13 @@
   html, body, #root { height: auto; }
   body { background: #fff; }
   .topbar, .print-toolbar { display: none !important; }
-  .print-view { background: none; padding: 0; overflow: visible; }
+  .print-view { background: none; padding: 0; overflow: visible; display: block; }
+  .sheet-scaler { zoom: 1 !important; }
   .sheet { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
   .sheet th, .sheet td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+@media (max-width: 800px) {
+  .print-view { padding: 8px; }
+  .print-toolbar { flex-wrap: wrap; }
+  .print-toolbar .hint { order: 3; flex-basis: 100%; }
 }

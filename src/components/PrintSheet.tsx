@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
 import type { Aircraft, Navlog } from '../model/types';
 
@@ -12,8 +12,29 @@ const kft = (ft: number) => (ft / 1000).toFixed(1);
 const n1 = (x: number) => round(x, 1).toFixed(1);
 const n2 = (x: number) => round(x, 2).toFixed(2);
 
+/** Scales the fixed-size sheet down to the screen width; printing uses the real size. */
+export function PrintSheet(props: Props) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const sheetWidth = el.firstElementChild?.getBoundingClientRect().width ?? 0;
+    const fit = () => setZoom(sheetWidth ? Math.min(1, el.clientWidth / sheetWidth) : 1);
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return (
+    <div ref={ref} className="sheet-scaler" style={{ zoom }}>
+      <Sheet {...props} />
+    </div>
+  );
+}
+
 /** The navigation log laid out like the paper form, for printing on A4 landscape. */
-export function PrintSheet({ navlog, aircraft, computed }: Props) {
+function Sheet({ navlog, aircraft, computed }: Props) {
   const f = computed.fuel;
   const unit = f.unit;
   const wps = navlog.waypoints;

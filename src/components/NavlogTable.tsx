@@ -57,7 +57,7 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
   };
 
   return (
-    <div className="navlog-table-wrap">
+    <>
       <div className="toolbar">
         <label className="inline">Aircraft
           <select value={navlog.aircraftId ?? ''} onChange={(e) => onChange({ ...navlog, aircraftId: e.target.value || null })}>
@@ -70,6 +70,7 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
         <button type="button" onClick={() => onChange(reverseRoute(navlog))} disabled={wps.length < 2}>Reverse route</button>
         <button type="button" onClick={addAtEnd}>+ Waypoint</button>
       </div>
+      <div className="navlog-table-wrap">
       <table className="navlog-table">
         <thead>
           <tr>{COLUMNS.map((c) => <th key={c.key} className={`col-${c.key}`} title={c.title}>{c.label}</th>)}</tr>
@@ -119,7 +120,8 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
           </tfoot>
         )}
       </table>
-    </div>
+      </div>
+    </>
   );
 }
 
