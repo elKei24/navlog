@@ -5,7 +5,8 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 
 ## Working on it
 
-- `npm run check` runs typecheck, tests and build; CI runs the same. Run it before committing.
+- `npm run check` runs typecheck, lint (oxlint, oxfmt), tests and build; CI runs the same. Run it before committing.
+- A pre-commit hook (lefthook, installed by `npm ci`) formats and lints the staged files. Silence a lint rule only with a comment that says why.
 - `src/nav/` is pure, React-free maths with a `.test.ts` next to every file. Keep it that way and add tests for new maths.
 - Changing `Navlog` or `Waypoint` in `src/model/types.ts`: add the default in `factory.ts` and fill it in for old data in `upgrade.ts`, so stored and imported data keep loading.
 - Units: NM, kt, ft, degrees true unless named otherwise, hPa, °C, minutes. Keep headings as numbers and format only for display.

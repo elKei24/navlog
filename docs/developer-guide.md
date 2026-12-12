@@ -11,6 +11,7 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 - [The map](#the-map)
 - [Printing](#printing)
 - [Phone layout](#phone-layout)
+- [Linting and formatting](#linting-and-formatting)
 - [Tests](#tests)
 - [Continuous integration and deployment](#continuous-integration-and-deployment)
 - [Dependency updates](#dependency-updates)
@@ -18,16 +19,18 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 
 ## Running it
 
-Needs a current Node.js LTS.
+Needs the Node.js version in `.nvmrc` (`nvm install` picks it up); CI uses the same file.
 
 ```sh
-npm ci
+npm ci             # also installs the git hooks, see below
 npm run dev        # dev server with hot reload at http://localhost:5173/navlog/
 npm run typecheck  # tsc --noEmit
+npm run lint       # oxlint, and oxfmt --check for the formatting
+npm run format     # oxfmt, rewrites the files
 npm test           # vitest run
 npm run build      # production build into dist/
 npm run preview    # serves dist/ at http://localhost:4173/navlog/
-npm run check      # typecheck, tests and build in one go; CI runs the same
+npm run check      # typecheck, lint, tests and build in one go; CI runs the same
 ```
 
 The app is served under `/navlog/` (the `base` in `vite.config.ts`) because that is its path on GitHub Pages.
@@ -48,6 +51,9 @@ src/components/         the React components
 src/ui/                 small shared pieces: input fields, icons, a media-query hook
 docs/                   this documentation and the screenshots
 .github/workflows/      CI, Pages deployment, Renovate
+.oxlintrc.json          linter configuration
+.oxfmtrc.json           formatter configuration
+lefthook.yml            the pre-commit hook
 ```
 
 ### `src/nav/`
@@ -146,6 +152,14 @@ The sheet is HTML with sizes in millimetres (`print.css`), laid out for A4 lands
 
 `useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map, the table and the flight view are separate views with a bottom navigation, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
 
+## Linting and formatting
+
+[oxlint](https://oxc.rs/docs/guide/usage/linter) and [oxfmt](https://oxc.rs/docs/guide/usage/formatter) come from the oxc project that Vite and Vitest are built on. `npm run lint` runs both, `npm run format` rewrites the files.
+
+- oxlint runs with the `correctness` and `suspicious` categories, the React hooks and React Compiler rules, and the type-aware rules (through `oxlint-tsgolint`), see `.oxlintrc.json`. Style rules that only argue with the code are switched off there. If a rule has to be silenced in one place, use `// oxlint-disable-next-line <rule>` with a comment that says why; for the React Compiler rules the comment has to stand in front of the hook call.
+- oxfmt is Prettier-compatible: single quotes, line width 100 (`.oxfmtrc.json`). Markdown and the lock file are not formatted. Editors can use the Prettier integration or the oxfmt one.
+- `lefthook.yml` defines a pre-commit hook that formats the staged files and lints the staged TypeScript. `npm ci` installs it (the `prepare` script). `LEFTHOOK=0 git commit` skips it when needed.
+
 ## Tests
 
 ```sh
@@ -156,18 +170,19 @@ Vitest runs every `src/**/*.test.ts`. The navigation maths and the model are cov
 
 ## Continuous integration and deployment
 
-- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: typecheck, tests, build, and a syntax check of the JSON files. On pull requests it also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`.
+- `.github/workflows/ci.yml` runs on every pull request and on pushes to `main`: typecheck, lint and formatting check, tests, build, on the Node.js version from `.nvmrc`. A newer run on the same branch cancels an older one. On pull requests it also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`.
 - `.github/workflows/pages.yml` builds and deploys to GitHub Pages on every push to `main`, and can be started by hand (workflow_dispatch). The repository's Pages source must be set to "GitHub Actions".
 
 There is no release process: `main` is what is deployed.
 
 ## Dependency updates
 
-`.github/workflows/renovate.yml` runs a self-hosted Renovate daily, configured in `renovate.json` and `.github/renovate-global.json`. It needs the repository secret `RENOVATE_TOKEN`, a personal access token with `repo` and `workflow` scope, so that it can also update the GitHub Actions in the workflows. Renovate waits 3 days after a release, opens all pull requests at once, and merges minor, patch, pin and digest updates and lock file maintenance automatically once CI passes. Major updates stay open for review.
+`.github/workflows/renovate.yml` runs a self-hosted Renovate daily, configured in `renovate.json` and `.github/renovate-global.json`. It needs the repository secret `RENOVATE_TOKEN`, a personal access token with `repo` and `workflow` scope, so that it can also update the GitHub Actions in the workflows. Renovate waits 3 days after a release, opens all pull requests at once, and merges minor, patch, pin and digest updates and lock file maintenance automatically once CI passes. Major updates stay open for review, and so do updates of oxfmt, which is pre-1.0 and may change the formatting.
 
 ## Conventions
 
 - TypeScript in strict mode with `noUncheckedIndexedAccess`; prefer small pure functions, and keep anything that can be computed out of the stored data.
+- The formatting is oxfmt's and the code is oxlint-clean; both run in the pre-commit hook and in CI.
 - Commit messages and pull request titles follow Conventional Commits.
 - Units: nautical miles, knots, feet, degrees true unless named otherwise, hPa, °C, minutes for times. Headings are kept as numbers in degrees and formatted only for display.
 - No analytics, no third-party scripts beyond the map tiles and imagery.

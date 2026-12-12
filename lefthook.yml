@@ -1,0 +1,10 @@
+# Git hooks, installed by `npm ci` (the prepare script). Both tools run in milliseconds.
+pre-commit:
+  jobs:
+    - name: format
+      run: npx oxfmt {staged_files}
+      glob: '*.{ts,tsx,js,mjs,cjs,json,jsonc,css,html,yml,yaml}'
+      stage_fixed: true
+    - name: lint
+      run: npx oxlint {staged_files}
+      glob: '*.{ts,tsx}'
