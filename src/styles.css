@@ -40,7 +40,7 @@ label > input, label > select, label > textarea { color: var(--text); font-size:
 .empty { padding: 24px; text-align: center; font-size: 16px; }
 
 /* Dialogs */
-.dialog { border: none; border-radius: 8px; padding: 0; max-width: min(960px, 96vw); width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); }
+.dialog { border: none; border-radius: 8px; padding: 0; max-width: min(960px, 96vw); width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,.3); overflow: auto; }
 .dialog::backdrop { background: rgba(0,0,0,.4); }
 .dialog-body { padding: 16px 20px 20px; }
 .dialog-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -55,14 +55,14 @@ label > input, label > select, label > textarea { color: var(--text); font-size:
 .aircraft-form { display: flex; flex-direction: column; gap: 12px; }
 .grid2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 12px; }
 .deviation-card { border: 1px solid var(--border); border-radius: 6px; padding: 8px 12px; }
-.deviation-card table { border-collapse: collapse; width: 100%; }
-.deviation-card th { font-weight: 500; font-size: 12px; color: var(--muted); padding: 2px; }
-.deviation-card td { padding: 2px; }
-.deviation-card td input { width: 100%; min-width: 2.5em; text-align: center; padding: 3px 2px; }
+.deviation-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px 4px; }
+.deviation-grid label { align-items: center; }
+.deviation-grid label span { font-size: 11px; white-space: nowrap; }
+.deviation-grid input { width: 100%; min-width: 0; text-align: center; padding: 3px 2px; }
+.aircraft-picker { display: flex; gap: 8px; }
+.aircraft-picker select { flex: 1; min-width: 0; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; }
-@media (max-width: 640px) {
-  .aircraft-layout { grid-template-columns: 1fr; }
-}
+.aircraft-layout.narrow { grid-template-columns: 1fr; gap: 12px; }
 
 /* Map */
 .map-section { position: relative; height: 48vh; min-height: 260px; border-bottom: 1px solid var(--border); }
@@ -191,10 +191,15 @@ input.inherited::placeholder { color: var(--text); font-style: italic; }
   .navlog-table .leg-row td.leg-label { background: var(--panel); box-shadow: 1px 0 0 var(--border); }
   .flight-panel { padding: 8px; gap: 8px; }
   .freq-columns { grid-template-columns: 1fr; }
-  .deviation-card { overflow-x: auto; }
-  .deviation-card td input { min-width: 3em; }
+  .deviation-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .deviation-grid input { padding: 6px 2px; }
   .dialog { max-width: 100vw; max-height: 100dvh; border-radius: 0; margin: 0; height: 100dvh; }
-  .dialog-body { padding: 12px; }
+  .dialog[open] { display: flex; flex-direction: column; } /* closed dialogs keep the browser's display: none */
+  .dialog-body { padding: 12px; flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+  .dialog-header { position: sticky; top: -12px; margin: -12px -12px 12px; padding: 12px; background: var(--panel); z-index: 1; border-bottom: 1px solid var(--border); }
+  .grid2 { grid-template-columns: 1fr 1fr; }
+  .grid2 input, .grid2 select { width: 100%; min-width: 0; }
+  .form-actions { padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (hover: none) and (pointer: coarse) {
   button { min-height: 32px; }

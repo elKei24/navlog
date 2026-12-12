@@ -4,9 +4,11 @@ import { actions, useDatabase } from '../model/store';
 import type { Aircraft } from '../model/types';
 import { CARD_HEADINGS } from '../nav/compass';
 import { NumField, TextField } from '../ui/fields';
+import { NARROW, useMediaQuery } from '../ui/useMediaQuery';
 
 export function AircraftDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { aircraft } = useDatabase();
+  const narrow = useMediaQuery(NARROW);
   const ref = useRef<HTMLDialogElement>(null);
   const [selectedId, setSelectedId] = useState<string | null>(aircraft[0]?.id ?? null);
   const selected = aircraft.find((a) => a.id === selectedId) ?? aircraft[0];
@@ -37,20 +39,31 @@ export function AircraftDialog({ open, onClose }: { open: boolean; onClose: () =
           <h2>Aircraft</h2>
           <button type="button" className="close" aria-label="Close" onClick={onClose}>×</button>
         </header>
-        <div className="aircraft-layout">
-          <aside className="aircraft-list">
-            <ul>
-              {aircraft.map((a) => (
-                <li key={a.id}>
-                  <button type="button" className={a.id === selected?.id ? 'selected' : ''} onClick={() => setSelectedId(a.id)}>
-                    <b>{a.registration || '—'}</b>
-                    <span>{a.type}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <button type="button" onClick={add}>+ New aircraft</button>
-          </aside>
+        <div className={`aircraft-layout${narrow ? ' narrow' : ''}`}>
+          {narrow ? (
+            // On a phone the list becomes a drop-down, so the form gets the whole width.
+            <div className="aircraft-picker">
+              <select value={selected?.id ?? ''} onChange={(e) => setSelectedId(e.target.value)} aria-label="Aircraft">
+                {aircraft.length === 0 && <option value="">No aircraft yet</option>}
+                {aircraft.map((a) => <option key={a.id} value={a.id}>{a.registration || '—'}{a.type ? ` (${a.type})` : ''}</option>)}
+              </select>
+              <button type="button" onClick={add}>+ New</button>
+            </div>
+          ) : (
+            <aside className="aircraft-list">
+              <ul>
+                {aircraft.map((a) => (
+                  <li key={a.id}>
+                    <button type="button" className={a.id === selected?.id ? 'selected' : ''} onClick={() => setSelectedId(a.id)}>
+                      <b>{a.registration || '—'}</b>
+                      <span>{a.type}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <button type="button" onClick={add}>+ New aircraft</button>
+            </aside>
+          )}
           {selected ? <AircraftForm key={selected.id} aircraft={selected} onDelete={remove} /> : <p className="hint">Add an aircraft to get speeds, fuel flow and compass deviation into the navlog.</p>}
         </div>
       </div>
@@ -86,10 +99,14 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
       <fieldset className="deviation-card">
         <legend>Compass deviation card</legend>
         <p className="hint">For each magnetic heading, the compass heading to steer.</p>
-        <table>
-          <thead><tr><th>For</th>{CARD_HEADINGS.map((h) => <th key={h}>{h.toString().padStart(3, '0')}</th>)}</tr></thead>
-          <tbody><tr><th>Steer</th>{CARD_HEADINGS.map((h, i) => <td key={h}><NumField value={aircraft.deviationCard[i]} onCommit={(v) => setCard(i, v)} /></td>)}</tr></tbody>
-        </table>
+        <div className="deviation-grid">
+          {CARD_HEADINGS.map((h, i) => (
+            <label key={h}>
+              <span>for {h.toString().padStart(3, '0')}</span>
+              <NumField value={aircraft.deviationCard[i]} onCommit={(v) => setCard(i, v)} aria-label={`Steer for ${h}`} />
+            </label>
+          ))}
+        </div>
       </fieldset>
       <label>Notes<textarea value={aircraft.notes} onChange={(e) => update({ notes: e.target.value })} rows={2} /></label>
       <div className="form-actions">
