@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { round, type Computed } from '../model/compute';
 import { departureName, destinationName } from '../model/endpoints';
 import { newFrequencySection } from '../model/factory';
@@ -28,7 +29,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
   };
   return (
     <div className="flight-panel">
-      <section className="card">
+      <section className="card card-flight">
         <h3>Flight</h3>
         <div className="grid2">
           <label>Title<TextField value={navlog.title} onCommit={(v) => set({ title: v })} /></label>
@@ -44,24 +45,24 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
         <label>Notes<textarea value={navlog.notes} onChange={(e) => set({ notes: e.target.value })} rows={4} placeholder="Printed in the notes box of the log" /></label>
       </section>
 
-      <section className="card">
-        <h3>Fuel <small>({unit}{aircraft ? `, ${f.flow} ${unit}/h` : ', no aircraft selected'})</small></h3>
+      <section className="card card-fuel">
+        <h3>Fuel <small>({aircraft ? `${f.flow} ${unit}/h` : 'no aircraft selected'})</small></h3>
         <table className="fuel-table">
           <tbody>
-            <tr><th>Taxi</th><td><NumField value={navlog.taxiFuel || undefined} onCommit={(v) => set({ taxiFuel: v ?? 0 })} className="narrow" /></td><td className="muted" /></tr>
-            <tr><th>Trip</th><td className="num">{round(f.trip, 1)}</td><td className="muted">{round(computed.totalTime)} min</td></tr>
-            <tr><th>Contingency</th><td className="num">{round(f.contingency, 1)}</td><td className="muted">max(5 min, 5 % of trip)</td></tr>
-            <tr><th>Alternate</th><td><NumField value={navlog.alternateFuel || undefined} onCommit={(v) => set({ alternateFuel: v ?? 0 })} className="narrow" /></td><td className="muted">{navlog.alternate}</td></tr>
-            <tr><th>Final reserve</th><td className="num">{round(f.reserve, 1)}</td><td className="muted"><span className="inline-field"><NumField value={navlog.reserveMinutes} onCommit={(v) => set({ reserveMinutes: v ?? 0 })} className="narrow" /> min</span></td></tr>
-            <tr><th>Additional</th><td className="num">{round(f.extra, 1)}</td><td className="muted">{navlog.extraDistance} NM, {round(computed.extra.time)} min</td></tr>
-            <tr className="total"><th>Required</th><td className="num">{round(f.required, 1)}</td><td /></tr>
-            <tr><th>On board</th><td><NumField value={navlog.fuelOnBoard || undefined} onCommit={(v) => set({ fuelOnBoard: v ?? 0 })} className="narrow" /></td><td className="muted">{f.flow > 0 && navlog.fuelOnBoard > 0 ? `${round(navlog.fuelOnBoard / f.flow, 1)} h endurance` : ''}</td></tr>
-            <tr className={f.margin < 0 ? 'bad' : 'total'}><th>Margin</th><td className="num">{round(f.margin, 1)}</td><td className="muted">{f.flow > 0 ? `${round((f.margin / f.flow) * 60)} min` : ''}</td></tr>
+            <FuelRow label="Taxi" unit={unit}><NumField value={navlog.taxiFuel || undefined} onCommit={(v) => set({ taxiFuel: v ?? 0 })} placeholder="0" /></FuelRow>
+            <FuelRow label="Trip" unit={unit} value={f.trip} note={`${round(computed.totalTime)} min`} />
+            <FuelRow label="Contingency" unit={unit} value={f.contingency} note="max(5 min, 5 % of trip)" />
+            <FuelRow label="Alternate" unit={unit} note={navlog.alternate}><NumField value={navlog.alternateFuel || undefined} onCommit={(v) => set({ alternateFuel: v ?? 0 })} placeholder="0" /></FuelRow>
+            <FuelRow label="Final reserve" unit={unit} value={f.reserve} note={<span className="inline-field"><NumField value={navlog.reserveMinutes} onCommit={(v) => set({ reserveMinutes: v ?? 0 })} className="minutes" aria-label="Final reserve minutes" /> min</span>} />
+            <FuelRow label="Additional" unit={unit} value={f.extra} note={`${navlog.extraDistance} NM, ${round(computed.extra.time)} min`} />
+            <FuelRow label="Required" unit={unit} value={f.required} className="total" />
+            <FuelRow label="On board" unit={unit} note={f.flow > 0 && navlog.fuelOnBoard > 0 ? `${round(navlog.fuelOnBoard / f.flow, 1)} h endurance` : ''}><NumField value={navlog.fuelOnBoard || undefined} onCommit={(v) => set({ fuelOnBoard: v ?? 0 })} placeholder="0" /></FuelRow>
+            <FuelRow label="Margin" unit={unit} value={f.margin} note={f.flow > 0 ? `${round((f.margin / f.flow) * 60)} min` : ''} className={f.margin < 0 ? 'total bad' : 'total'} />
           </tbody>
         </table>
       </section>
 
-      <section className="card">
+      <section className="card card-weather">
         <h3>Default weather <small>(where nothing is entered at a waypoint)</small></h3>
         <div className="grid2">
           <label>Wind direction (°T)<NumField value={dw.windDir} onCommit={(v) => set({ defaultWeather: { ...dw, windDir: v ?? 0 } })} /></label>
@@ -72,7 +73,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
         <p className="hint">Wind is interpolated between the waypoints where it is entered, temperature with the ISA lapse rate for the leg altitude. Beyond the first and last entry the nearest value is used.</p>
       </section>
 
-      <section className="card">
+      <section className="card card-freq">
         <h3>Frequencies</h3>
         <div className="freq-columns">
           {navlog.frequencySections.map((section) => (
@@ -96,6 +97,18 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
         <p className="hint">A section is one column of the frequency box on the sheet. Add sections for en-route stations such as FIS or a TMA, rename them freely, and remove the ones you do not need.</p>
       </section>
     </div>
+  );
+}
+
+/** One line of the fuel plan: label, a typed or a computed quantity, the unit and a short note. */
+function FuelRow({ label, unit, value, note, className, children }: { label: string; unit: string; value?: number; note?: ReactNode; className?: string; children?: ReactNode }) {
+  return (
+    <tr className={className}>
+      <th>{label}</th>
+      <td className="val">{children ?? round(value ?? 0, 1)}</td>
+      <td className="unit">{unit}</td>
+      <td className="note">{note}</td>
+    </tr>
   );
 }
 

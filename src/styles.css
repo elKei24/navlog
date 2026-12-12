@@ -175,19 +175,24 @@ input.inherited::placeholder { color: var(--text); font-style: italic; }
 .tabs button:hover { color: var(--text); background: none; }
 .tabs button.active { color: var(--accent); font-weight: 600; }
 .tabs button.active::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--accent); border-radius: 2px 2px 0 0; }
-.flight-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; padding: 14px; overflow: auto; align-content: start; background: var(--bg); flex: 1; }
+.flight-panel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-areas: "flight fuel" "flight weather" "freq freq"; gap: 14px; padding: 14px; overflow: auto; align-content: start; align-items: start; background: var(--bg); flex: 1; }
+.card-flight { grid-area: flight; } .card-fuel { grid-area: fuel; } .card-weather { grid-area: weather; } .card-freq { grid-area: freq; }
+@media (max-width: 900px) { .flight-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: "flight" "fuel" "weather" "freq"; } }
 .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-sm); }
 .card h3 { margin: 0; font-size: 14px; font-weight: 650; }
 .card h3 small { font-weight: 400; color: var(--muted); }
 .card h4 { margin: 0 0 6px; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
-.fuel-table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.fuel-table th { text-align: left; font-weight: 500; padding: 4px 12px 4px 0; color: var(--muted); }
-.fuel-table td { padding: 4px 8px 4px 0; }
-.fuel-table td.num { text-align: right; min-width: 3.5em; }
-.fuel-table td.muted { color: var(--muted); font-size: 12px; }
-.fuel-table tr.total th, .fuel-table tr.total td.num { font-weight: 700; color: var(--text); border-top: 1px solid var(--border-strong); }
-.fuel-table tr.bad th, .fuel-table tr.bad td { color: var(--danger); font-weight: 700; border-top: 1px solid var(--border-strong); }
-.fuel-table input.narrow { width: 4.5em; text-align: right; }
+.fuel-table { border-collapse: collapse; font-variant-numeric: tabular-nums; width: 100%; }
+.fuel-table th { text-align: left; font-weight: 500; padding: 0 12px 0 0; color: var(--muted); white-space: nowrap; }
+.fuel-table td { padding: 0; height: 38px; vertical-align: middle; }
+.fuel-table td.val { text-align: right; width: 6em; }
+.fuel-table td.val input { width: 6em; text-align: right; }
+.fuel-table td.unit { color: var(--muted); font-size: 12px; width: 2.5em; padding-left: 6px; padding-right: 14px; }
+.fuel-table td.note { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.fuel-table td.note input.minutes { width: 3.5em; text-align: right; }
+.fuel-table tr.total th, .fuel-table tr.total td { border-top: 1px solid var(--border-strong); }
+.fuel-table tr.total th, .fuel-table tr.total td.val { font-weight: 700; color: var(--text); }
+.fuel-table tr.bad th, .fuel-table tr.bad td.val, .fuel-table tr.bad td.note { color: var(--danger); }
 .freq-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
 .freq-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; margin-bottom: 6px; }
 .freq-head input { min-width: 0; width: 100%; font-weight: 600; }
@@ -247,6 +252,7 @@ input.inherited::placeholder { color: var(--text); font-style: italic; }
   .navlog-table .leg-row td.leg-label { background: var(--panel-2); box-shadow: 1px 0 0 var(--border); }
   .flight-panel { padding: 10px; gap: 10px; }
   .freq-columns { grid-template-columns: 1fr; }
+  .fuel-table td.note { white-space: normal; }
   .deviation-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .deviation-grid input { padding: 6px 2px; }
   .dialog { max-width: 100vw; max-height: 100dvh; border-radius: 0; margin: 0; height: 100dvh; }
