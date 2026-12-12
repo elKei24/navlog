@@ -45,13 +45,19 @@ describe('compute', () => {
     expect(leg.tas).toBeGreaterThan(leg.cas);
     expect(leg.wca).toBeGreaterThan(0); // wind from the right
   });
-  it('honours CAS and variation overrides', () => {
+  it('honours CAS, variation and fuel flow overrides', () => {
     const n = navlog();
     n.waypoints[0]!.casOverride = 80;
     n.waypoints[0]!.variationOverride = -3;
-    const leg = compute(n, aircraft).legs[0]!;
+    n.waypoints[0]!.fuelFlowOverride = 18;
+    const c = compute(n, aircraft);
+    const leg = c.legs[0]!;
     expect(leg.cas).toBe(80);
     expect(leg.variation).toBe(3);
+    expect(leg.fuelFlow).toBe(18);
+    expect(leg.fuel).toBeCloseTo((leg.ete / 60) * 18);
+    expect(c.legs[1]!.fuelFlow).toBe(12);
+    expect(c.totalFuel).toBeCloseTo(leg.fuel + c.legs[1]!.fuel);
   });
   it('builds the fuel plan like the spreadsheet', () => {
     const c = compute(navlog(), aircraft);

@@ -35,6 +35,7 @@ const COLUMNS: { key: string; label: string; title?: string }[] = [
   { key: 'gs', label: 'GS', title: 'Ground speed, kt' },
   { key: 'ete', label: 'ETE', title: 'Estimated time en route, minutes' },
   { key: 'eta', label: 'Σ', title: 'Time since takeoff at the end of the leg' },
+  { key: 'ff', label: 'FF', title: 'Fuel flow on the leg, per hour. From the aircraft, type a value to override.' },
   { key: 'fuel', label: 'Fuel', title: 'Fuel for the leg' },
   { key: 'fuelRem', label: 'Rem', title: 'Fuel remaining after the leg' },
   { key: 'actions', label: '' },
@@ -102,7 +103,7 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
             <tr>
               <td colSpan={15} className="total-label">Total trip</td>
               <td className="num">{round(computed.totalDistance, 1)}</td><td /><td />
-              <td className="num">{round(computed.totalTime, 1)}</td><td className="num">{formatMinutes(computed.totalTime)}</td>
+              <td className="num">{round(computed.totalTime, 1)}</td><td className="num">{formatMinutes(computed.totalTime)}</td><td />
               <td className="num">{round(computed.totalFuel, 1)}</td><td /><td />
             </tr>
             <tr>
@@ -110,13 +111,13 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
                 <span className="inline-field">Additional distance <NumField value={navlog.extraDistance || undefined} onCommit={(v) => onChange({ ...navlog, extraDistance: v ?? 0 })} className="narrow" /> NM</span>
               </td>
               <td className="num">{round(computed.extra.distance, 1)}</td><td /><td />
-              <td className="num">{round(computed.extra.time, 1)}</td><td className="num">{formatMinutes(computed.extra.time)}</td>
+              <td className="num">{round(computed.extra.time, 1)}</td><td className="num">{formatMinutes(computed.extra.time)}</td><td />
               <td className="num">{round(computed.extra.fuel, 1)}</td><td /><td />
             </tr>
             <tr className="grand-total">
               <td colSpan={15} className="total-label">Total</td>
               <td className="num">{round(computed.grandTotal.distance, 1)}</td><td /><td />
-              <td className="num">{round(computed.grandTotal.time, 1)}</td><td className="num">{formatMinutes(computed.grandTotal.time)}</td>
+              <td className="num">{round(computed.grandTotal.time, 1)}</td><td className="num">{formatMinutes(computed.grandTotal.time)}</td><td />
               <td className="num">{round(computed.grandTotal.fuel, 1)}</td><td /><td />
             </tr>
           </tfoot>
@@ -175,7 +176,7 @@ function WaypointRows({ wp, index, count, altitude, leg, selected, onSelect, onU
         </td>
         <td><NumField value={w.temp} onCommit={(v) => onWeather({ temp: v })} placeholder="°C" aria-label="Temperature" className="narrow" /></td>
         <td><NumField value={w.qnh} onCommit={(v) => onWeather({ qnh: v })} placeholder="hPa" aria-label="QNH" className="alt" /></td>
-        <td colSpan={15} className="wp-fill" />
+        <td colSpan={16} className="wp-fill" />
         <td className="col-actions">
           <button type="button" title="Move up" disabled={index === 0} onClick={(e) => { e.stopPropagation(); onMove(-1); }}>↑</button>
           <button type="button" title="Move down" disabled={index === count - 1} onClick={(e) => { e.stopPropagation(); onMove(1); }}>↓</button>
@@ -218,6 +219,9 @@ function LegRow({ leg, index, wp, onUpdate }: { leg: Leg; index: number; wp: Way
       <td className="num">{Math.round(leg.gs)}</td>
       <td className="num">{round(leg.ete, 1)}</td>
       <td className="num muted">{formatMinutes(leg.eteCumulative)}</td>
+      <td>
+        <NumField value={wp.fuelFlowOverride} digits={1} onCommit={(v) => onUpdate({ fuelFlowOverride: v })} placeholder={String(round(leg.fuelFlow, 1))} aria-label="Fuel flow override" className={`narrow${wp.fuelFlowOverride === undefined ? '' : ' overridden'}`} />
+      </td>
       <td className="num">{round(leg.fuel, 1)}</td>
       <td className="num muted">{round(leg.remainingFuel, 1)}</td>
       <td />

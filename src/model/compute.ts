@@ -37,6 +37,8 @@ export interface Leg {
   deviation: number;
   ch: number;
   gs: number;
+  /** Fuel flow used on this leg, per hour. */
+  fuelFlow: number;
   /** Minutes. */
   ete: number;
   /** Minutes from takeoff to the end of this leg. */
@@ -148,14 +150,15 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
     const dev = deviation(ac.deviationCard, mh);
     const ch = ((mh + dev) % 360 + 360) % 360;
     const ete = gs > 0 ? (distance / gs) * 60 : 0;
-    const fuel = (ete / 60) * ac.fuelFlow;
+    const fuelFlow = from.fuelFlowOverride ?? ac.fuelFlow;
+    const fuel = (ete / 60) * fuelFlow;
     eteCumulative += ete;
     remainingFuel -= fuel;
     legs.push({
       from, to, distance, distanceBefore,
       remainingDistance: Math.max(0, totalDistance - distanceBefore - distance),
       tc, altitudeFrom, altitudeTo, altitudeMean,
-      weather, cas, casDerived, tas, wca, th, variation, mh, deviation: dev, ch, gs, ete, eteCumulative, fuel, remainingFuel,
+      weather, cas, casDerived, tas, wca, th, variation, mh, deviation: dev, ch, gs, fuelFlow, ete, eteCumulative, fuel, remainingFuel,
     });
     distanceBefore += distance;
   }

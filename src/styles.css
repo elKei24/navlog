@@ -151,7 +151,7 @@ label.inline { flex-direction: row; align-items: center; gap: 8px; }
 .navlog-table input::placeholder { color: #a0aab8; font-style: italic; }
 .navlog-table input.overridden { background: #fef9c3; }
 input.inherited::placeholder { color: var(--text); font-style: italic; }
-.checkpoint { display: flex; align-items: center; gap: 8px; min-width: 180px; }
+.checkpoint { display: flex; align-items: center; gap: 8px; min-width: 170px; }
 .stack { display: flex; flex-direction: column; gap: 3px; flex: 1; }
 .col-vor .stack { width: 5.5em; }
 .wind-cell { display: flex; align-items: center; gap: 3px; }

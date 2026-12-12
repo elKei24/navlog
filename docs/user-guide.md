@@ -67,7 +67,7 @@ Per waypoint: name and note, the VOR ident and frequency to print next to it, th
 
 Per leg: TC, altitude, the weather used, CAS, TAS, WCA, TH, variation, MH, deviation, CH, leg distance, distance remaining, GS, ETE, cumulative time, fuel for the leg and fuel remaining.
 
-Two values in the leg rows can be overridden: the **CAS** of the leg and the **variation**. The field shows the derived value as a placeholder; type a value to override it and clear the field to go back. Type the variation east-positive, as it is printed on charts; the log shows and prints it as −E / +W like the paper form.
+Three values in the leg rows can be overridden: the **CAS** of the leg, the **variation** and the **fuel flow** (FF). Each field shows the derived value as a placeholder; type a value to override it and clear the field to go back. Type the variation east-positive, as it is printed on charts; the log shows and prints it as −E / +W like the paper form. A fuel flow override changes the fuel of that leg only; the contingency, the final reserve and the additional distance keep the aircraft's cruise flow.
 
 Interpolated weather values and inherited altitudes are shown in italics.
 
@@ -132,7 +132,7 @@ Importing merges: an entry that already exists on the device (same id) is replac
 | MH | TH + variation (as −E / +W). |
 | Deviation, CH | Interpolated from the deviation card of the aircraft for the MH; CH = MH + deviation. |
 | ETE | Distance / GS. |
-| Fuel | ETE × fuel flow. |
+| Fuel | ETE × fuel flow; the aircraft's cruise flow unless overridden on the leg. |
 | Contingency | max(5 min, 5 % of trip fuel). |
 | Additional distance | Flown at the average ground speed of the trip. |
 

@@ -50,6 +50,8 @@ export interface Waypoint {
   casOverride?: number;
   /** Variation for the leg starting here in degrees, positive east, overriding the WMM value. */
   variationOverride?: number;
+  /** Fuel flow for the leg starting here, per hour in the aircraft's unit, overriding the aircraft's cruise value. */
+  fuelFlowOverride?: number;
 }
 
 export interface Frequency {
