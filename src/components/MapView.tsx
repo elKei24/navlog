@@ -346,6 +346,12 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         const el = document.createElement('div');
         el.className = 'wp-marker';
         el.innerHTML = '<div class="wp-dot"></div><div class="wp-label"></div>';
+        // A marker swallows mousedown, so pressing one does not take the focus from a field
+        // that is being edited. Blur it here, so that it commits before the selection changes.
+        el.addEventListener('pointerdown', () => {
+          const active = document.activeElement;
+          if (active instanceof HTMLElement && active !== map.getCanvas()) active.blur();
+        });
         el.addEventListener('click', (e) => {
           e.stopPropagation();
           stateRef.current.onSelect(wp.id);

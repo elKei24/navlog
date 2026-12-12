@@ -221,6 +221,8 @@ export function App() {
                   />
                   {selected && (
                     <WaypointCard
+                      // A new card for each waypoint: a field never carries text over to the next one.
+                      key={selected.id}
                       navlog={navlog}
                       waypoint={selected}
                       onChange={actions.saveNavlog}
@@ -251,6 +253,7 @@ export function App() {
                   )}
                   {bottomView === 'navlog' ? (
                     <NavlogTable
+                      key={navlog.id}
                       navlog={navlog}
                       aircraft={aircraft}
                       aircraftList={db.aircraft}
@@ -261,6 +264,8 @@ export function App() {
                     />
                   ) : (
                     <FlightPanel
+                      // As for the table: fields being edited belong to the navlog they were opened with.
+                      key={navlog.id}
                       navlog={navlog}
                       aircraft={aircraft}
                       computed={computed!}
