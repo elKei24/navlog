@@ -50,6 +50,8 @@ export function newNavlog(partial: Partial<Navlog> = {}): Navlog {
     pilot: '',
     aircraftId: null,
     callsign: '',
+    departure: '',
+    destination: '',
     alternate: '',
     alternateFuel: 0,
     taxiFuel: 0,

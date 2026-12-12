@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
+import { departureName, destinationName } from '../model/endpoints';
 import type { Aircraft, Navlog } from '../model/types';
 
 interface Props {
@@ -50,8 +51,8 @@ function Sheet({ navlog, aircraft, computed }: Props) {
   const legs = computed.legs;
   const fuelCell = (x: number) => `${n1(x)} ${unit}`;
   const callsign = navlog.callsign || aircraft?.callsign || '';
-  const departure = wps[0]?.name ?? '';
-  const destination = wps[wps.length - 1]?.name ?? '';
+  const departure = departureName(navlog);
+  const destination = destinationName(navlog);
   const freqRows = Math.max(navlog.frequencies.length, navlog.alternateFrequencies.length, 3);
 
   return (

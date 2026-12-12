@@ -66,6 +66,9 @@ export interface Navlog {
   aircraftId: string | null;
   /** Overrides the aircraft call sign when set. */
   callsign: string;
+  /** Departure and destination aerodromes. Empty means the first / last waypoint of the route (see `departureName`). */
+  departure: string;
+  destination: string;
   alternate: string;
   /** Fuel to the alternate, in the aircraft's fuel unit. */
   alternateFuel: number;

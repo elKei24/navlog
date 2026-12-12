@@ -36,3 +36,15 @@ describe('transfer', () => {
     expect(safeFilename('Peñíscola 2026-04-11')).toBe('Peñíscola_2026-04-11');
   });
 });
+
+describe('endpoints', () => {
+  it('fall back to the ends of the route', async () => {
+    const { departureName, destinationName } = await import('./endpoints');
+    const { newNavlog, newWaypoint } = await import('./factory');
+    const n = newNavlog({ waypoints: [newWaypoint({ name: 'LECN' }), newWaypoint({ name: 'Morella' }), newWaypoint({ name: 'LECN' })] });
+    expect([departureName(n), destinationName(n)]).toEqual(['LECN', 'LECN']);
+    n.destination = 'LECH';
+    expect(destinationName(n)).toBe('LECH');
+    expect(departureName(newNavlog())).toBe('');
+  });
+});

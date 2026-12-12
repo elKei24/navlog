@@ -10,11 +10,14 @@ function load(): Database {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_DATABASE;
     const parsed = JSON.parse(raw) as Partial<Database>;
-    return { version: 1, aircraft: parsed.aircraft ?? [], navlogs: parsed.navlogs ?? [] };
+    return { version: 1, aircraft: parsed.aircraft ?? [], navlogs: (parsed.navlogs ?? []).map(upgradeNavlog) };
   } catch {
     return EMPTY_DATABASE;
   }
 }
+
+/** Fills in fields that older versions of the app did not store. */
+export const upgradeNavlog = (n: Navlog): Navlog => ({ ...n, departure: n.departure ?? '', destination: n.destination ?? '' });
 
 let db: Database = typeof localStorage === 'undefined' ? EMPTY_DATABASE : load();
 const listeners = new Set<() => void>();
@@ -65,7 +68,7 @@ export const actions = {
   merge(data: Partial<Database>) {
     let next = db;
     for (const a of data.aircraft ?? []) next = { ...next, aircraft: upsert(next.aircraft, a) };
-    for (const n of data.navlogs ?? []) next = { ...next, navlogs: upsert(next.navlogs, n) };
+    for (const n of data.navlogs ?? []) next = { ...next, navlogs: upsert(next.navlogs, upgradeNavlog(n)) };
     set(next);
   },
   replaceAll(data: Database) {

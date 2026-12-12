@@ -1,4 +1,5 @@
 import { round, type Computed } from '../model/compute';
+import { departureName, destinationName } from '../model/endpoints';
 import type { Aircraft, Frequency, Navlog } from '../model/types';
 import { NumField, TextField } from '../ui/fields';
 
@@ -15,6 +16,8 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
   const f = computed.fuel;
   const unit = f.unit;
   const dw = navlog.defaultWeather;
+  const dep = departureName(navlog);
+  const dest = destinationName(navlog);
   return (
     <div className="flight-panel">
       <section className="card">
@@ -24,9 +27,11 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
           <label>Date<input type="date" value={navlog.date} onChange={(e) => set({ date: e.target.value })} /></label>
           <label>Pilot<TextField value={navlog.pilot} onCommit={(v) => set({ pilot: v })} /></label>
           <label>Call sign<TextField value={navlog.callsign} onCommit={(v) => set({ callsign: v })} placeholder={aircraft?.callsign || aircraft?.registration || ''} /></label>
+          <label title="Empty: the first waypoint of the route">Departure<TextField value={navlog.departure} onCommit={(v) => set({ departure: v })} placeholder={navlog.waypoints[0]?.name || 'first waypoint'} /></label>
+          <label title="Empty: the last waypoint of the route">Destination<TextField value={navlog.destination} onCommit={(v) => set({ destination: v })} placeholder={navlog.waypoints[navlog.waypoints.length - 1]?.name || 'last waypoint'} /></label>
           <label>Alternate<TextField value={navlog.alternate} onCommit={(v) => set({ alternate: v })} placeholder="LECH" /></label>
-          <label>Field elevation departure<TextField value={navlog.fieldElevationDeparture} onCommit={(v) => set({ fieldElevationDeparture: v })} placeholder="20 ft" /></label>
-          <label>Field elevation destination<TextField value={navlog.fieldElevationDestination} onCommit={(v) => set({ fieldElevationDestination: v })} placeholder="1181 ft" /></label>
+          <label>Field elevation {dep || 'departure'}<TextField value={navlog.fieldElevationDeparture} onCommit={(v) => set({ fieldElevationDeparture: v })} placeholder="20 ft" /></label>
+          <label>Field elevation {dest || 'destination'}<TextField value={navlog.fieldElevationDestination} onCommit={(v) => set({ fieldElevationDestination: v })} placeholder="1181 ft" /></label>
         </div>
         <label>Notes<textarea value={navlog.notes} onChange={(e) => set({ notes: e.target.value })} rows={4} placeholder="Printed in the notes box of the log" /></label>
       </section>
@@ -62,7 +67,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
       <section className="card">
         <h3>Frequencies</h3>
         <div className="freq-columns">
-          <FrequencyList title="Departure / destination" list={navlog.frequencies} onChange={(frequencies) => set({ frequencies })} />
+          <FrequencyList title={dep || dest ? `${dep}${dest && dest !== dep ? ` / ${dest}` : ''}` : 'Departure / destination'} list={navlog.frequencies} onChange={(frequencies) => set({ frequencies })} />
           <FrequencyList title={`Alternate ${navlog.alternate}`} list={navlog.alternateFrequencies} onChange={(alternateFrequencies) => set({ alternateFrequencies })} />
         </div>
       </section>
