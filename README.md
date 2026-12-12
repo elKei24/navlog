@@ -23,7 +23,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 
 | Value | Source |
 | --- | --- |
-| TC, distance | Great-circle bearing and haversine distance between the waypoints |
+| TC, distance | Rhumb line between the waypoints: a constant true course, the straight line drawn on the map (on VFR leg lengths it is within a few metres of the great circle) |
 | Altitude | Entered per waypoint; a leg runs from the altitude of its first to that of its second waypoint |
 | CAS | Cruise CAS, or a distance-weighted mix of climb and cruise CAS on climbing legs (climb distance from the rate of climb and the climb CAS); can be overridden per leg |
 | TAS | CAS / √σ with the density ratio σ from the pressure altitude (leg mean altitude corrected for QNH) and the OAT |

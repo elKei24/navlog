@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearingDeg, distanceNm, interpolate, midpoint, norm180, norm360 } from './geo';
+import { bearingDeg, distanceNm, interpolate, midpoint, norm180, norm360, rhumbLine, rhumbMidpoint } from './geo';
 
 const lecn = { lat: 40.2139, lon: 0.0733 }; // Castellón airfield
 const morella = { lat: 40.6194, lon: -0.1 };
@@ -42,5 +42,29 @@ describe('normalisation', () => {
     expect(norm360(370)).toBe(10);
     expect(norm180(190)).toBe(-170);
     expect(norm180(180)).toBe(180);
+  });
+});
+
+describe('rhumbLine', () => {
+  it('agrees with the great circle on short legs', () => {
+    const r = rhumbLine(lecn, morella);
+    expect(r.distance).toBeCloseTo(distanceNm(lecn, morella), 2);
+    expect(Math.abs(r.bearing - bearingDeg(lecn, morella))).toBeLessThan(0.2);
+  });
+  it('gives the cardinal directions and a constant course along a parallel', () => {
+    expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 41, lon: 0 }).bearing).toBeCloseTo(0);
+    expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 40, lon: 5 }).bearing).toBeCloseTo(90);
+    expect(rhumbLine({ lat: 40, lon: 5 }, { lat: 40, lon: 0 }).bearing).toBeCloseTo(270);
+    expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 40, lon: 1 }).distance).toBeCloseTo(60.04 * Math.cos((40 * Math.PI) / 180), 1);
+  });
+  it('handles the same point and the antimeridian', () => {
+    expect(rhumbLine(lecn, lecn)).toEqual({ distance: 0, bearing: 0 });
+    expect(rhumbLine({ lat: 0, lon: 179.5 }, { lat: 0, lon: -179.5 }).bearing).toBeCloseTo(90);
+  });
+  it('has a midpoint halfway along the line', () => {
+    const m = rhumbMidpoint(lecn, morella);
+    expect(rhumbLine(lecn, m).distance).toBeCloseTo(rhumbLine(m, morella).distance, 6);
+    expect(rhumbLine(lecn, m).bearing).toBeCloseTo(rhumbLine(lecn, morella).bearing, 6);
+    expect(rhumbMidpoint({ lat: 40, lon: 0 }, { lat: 40, lon: 2 })).toEqual({ lat: 40, lon: 1 });
   });
 });

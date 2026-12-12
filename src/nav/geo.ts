@@ -52,3 +52,36 @@ export function interpolate(a: LatLon, b: LatLon, fraction: number): LatLon {
 }
 
 export const midpoint = (a: LatLon, b: LatLon) => interpolate(a, b, 0.5);
+
+/**
+ * Rhumb line (constant true course) from a to b: the straight line on the
+ * Mercator map. Distance in NM, bearing in [0, 360).
+ */
+export function rhumbLine(a: LatLon, b: LatLon): { distance: number; bearing: number } {
+  const φ1 = toRad(a.lat);
+  const φ2 = toRad(b.lat);
+  const Δφ = φ2 - φ1;
+  let Δλ = toRad(b.lon - a.lon);
+  if (Math.abs(Δλ) > Math.PI) Δλ -= Math.sign(Δλ) * 2 * Math.PI;
+  const Δψ = Math.log(Math.tan(Math.PI / 4 + φ2 / 2) / Math.tan(Math.PI / 4 + φ1 / 2));
+  const q = Math.abs(Δψ) > 1e-12 ? Δφ / Δψ : Math.cos(φ1);
+  const distance = Math.sqrt(Δφ * Δφ + q * q * Δλ * Δλ) * EARTH_RADIUS_NM;
+  const bearing = distance < 1e-9 ? 0 : norm360(toDeg(Math.atan2(Δλ, Δψ)));
+  return { distance, bearing };
+}
+
+export const rhumbDistanceNm = (a: LatLon, b: LatLon) => rhumbLine(a, b).distance;
+export const rhumbBearingDeg = (a: LatLon, b: LatLon) => rhumbLine(a, b).bearing;
+
+/** Midpoint of the rhumb line from a to b. */
+export function rhumbMidpoint(a: LatLon, b: LatLon): LatLon {
+  const φ1 = toRad(a.lat), φ2 = toRad(b.lat);
+  const λ1 = toRad(a.lon);
+  let λ2 = toRad(b.lon);
+  if (Math.abs(λ2 - λ1) > Math.PI) λ2 += Math.sign(λ1 - λ2) * 2 * Math.PI;
+  const φm = (φ1 + φ2) / 2;
+  const f = (φ: number) => Math.log(Math.tan(Math.PI / 4 + φ / 2));
+  const Δψ = f(φ2) - f(φ1);
+  const λm = Math.abs(Δψ) > 1e-12 ? ((λ2 - λ1) * f(φm) + λ1 * f(φ2) - λ2 * f(φ1)) / Δψ : (λ1 + λ2) / 2;
+  return { lat: toDeg(φm), lon: norm180(toDeg(λm)) };
+}

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
 import { insertWaypoint } from '../model/waypoints';
-import { bearingDeg, distanceNm, midpoint } from '../nav/geo';
+import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
 setWorkerUrl(workerUrl);
 
@@ -42,11 +42,11 @@ function labelGeoJson(wps: Waypoint[]): FeatureCollection {
     type: 'FeatureCollection',
     features: wps.slice(1).map((to, i) => {
       const from = wps[i]!;
-      const tc = bearingDeg(from, to);
-      const m = midpoint(from, to);
+      const { bearing: tc, distance } = rhumbLine(from, to);
+      const m = rhumbMidpoint(from, to);
       return {
         type: 'Feature',
-        properties: { label: `${fmtHeading(tc)}°  ${round(distanceNm(from, to), 1)} NM`, rotate: tc <= 180 ? tc - 90 : tc + 90 },
+        properties: { label: `${fmtHeading(tc)}°  ${round(distance, 1)} NM`, rotate: tc <= 180 ? tc - 90 : tc + 90 },
         geometry: { type: 'Point', coordinates: [m.lon, m.lat] },
       };
     }),
