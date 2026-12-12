@@ -48,7 +48,7 @@ src/print.css           the printed sheet (dimensions in mm) and @media print ru
 src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
-src/ui/                 small shared pieces: input fields, icons, a media-query hook
+src/ui/                 small shared pieces: input fields, icons, a media-query hook, the route
 docs/                   this documentation and the screenshots
 .github/workflows/      CI, release and Pages deployment, Renovate
 .releaserc.json         which commits release, and what the release notes list
@@ -98,6 +98,12 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 
 Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view) lives in `App`.
 
+### Routing
+
+Which navlog is open, and whether it is shown as the print view, is in the URL fragment: `#/<navlog id>` and `#/<navlog id>/print`. It is the fragment and not the path because GitHub Pages serves static files and would answer a deeper path with a 404. `src/ui/route.ts` has the pure `parseRoute` and `formatRoute` (tested), `useRoute()` for `App`, and `navigate()`, which pushes a history entry, or replaces the current one with `{ replace: true }`.
+
+`App` derives the navlog and the print mode from the route instead of keeping them in state. A URL without a navlog falls back to `navlog.current` and is then rewritten to name that navlog. A URL that names a navlog the browser does not have shows a notice and no other navlog in its place. `App` also sets `document.title` to the navlog's title, which names bookmarks and the PDF. To make more of the UI state linkable, add it to `Route`.
+
 ## Data model and storage
 
 The whole database is one JSON object in localStorage under the key `navlog.db`:
@@ -106,7 +112,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the open navlog), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
+A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 

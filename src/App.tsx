@@ -18,9 +18,11 @@ import {
   MenuIcon,
   SplitIcon,
 } from './ui/icons';
+import { navigate, useRoute } from './ui/route';
 import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
+const APP_TITLE = document.title;
 const LAYOUT_KEY = 'navlog.layout';
 
 type View = 'map' | 'navlog' | 'flight';
@@ -39,24 +41,44 @@ const loadLayout = (): Layout => {
 export function App() {
   const db = useDatabase();
   const narrow = useMediaQuery(NARROW);
-  const [currentId, setCurrentId] = useState<string | null>(() =>
-    localStorage.getItem(CURRENT_KEY),
-  );
+  // The URL says which navlog is open and whether it is shown as the print view, so that both
+  // can be bookmarked. A URL without a navlog opens the one that was open last.
+  const route = useRoute();
+  const [lastId] = useState(() => localStorage.getItem(CURRENT_KEY));
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>('map');
   const [layout, setLayout] = useState<Layout>(loadLayout);
-  const [printing, setPrinting] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
+  // A navlog the URL names but this browser does not have stays missing, instead of another one
+  // turning up in its place: the link may come from a different browser, or the navlog is deleted.
+  const navlog =
+    route.navlogId !== null
+      ? db.navlogs.find((n) => n.id === route.navlogId)
+      : (db.navlogs.find((n) => n.id === lastId) ?? db.navlogs[0]);
+  const missing = route.navlogId !== null && !navlog;
+  const printing = route.print;
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
   const computed = useMemo(() => (navlog ? compute(navlog, aircraft) : null), [navlog, aircraft]);
 
+  const navlogId = navlog?.id ?? null;
   useEffect(() => {
-    if (navlog) localStorage.setItem(CURRENT_KEY, navlog.id);
-  }, [navlog]);
+    if (navlogId === null) return;
+    localStorage.setItem(CURRENT_KEY, navlogId);
+    // Keep the address bar bookmarkable when the app was opened without a navlog in the URL.
+    if (route.navlogId === null) navigate({ navlogId, print: false }, { replace: true });
+  }, [navlogId, route.navlogId]);
+  // The title is what a bookmark is called, and what the browser suggests as the PDF's file name.
+  const title = navlog ? `${navlog.title || 'untitled'} · Navlog` : APP_TITLE;
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+
+  const openNavlog = (id: string | null) =>
+    navigate({ navlogId: id, print: id !== null && printing });
+  const setPrinting = (print: boolean) => navigate({ navlogId, print });
   useEffect(() => {
     localStorage.setItem(LAYOUT_KEY, layout);
   }, [layout]);
@@ -64,7 +86,7 @@ export function App() {
   const create = () => {
     const n = newNavlog({ title: 'New flight', aircraftId: db.aircraft[0]?.id ?? null });
     actions.saveNavlog(n);
-    setCurrentId(n.id);
+    openNavlog(n.id);
   };
   const duplicate = () => {
     if (!navlog) return;
@@ -76,12 +98,13 @@ export function App() {
       title: `${navlog.title} (copy)`,
     });
     actions.saveNavlog(n);
-    setCurrentId(n.id);
+    openNavlog(n.id);
   };
   const remove = () => {
     if (!navlog || !confirm(`Delete navlog "${navlog.title}"?`)) return;
     actions.deleteNavlog(navlog.id);
-    setCurrentId(null);
+    // Replaces the entry of the deleted navlog, so that Back does not lead to it.
+    navigate({ navlogId: null, print: false }, { replace: true });
   };
   const act = (fn: () => void) => () => {
     setMenuOpen(false);
@@ -103,10 +126,14 @@ export function App() {
         </h1>
         <select
           value={navlog?.id ?? ''}
-          onChange={(e) => setCurrentId(e.target.value)}
+          onChange={(e) => openNavlog(e.target.value || null)}
           aria-label="Navlog"
         >
-          {db.navlogs.length === 0 && <option value="">No navlogs yet</option>}
+          {!navlog && (
+            <option value="">
+              {db.navlogs.length === 0 ? 'No navlogs yet' : 'Choose a navlog'}
+            </option>
+          )}
           {db.navlogs.map((n) => (
             <option key={n.id} value={n.id}>
               {n.date} · {n.title || 'untitled'}
@@ -269,7 +296,11 @@ export function App() {
               )}
             </>
           ) : (
-            <p className="hint empty">Create a navlog to start planning.</p>
+            <p className="hint empty">
+              {missing
+                ? 'This link leads to a navlog that is not stored in this browser. Navlogs are kept on the device they were made on; export and import carries them over.'
+                : 'Create a navlog to start planning.'}
+            </p>
           )}
         </main>
       )}
