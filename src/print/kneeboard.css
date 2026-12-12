@@ -1,0 +1,464 @@
+/* The kneeboard sheet: A4 landscape, folded in the middle to two A5 panels. Sizes in mm.
+   The paper itself (size, shadow, print reset) is .sheet in print.css. */
+.kb {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12mm;
+  font-size: 8pt;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+  --kb-line: 0.25mm solid #000;
+  --kb-hair: 0.2mm solid #9aa0a6;
+  --kb-label: #555;
+  --kb-fill: #eceef0;
+}
+/* Fold marks at the top and the bottom edge. */
+.kb::before,
+.kb::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  height: 4mm;
+  border-left: 0.2mm dashed #888;
+}
+.kb::before {
+  top: 0;
+}
+.kb::after {
+  bottom: 0;
+}
+.kb-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 2mm;
+  min-width: 0;
+}
+.kb em {
+  font-style: normal;
+  font-weight: 400;
+  font-size: 5.5pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kb-label);
+}
+.kb-arrow {
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.12em;
+}
+.kb-fill,
+.kb-leg-band,
+.kb-title,
+.kb-freq-title,
+.kb-write.off,
+.kb-rail i {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* Header: the call sign as it is spoken on the radio, and the route. */
+.kb-head {
+  display: flex;
+  align-items: center;
+  gap: 4mm;
+  border-bottom: 0.6mm solid #000;
+  padding-bottom: 1.5mm;
+}
+.kb-callsign {
+  font-size: 20pt;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.kb-route {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+}
+.kb-route-names {
+  font-size: 11pt;
+  font-weight: 700;
+}
+.kb-route-sub {
+  font-size: 7pt;
+  color: var(--kb-label);
+}
+
+/* The route strip. --kb-h is the row height, set from the number of waypoints. */
+.kb-strip {
+  display: flex;
+  flex-direction: column;
+}
+.kb-wp,
+.kb-leg {
+  break-inside: avoid;
+  display: grid;
+  align-items: stretch;
+  min-height: var(--kb-h);
+}
+.kb-wp {
+  grid-template-columns: 6mm minmax(0, 1fr) 15mm 11mm 14mm 14mm 12mm;
+}
+.kb-leg {
+  grid-template-columns: 6mm minmax(0, 1fr);
+}
+.kb-wp > span {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+}
+.kb-colhead {
+  min-height: 0;
+  font-size: 5.5pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kb-label);
+  padding-bottom: 0.5mm;
+}
+.kb-colhead .left {
+  align-items: flex-start;
+}
+
+/* The line of the route, with a circle to tick at each waypoint. */
+.kb-rail {
+  position: relative;
+}
+.kb-rail::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 0.25mm);
+  top: 0;
+  bottom: 0;
+  border-left: 0.5mm solid #000;
+}
+.kb-rail.first::before {
+  top: 50%;
+}
+.kb-rail.last::before {
+  bottom: 50%;
+}
+.kb-rail.first.last::before {
+  display: none;
+}
+.kb-rail i {
+  position: relative;
+  width: min(4.2mm, calc(var(--kb-h) * 0.62));
+  aspect-ratio: 1;
+  border: 0.5mm solid #000;
+  border-radius: 50%;
+  background: #fff;
+}
+.kb-wp > .kb-name {
+  align-items: flex-start;
+  padding: 0 1mm;
+  line-height: 1.1;
+}
+.kb-name b {
+  font-size: clamp(7.5pt, calc(var(--kb-h) * 0.42), 13pt);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-name small {
+  font-size: clamp(6pt, calc(var(--kb-h) * 0.27), 8pt);
+  color: #333;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-vor {
+  line-height: 1.1;
+  font-size: clamp(6pt, calc(var(--kb-h) * 0.3), 9pt);
+}
+.kb-vor small {
+  font-size: inherit;
+}
+.kb-tplus,
+.kb-fuel {
+  font-size: clamp(7pt, calc(var(--kb-h) * 0.34), 10pt);
+}
+.kb-wp > .kb-write {
+  position: relative;
+  border: var(--kb-line);
+  margin: 0 0 -0.25mm -0.25mm;
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+.kb-write em {
+  padding: 0.3mm 0.6mm;
+  font-size: 5pt;
+}
+.kb-write.off {
+  background: var(--kb-fill);
+}
+.kb-leg-band {
+  display: grid;
+  grid-template-columns: 25mm 22mm 15mm 15mm minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: center;
+  background: var(--kb-fill);
+  border-radius: 1mm;
+  margin: 0.5mm 0 0.5mm 1mm;
+  padding: 0 1.5mm;
+  font-size: clamp(7.5pt, calc(var(--kb-h) * 0.36), 11pt);
+  white-space: nowrap;
+}
+.kb-leg-band > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8mm;
+}
+.kb-leg-band .kb-hdg b {
+  font-size: clamp(10pt, calc(var(--kb-h) * 0.62), 20pt);
+  line-height: 1;
+}
+.kb-leg-band .kb-alt {
+  font-size: clamp(8pt, calc(var(--kb-h) * 0.42), 13pt);
+}
+.kb-leg-band .minor {
+  font-size: clamp(6.5pt, calc(var(--kb-h) * 0.3), 9pt);
+}
+.kb-strip.dense .kb-wp > .kb-name,
+.kb-strip.dense .kb-wp > .kb-vor {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1.5mm;
+}
+.kb-strip.dense .kb-wp > .kb-vor {
+  justify-content: center;
+}
+.kb-strip.dense .kb-name b {
+  flex: none;
+  max-width: 70%;
+}
+.kb-strip.dense .kb-leg-band {
+  margin-top: 0.3mm;
+  margin-bottom: 0.3mm;
+}
+.kb-empty {
+  padding: 4mm;
+  color: var(--kb-label);
+}
+.kb-totals {
+  display: flex;
+  align-items: baseline;
+  gap: 4mm;
+  border-top: var(--kb-line);
+  padding: 1mm 1mm 0 6mm;
+  font-size: 9pt;
+}
+.kb-totals > span:first-child {
+  font-size: 5.5pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kb-label);
+}
+.kb-totals-extra {
+  margin-left: auto;
+  font-size: 7pt;
+  color: #333;
+}
+
+/* Right half: boxes to look up and to write into. */
+.kb-box {
+  border: var(--kb-line);
+}
+.kb-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  padding: 0.5mm 1.2mm;
+  background: var(--kb-fill);
+  border-bottom: var(--kb-line);
+  font-size: 6.5pt;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.kb-title b {
+  font-size: 8.5pt;
+  letter-spacing: 0;
+}
+.kb-cell {
+  border-right: var(--kb-hair);
+  padding: 0.3mm 0.8mm;
+  min-height: 8mm;
+  line-height: 1;
+}
+.kb-cell:last-child {
+  border-right: none;
+}
+.kb-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2mm;
+}
+.kb-field-grid {
+  display: grid;
+  grid-template-columns: 0.7fr 0.8fr 1fr;
+}
+.kb-field-grid .kb-cell:nth-child(3n) {
+  border-right: none;
+}
+.kb-field-grid .kb-cell:nth-child(n + 4) {
+  border-top: var(--kb-hair);
+}
+
+.kb-freqs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.kb-freq-section {
+  padding: 0.8mm 1.5mm 1mm;
+  border-top: var(--kb-hair);
+}
+.kb-freq-section:nth-child(odd) {
+  border-right: var(--kb-hair);
+}
+.kb-freq-section:nth-child(-n + 2) {
+  border-top: none;
+}
+/* An odd last section would leave half a row empty. */
+.kb-freq-section:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+  border-right: none;
+}
+.kb-freq-title {
+  font-size: 6pt;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--kb-label);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kb-freq {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2mm;
+  min-height: 4.6mm;
+  border-bottom: 0.2mm dotted #9aa0a6;
+  font-size: 8pt;
+}
+.kb-freq span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kb-freq b {
+  font-size: 10.5pt;
+  white-space: nowrap;
+}
+.kb-freq.blank {
+  min-height: 5.5mm;
+}
+
+.kb-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.6fr 1.2fr 1fr;
+  border-bottom: var(--kb-hair);
+}
+.kb-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4mm;
+  padding: 0.6mm 1mm 0.8mm;
+  border-right: var(--kb-hair);
+  min-width: 0;
+  font-size: 6.5pt;
+  white-space: nowrap;
+}
+.kb-stat:last-child {
+  border-right: none;
+}
+.kb-stat em {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kb-stat b {
+  font-size: 9.5pt;
+}
+.kb-stat.strong b {
+  font-size: 12pt;
+}
+.kb-cells {
+  display: grid;
+}
+.kb-checks {
+  grid-template-columns: 17mm repeat(5, 1fr);
+}
+.kb-cells-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 1mm;
+  border-right: var(--kb-hair);
+  font-size: 6.5pt;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.kb-cells-label small {
+  font-size: 5.5pt;
+  color: var(--kb-label);
+  text-transform: none;
+}
+.kb-times {
+  grid-template-columns: repeat(5, 1fr);
+  border: var(--kb-line);
+}
+
+.kb-notes {
+  position: relative;
+  flex: 1;
+  min-height: 22mm;
+}
+.kb-notes-text {
+  padding: 1mm 1.2mm;
+  margin-right: 36mm;
+  font-size: 8pt;
+  white-space: pre-wrap;
+}
+.kb-squawk {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  border-left: var(--kb-line);
+  border-bottom: var(--kb-line);
+  background: #fff;
+}
+.kb-squawk em {
+  padding: 0 1.2mm;
+  color: #000;
+  font-size: 6.5pt;
+}
+.kb-squawk span {
+  width: 6mm;
+  height: 8.5mm;
+  border-left: var(--kb-hair);
+}
+.kb-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 3mm;
+  font-size: 6.5pt;
+  color: #333;
+  white-space: nowrap;
+}
+
+@media print {
+  /* Fills the page so that the notes take what is left and the fold marks sit at the edges. */
+  .sheet.kb {
+    min-height: var(--sheet-height);
+  }
+}

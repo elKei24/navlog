@@ -111,6 +111,18 @@ The date matters: the magnetic variation is computed from the World Magnetic Mod
 
 The sheet has the layout of the traditional two-line navlog: the upper line of each leg carries course, altitude, wind, CAS, TC, TH, MH, CH, the leg distance, GS, ETE and fuel; the lower line the temperature, TAS, WCA, variation, deviation, the remaining distance and the remaining fuel. The ATE, ATA and "Act." columns and the ATIS box stay empty for the flight.
 
+### Kneeboard
+
+![The kneeboard sheet](screenshots/kneeboard.jpg)
+
+The switch in the print toolbar selects between the **Classic** form and the **Kneeboard** sheet; the choice is remembered. The kneeboard sheet leaves out everything that only matters while planning (true course, variation, deviation, CAS, TAS, temperature, the fuel breakdown per leg) and prints what you read and write in the air, in larger type. It is A4 landscape as well; fold it at the marks to two A5 pages.
+
+The left half is the route, read from top to bottom. Each waypoint has a circle to tick, its name and note, the VOR, the planned time since take-off (T+), boxes for the ETA and the ATA, and the fuel that should be left there. Write the take-off time into the box marked T/O and add the T+ values to get the ETAs. Between two waypoints stands the leg: the compass heading to steer, the altitude with an arrow where you climb or descend to it, the distance, the time, and the ground speed and wind the plan assumes, to compare with what you find.
+
+The right half holds a box per aerodrome for the ATIS, the frequencies with a free line per section, the fuel figures that matter in flight (fuel at take-off, endurance, trip, alternate, reserve and what is spare) with boxes for fuel checks, the block and Hobbs times, and room for clearances and notes with the squawk. Your flight notes are printed there.
+
+The rows shrink with the number of waypoints; up to about 17 waypoints fit on one page.
+
 ## Export and import
 
 **Export / import** writes and reads JSON files.
