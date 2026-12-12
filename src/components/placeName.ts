@@ -46,7 +46,7 @@ export function inferPlaceName(map: MlMap, at: LatLon): string | undefined {
       continue; // style not loaded yet
     }
     for (const f of features) {
-      const p = (f.properties ?? {}) as Props;
+      const p = f.properties ?? {};
       const reach = src.reach(p);
       const name = src.name(p);
       if (reach === undefined || !name) continue;

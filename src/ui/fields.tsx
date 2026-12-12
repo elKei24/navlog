@@ -1,4 +1,4 @@
-import { useEffect, useState, type InputHTMLAttributes } from 'react';
+import { useState, type InputHTMLAttributes } from 'react';
 
 type Base = Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>;
 
@@ -24,10 +24,13 @@ export function NumField({
         : String(Number(v.toFixed(digits)));
   const [text, setText] = useState(format(value));
   const [focused, setFocused] = useState(false);
-  useEffect(() => {
+  // Show the value from outside again when it changes or the field loses focus, but not while
+  // the user types. Adjusting state during render, rather than in an effect, avoids a stale frame.
+  const [seen, setSeen] = useState({ value, focused });
+  if (!Object.is(seen.value, value) || seen.focused !== focused) {
+    setSeen({ value, focused });
     if (!focused) setText(format(value));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [value, focused]);
+  }
   const commit = () => {
     const t = text.trim().replace(',', '.');
     if (t === '') onCommit(undefined);

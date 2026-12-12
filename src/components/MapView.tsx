@@ -13,7 +13,7 @@ import {
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre builds its worker URL from import.meta.url, which does not survive bundling.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
 import { DEFAULT_NAME, defaultName, effectiveAltitudes, insertWaypoint } from '../model/waypoints';
@@ -152,7 +152,9 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
   const [loaded, setLoaded] = useState(false);
   // The map's event handlers are registered once, so they read the latest props from a ref.
   const stateRef = useRef({ navlog, selectedId, onSelect, onChange });
-  stateRef.current = { navlog, selectedId, onSelect, onChange };
+  useLayoutEffect(() => {
+    stateRef.current = { navlog, selectedId, onSelect, onChange };
+  });
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as {
@@ -168,6 +170,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       attributionControl: { compact: true },
     });
     mapRef.current = map;
+    const markers = markersRef.current;
     if (import.meta.env.DEV) (window as unknown as { __map: MlMap }).__map = map;
     map.addControl(new NavigationControl({ visualizePitch: false }));
     map.addControl(new ScaleControl({ unit: 'nautical' }));
@@ -313,7 +316,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     return () => {
       map.remove();
       mapRef.current = null;
-      markersRef.current.clear();
+      markers.clear();
       setLoaded(false);
     };
   }, []);
@@ -323,8 +326,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     const map = mapRef.current;
     if (!map || !loaded) return;
     const wps = navlog.waypoints;
-    (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(wps));
-    (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(wps));
+    void (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(wps));
+    void (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(wps));
     const altitudes = effectiveAltitudes(wps);
     const markers = markersRef.current;
     for (const [id, m] of markers) {
@@ -353,8 +356,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
           const moved = navlog.waypoints.map((w) =>
             w.id === wp.id ? { ...w, lat: ll.lat, lon: ll.lng } : w,
           );
-          (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(moved));
-          (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(moved));
+          void (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(moved));
+          void (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(moved));
         });
         m.on('dragend', () => {
           const { navlog, onChange, onSelect } = stateRef.current;
@@ -389,15 +392,19 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     });
   }, [navlog.waypoints, selectedId, loaded]);
 
-  // Show the whole route when another navlog is opened.
+  // Show the whole route when another navlog is opened: once per navlog and map instance, not on
+  // every edit of the route.
+  const fittedRef = useRef<{ id: string; map: MlMap } | null>(null);
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !loaded || navlog.waypoints.length === 0) return;
+    if (!map || !loaded) return;
+    if (fittedRef.current?.id === navlog.id && fittedRef.current.map === map) return;
+    fittedRef.current = { id: navlog.id, map };
+    if (navlog.waypoints.length === 0) return;
     const b = new LngLatBounds();
     for (const w of navlog.waypoints) b.extend([w.lon, w.lat]);
     map.fitBounds(b, { padding: 60, maxZoom: 12, duration: 0 });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [navlog.id, loaded]);
+  }, [navlog.id, navlog.waypoints, loaded]);
 
   return (
     <div className="map-wrap">

@@ -69,7 +69,7 @@ export function parse(text: string): Pick<Database, 'aircraft' | 'navlogs'> {
   if (raw.format !== undefined && raw.format !== 'navlog')
     throw new Error('The file was not exported from this app');
   if (raw.version !== undefined && raw.version !== 1)
-    throw new Error(`Unsupported file version ${String(raw.version)}`);
+    throw new Error(`Unsupported file version ${JSON.stringify(raw.version)}`);
   const aircraft = Array.isArray(raw.aircraft) ? raw.aircraft.map(checkAircraft) : [];
   const navlogs = Array.isArray(raw.navlogs) ? raw.navlogs.map(checkNavlog) : [];
   if (aircraft.length === 0 && navlogs.length === 0)

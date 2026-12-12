@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { today } from '../model/factory';
 import { actions, useDatabase } from '../model/store';
 import { download, navlogBundle, parse, safeFilename, serialize } from '../model/transfer';
 import type { Database, Navlog } from '../model/types';
@@ -26,14 +27,18 @@ export function DataDialog({ open, onClose, current }: Props) {
     if (!d) return;
     if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
+  }, [open]);
+  // Start afresh each time the dialog is closed.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (wasOpen !== open) {
+    setWasOpen(open);
     if (!open) {
       setPending(null);
       setError(null);
       setDone(null);
     }
-  }, [open]);
+  }
 
-  const date = new Date().toISOString().slice(0, 10);
   const exportNavlog = () =>
     current &&
     download(
@@ -44,7 +49,7 @@ export function DataDialog({ open, onClose, current }: Props) {
     const a = db.aircraft.find((x) => x.id === aircraftId) ?? db.aircraft[0];
     if (a) download(`aircraft-${safeFilename(a.registration)}.json`, serialize({ aircraft: [a] }));
   };
-  const exportAll = () => download(`navlog-all-${date}.json`, serialize(db));
+  const exportAll = () => download(`navlog-all-${today()}.json`, serialize(db));
 
   const onFile = async (file: File | undefined) => {
     setError(null);
