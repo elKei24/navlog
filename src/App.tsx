@@ -7,7 +7,7 @@ import { NavlogTable } from './components/NavlogTable';
 import { PrintSheet } from './components/PrintSheet';
 import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
-import { newNavlog } from './model/factory';
+import { newId, newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
 import {
   CompassIcon,
@@ -68,7 +68,13 @@ export function App() {
   };
   const duplicate = () => {
     if (!navlog) return;
-    const n = newNavlog({ ...navlog, title: `${navlog.title} (copy)` });
+    // A new id, or saving the copy would overwrite the original.
+    const n = newNavlog({
+      ...navlog,
+      id: newId(),
+      createdAt: new Date().toISOString(),
+      title: `${navlog.title} (copy)`,
+    });
     actions.saveNavlog(n);
     setCurrentId(n.id);
   };
