@@ -45,6 +45,7 @@ src/main.tsx            mounts <App>
 src/App.tsx             top bar, views, dialogs, print mode
 src/styles.css          the app's styles, including the phone layout
 src/print.css           the printed sheet (dimensions in mm) and @media print rules
+src/kneeboard.css       the kneeboard print layout
 src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
@@ -94,7 +95,8 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `FlightPanel.tsx` | Flight data, fuel plan, default weather, frequencies. |
 | `AircraftDialog.tsx` | Aircraft list and form, with the deviation card. |
 | `DataDialog.tsx` | Export and import. |
-| `PrintSheet.tsx` | The printable sheet, scaled to the screen with CSS `zoom` and printed at full size. |
+| `PrintSheet.tsx` | The printable sheet, scaled to the screen with CSS `zoom` and printed at full size. Holds the classic form. |
+| `KneeboardSheet.tsx` | The second print layout, for use in flight. |
 
 Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view) lives in `App`.
 
@@ -148,6 +150,8 @@ MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import
 ## Printing
 
 The sheet is HTML with sizes in millimetres (`print.css`), laid out for A4 landscape with `@page { size: A4 landscape; margin: 8mm }`. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom. The PDF is whatever the browser's print dialog produces.
+
+There are two layouts, chosen in the print toolbar and kept in localStorage under `navlog.printLayout`: the classic form (`Sheet` in `PrintSheet.tsx`) and the kneeboard sheet (`KneeboardSheet.tsx`, `kneeboard.css`). Both share the `.sheet` paper and the page setup. The kneeboard sheet is two grid columns with a gutter for the fold; its route strip sets the row height `--kb-h` from the number of waypoints so that the strip fills the page, and the type sizes follow it within limits.
 
 ## Phone layout
 

@@ -2,6 +2,10 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
 import { KIND_LABEL, sectionTitle } from '../model/frequencies';
 import type { Aircraft, FrequencySection, Navlog } from '../model/types';
+import { KneeboardSheet } from './KneeboardSheet';
+
+/** The classic paper form with every planning value, or the reduced sheet for use in flight. */
+export type PrintLayout = 'classic' | 'kneeboard';
 
 interface Props {
   navlog: Navlog;
@@ -17,7 +21,7 @@ const n2 = (x: number) => round(x, 2).toFixed(2);
 const SHEET_WIDTH_PX = (277 / 25.4) * 96;
 
 /** Scales the fixed-size sheet down to the screen width; printing uses the real size. */
-export function PrintSheet(props: Props) {
+export function PrintSheet({ layout, ...props }: Props & { layout: PrintLayout }) {
   const ref = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
   useEffect(() => {
@@ -39,7 +43,7 @@ export function PrintSheet(props: Props) {
   }, []);
   return (
     <div ref={ref} className="sheet-scaler" style={{ zoom }}>
-      <Sheet {...props} />
+      {layout === 'kneeboard' ? <KneeboardSheet {...props} /> : <Sheet {...props} />}
     </div>
   );
 }
