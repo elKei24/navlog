@@ -111,6 +111,8 @@ The date matters: the magnetic variation is computed from the World Magnetic Mod
 
 **Print** shows the sheet as it will be printed, in A4 landscape. Use the **Print / save as PDF** button and choose "Save as PDF" in the browser's print dialog to get a PDF file. If the browser does not pick up the paper size, set it to A4 landscape and keep the scale at 100 %. The browser suggests the navlog's title as the file name. The print view can be bookmarked, see [The screen](#the-screen).
 
+The check point column of the classic form is as wide as its longest name or note, up to a limit. Longer texts wrap onto several lines and are printed in smaller type so that the row keeps its height; a text that is too long even for that makes its row higher.
+
 The sheet has the layout of the traditional two-line navlog: the upper line of each leg carries course, altitude, wind, CAS, TC, TH, MH, CH, the leg distance, GS, ETE and fuel; the lower line the temperature, TAS, WCA, variation, deviation, the remaining distance and the remaining fuel. The ATE, ATA and "Act." columns and the ATIS box stay empty for the flight.
 
 ### Kneeboard
