@@ -29,6 +29,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 ## Documentation
 
 - [User guide](docs/user-guide.md): how to plan a flight, what each field means, and how the numbers are derived.
+- [Example data](examples/README.md): a complete flight to import and play with.
 - [Developer guide](docs/developer-guide.md): how the code is organised, how to run it, and how it is built and deployed.
 
 ## Quick start for developers
