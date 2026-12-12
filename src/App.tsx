@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
+import { DataDialog } from './components/DataDialog';
 import { FlightPanel } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
@@ -18,6 +19,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'navlog' | 'flight'>('navlog');
   const [printing, setPrinting] = useState(false);
+  const [dataOpen, setDataOpen] = useState(false);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
@@ -59,6 +61,7 @@ export function App() {
         <button type="button" onClick={remove} disabled={!navlog}>Delete</button>
         <span className="spacer" />
         <button type="button" onClick={() => setAircraftOpen(true)}>Aircraft</button>
+        <button type="button" onClick={() => setDataOpen(true)}>Export / import</button>
         <button type="button" onClick={() => setPrinting(true)} disabled={!navlog}>Print</button>
       </header>
       {printing && navlog ? (
@@ -105,6 +108,7 @@ export function App() {
       </main>
       )}
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
+      <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} current={navlog} />
     </>
   );
 }

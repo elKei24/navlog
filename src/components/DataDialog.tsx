@@ -1,0 +1,114 @@
+import { useEffect, useRef, useState } from 'react';
+import { actions, useDatabase } from '../model/store';
+import { download, navlogBundle, parse, safeFilename, serialize } from '../model/transfer';
+import type { Database, Navlog } from '../model/types';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  current: Navlog | undefined;
+}
+
+type Pending = { name: string; data: Pick<Database, 'aircraft' | 'navlogs'> };
+
+/** Export and import of navlogs and aircraft as JSON files. */
+export function DataDialog({ open, onClose, current }: Props) {
+  const db = useDatabase();
+  const ref = useRef<HTMLDialogElement>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [aircraftId, setAircraftId] = useState('');
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+    if (!open) {
+      setPending(null);
+      setError(null);
+      setDone(null);
+    }
+  }, [open]);
+
+  const date = new Date().toISOString().slice(0, 10);
+  const exportNavlog = () => current && download(`navlog-${safeFilename(`${current.date}-${current.title}`)}.json`, serialize(navlogBundle(current, db.aircraft)));
+  const exportAircraft = () => {
+    const a = db.aircraft.find((x) => x.id === aircraftId) ?? db.aircraft[0];
+    if (a) download(`aircraft-${safeFilename(a.registration)}.json`, serialize({ aircraft: [a] }));
+  };
+  const exportAll = () => download(`navlog-all-${date}.json`, serialize(db));
+
+  const onFile = async (file: File | undefined) => {
+    setError(null);
+    setDone(null);
+    setPending(null);
+    if (!file) return;
+    try {
+      setPending({ name: file.name, data: parse(await file.text()) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+    if (fileRef.current) fileRef.current.value = '';
+  };
+  const doImport = () => {
+    if (!pending) return;
+    actions.merge(pending.data);
+    setDone(`Imported ${pending.data.aircraft.length} aircraft and ${pending.data.navlogs.length} navlog(s) from ${pending.name}.`);
+    setPending(null);
+  };
+  const known = (list: { id: string }[], ids: { id: string }[]) => list.filter((x) => ids.some((y) => y.id === x.id)).length;
+
+  return (
+    <dialog ref={ref} className="dialog data-dialog" onClose={onClose} onClick={(e) => e.target === ref.current && onClose()}>
+      <div className="dialog-body">
+        <header className="dialog-header">
+          <h2>Export &amp; import</h2>
+          <button type="button" className="close" aria-label="Close" onClick={onClose}>×</button>
+        </header>
+        <p className="hint">All data lives in this browser only. Export it to keep a backup or to move it to another device.</p>
+        <div className="data-columns">
+          <section>
+            <h3>Export</h3>
+            <div className="data-row">
+              <button type="button" onClick={exportNavlog} disabled={!current}>This navlog</button>
+              <span className="hint">{current ? `${current.title || 'untitled'}, with its aircraft` : 'no navlog open'}</span>
+            </div>
+            <div className="data-row">
+              <button type="button" onClick={exportAircraft} disabled={db.aircraft.length === 0}>Aircraft</button>
+              <select value={aircraftId || db.aircraft[0]?.id || ''} onChange={(e) => setAircraftId(e.target.value)} aria-label="Aircraft to export">
+                {db.aircraft.map((a) => <option key={a.id} value={a.id}>{a.registration}</option>)}
+              </select>
+            </div>
+            <div className="data-row">
+              <button type="button" onClick={exportAll}>Everything</button>
+              <span className="hint">{db.navlogs.length} navlog(s), {db.aircraft.length} aircraft</span>
+            </div>
+          </section>
+          <section>
+            <h3>Import</h3>
+            <input ref={fileRef} type="file" accept="application/json,.json" onChange={(e) => onFile(e.target.files?.[0])} />
+            {error && <p className="error">{error}</p>}
+            {pending && (
+              <div className="import-preview">
+                <p>
+                  <b>{pending.name}</b>: {pending.data.aircraft.length} aircraft ({known(pending.data.aircraft, db.aircraft)} already here),{' '}
+                  {pending.data.navlogs.length} navlog(s) ({known(pending.data.navlogs, db.navlogs)} already here).
+                </p>
+                <ul className="hint">
+                  {pending.data.aircraft.map((a) => <li key={a.id}>✈ {a.registration}</li>)}
+                  {pending.data.navlogs.map((n) => <li key={n.id}>🧭 {n.date} · {n.title || 'untitled'} ({n.waypoints.length} waypoints)</li>)}
+                </ul>
+                <p className="hint">Entries that are already here are replaced by the imported version, everything else is kept.</p>
+                <button type="button" className="primary" onClick={doImport}>Import</button>
+              </div>
+            )}
+            {done && <p className="ok">{done}</p>}
+          </section>
+        </div>
+      </div>
+    </dialog>
+  );
+}
