@@ -6,7 +6,8 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
-import { effectiveAltitudes, insertWaypoint } from '../model/waypoints';
+import { DEFAULT_NAME, defaultName, effectiveAltitudes, insertWaypoint } from '../model/waypoints';
+import { inferPlaceName } from './placeName';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
 setWorkerUrl(workerUrl);
@@ -222,7 +223,9 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         const sel = wps.findIndex((w) => w.id === selectedId);
         index = sel >= 0 ? sel + 1 : wps.length;
       }
-      const { navlog: next, waypoint } = insertWaypoint(navlog, index, { lat: round(e.lngLat.lat, 5), lon: round(e.lngLat.lng, 5) });
+      const at = { lat: round(e.lngLat.lat, 5), lon: round(e.lngLat.lng, 5) };
+      const name = inferPlaceName(map, at);
+      const { navlog: next, waypoint } = insertWaypoint(navlog, index, name ? { ...at, name } : at);
       onChange(next);
       onSelect(waypoint.id);
     });
@@ -277,7 +280,14 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         m.on('dragend', () => {
           const { navlog, onChange, onSelect } = stateRef.current;
           const ll = m!.getLngLat();
-          onChange({ ...navlog, waypoints: navlog.waypoints.map((w) => (w.id === wp.id ? { ...w, lat: round(ll.lat, 5), lon: round(ll.lng, 5) } : w)) });
+          const at = { lat: round(ll.lat, 5), lon: round(ll.lng, 5) };
+          const current = navlog.waypoints.find((w) => w.id === wp.id);
+          if (!current) return;
+          // A name the user never typed (a default one, or the one inferred for the old position) follows the marker.
+          const automatic = DEFAULT_NAME.test(current.name) || current.name === inferPlaceName(map, current);
+          const others = navlog.waypoints.filter((w) => w.id !== wp.id);
+          const name = automatic ? inferPlaceName(map, at) ?? (DEFAULT_NAME.test(current.name) ? current.name : defaultName(others)) : current.name;
+          onChange({ ...navlog, waypoints: navlog.waypoints.map((w) => (w.id === wp.id ? { ...w, ...at, name } : w)) });
           onSelect(wp.id);
         });
         markers.set(wp.id, m);
