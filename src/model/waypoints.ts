@@ -7,8 +7,10 @@ export function insertWaypoint(navlog: Navlog, index: number, partial: Partial<W
   const wps = navlog.waypoints;
   const i = Math.max(0, Math.min(wps.length, index));
   const neighbour = wps[i - 1] ?? wps[i];
+  // Numbered after the highest "WP n" in use, so names stay unique after deletions.
+  const used = wps.map((w) => /^WP (\d+)$/.exec(w.name)?.[1]).filter((n): n is string => n !== undefined).map(Number);
   const waypoint = newWaypoint({
-    name: `WP ${wps.length + 1}`,
+    name: `WP ${Math.max(wps.length, ...used) + 1}`,
     altitude: neighbour?.altitude ?? 3000,
     ...partial,
   });

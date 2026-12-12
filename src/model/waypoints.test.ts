@@ -13,6 +13,10 @@ describe('waypoint helpers', () => {
     expect(insertWaypoint(base(), 0).waypoint.altitude).toBe(1000);
     expect(insertWaypoint(newNavlog(), 5).waypoint.altitude).toBe(3000);
   });
+  it('does not reuse a name that is still in use', () => {
+    const n = newNavlog({ waypoints: [newWaypoint({ name: 'WP 1' }), newWaypoint({ name: 'WP 7' })] });
+    expect(insertWaypoint(n, 2).waypoint.name).toBe('WP 8');
+  });
   it('updates, removes, moves and reverses', () => {
     const n = base();
     const id = n.waypoints[0]!.id;
