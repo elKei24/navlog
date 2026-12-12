@@ -87,9 +87,18 @@
   display: flex;
   align-items: stretch;
   margin-top: 1mm;
+  /* For the cqw in the column widths of the log. */
+  container-type: inline-size;
 }
+/* The check point column is as wide as its longest text, up to a maximum; ClassicSheet sets
+   --fix-width. The other columns share the rest of the table in the proportions below, which
+   are their widths in mm on a table of 167 mm. The table is what the side box leaves over. */
 .sheet-log {
   table-layout: fixed;
+  flex: 1;
+  min-width: 0;
+  --fix-width: 34mm;
+  --col-unit: calc((100cqw - 51mm - var(--fix-width)) / 133);
 }
 .sheet-log thead th {
   background: #c0c0c0;
@@ -107,52 +116,64 @@
   height: 4.2mm;
 }
 .sheet-log .col-fix {
-  width: 34mm;
+  width: var(--fix-width);
 }
 .sheet-log .col-vor {
-  width: 10mm;
+  width: calc(var(--col-unit) * 10);
 }
 .sheet-log .col-crs,
 .sheet-log .col-alt {
-  width: 10mm;
+  width: calc(var(--col-unit) * 10);
 }
 .sheet-log .col-dir {
-  width: 7mm;
+  width: calc(var(--col-unit) * 7);
 }
 .sheet-log .col-vel {
-  width: 6mm;
+  width: calc(var(--col-unit) * 6);
 }
 .sheet-log .col-cas {
-  width: 10mm;
+  width: calc(var(--col-unit) * 10);
 }
 .sheet-log .col-hdg {
-  width: 9mm;
+  width: calc(var(--col-unit) * 9);
 }
 .sheet-log .col-ch {
-  width: 9mm;
+  width: calc(var(--col-unit) * 9);
 }
 .sheet-log .col-dist,
 .sheet-log .col-gs {
-  width: 8mm;
+  width: calc(var(--col-unit) * 8);
 }
 .sheet-log .col-ete,
 .sheet-log .col-eta {
-  width: 9mm;
+  width: calc(var(--col-unit) * 9);
 }
 .sheet-log .col-fuel {
-  width: 10mm;
+  width: calc(var(--col-unit) * 10);
 }
 .sheet-log .fix {
   text-align: center;
   background: #fff;
 }
+/* Long texts wrap; ClassicSheet lowers --fix-scale until the row keeps its height. */
+.sheet-log .fix {
+  overflow-wrap: anywhere;
+}
 .sheet-log .fix div {
-  font-size: 8pt;
+  font-size: calc(8pt * var(--fix-scale, 1));
 }
 .sheet-log .fix small {
   display: block;
-  font-size: 5.5pt;
+  font-size: max(4.5pt, calc(5.5pt * var(--fix-scale, 1)));
   line-height: 1;
+}
+/* While ClassicSheet measures: the texts on one line, to find the width they ask for ... */
+.sheet-log.measuring .fix > * {
+  width: max-content;
+}
+/* ... and a little less room than there is, because print breaks lines slightly differently. */
+.sheet-log.fitting .fix {
+  padding-inline: 1.1mm;
 }
 .sheet-log td.blank-top {
   background: #c0c0c0;
@@ -169,7 +190,8 @@
 }
 
 .sheet-side {
-  width: 62mm;
+  flex: none;
+  width: 50mm;
   margin-left: 1mm;
   display: flex;
   flex-direction: column;

@@ -168,6 +168,8 @@ Everything about printing is in `src/print/`:
 
 A sheet is HTML with sizes in millimetres. Its root element has the class `sheet`, which is the paper: white, sized from the layout's `paper` through `--sheet-width` and `--sheet-height`, with a shadow on screen. On screen it is scaled down to the available width with CSS `zoom`, measured on the surrounding view (not on the scaled element itself, which would feed back). `@media print` hides everything but the sheet and resets the zoom; the `@page` size comes from the layout's paper, the margin is 8 mm. The PDF is whatever the browser's print dialog produces.
 
+The check point column of the classic form is fitted to its texts by `useFitCheckPoints` in `ClassicSheet.tsx`: it is as wide as the longest name or note, between 22 and 34 mm, and the other columns share the rest of the table. Longer texts wrap. A check point that would make its row higher than the two lines of the form is set in smaller type, down to three quarters of the normal size; only then does the row grow. This is measured in the browser after rendering, since only the browser knows where the lines break, and it sets the custom properties `--fix-width` on the table and `--fix-scale` on the cell.
+
 The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id`; an id that no longer exists falls back to the default.
 
 To add a layout:
