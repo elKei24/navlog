@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
 import { MapView } from './components/MapView';
+import { NavlogTable } from './components/NavlogTable';
 import { WaypointCard } from './components/WaypointCard';
+import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
 
@@ -14,6 +16,8 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
+  const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
+  const computed = useMemo(() => (navlog ? compute(navlog, aircraft) : null), [navlog, aircraft]);
 
   useEffect(() => {
     if (navlog) localStorage.setItem(CURRENT_KEY, navlog.id);
@@ -60,7 +64,15 @@ export function App() {
               {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
             </section>
             <section className="table-section">
-              <p className="hint">{navlog.waypoints.length} waypoints</p>
+              <NavlogTable
+                navlog={navlog}
+                aircraft={aircraft}
+                aircraftList={db.aircraft}
+                computed={computed!}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+                onChange={actions.saveNavlog}
+              />
             </section>
           </>
         ) : (

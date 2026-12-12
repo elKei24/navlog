@@ -82,3 +82,39 @@ label > input, label > select, label > textarea { color: var(--text); font-size:
 .wp-card-actions { display: flex; gap: 6px; }
 
 .table-section { flex: 1; overflow: auto; padding: 8px 12px; }
+
+/* Navlog table */
+.table-section { padding: 0; display: flex; flex-direction: column; }
+.toolbar { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--panel); flex-wrap: wrap; }
+label.inline { flex-direction: row; align-items: center; gap: 6px; }
+.navlog-table-wrap { overflow: auto; flex: 1; }
+.navlog-table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; background: var(--panel); }
+.navlog-table th { position: sticky; top: 0; background: #e5e7eb; font-weight: 600; font-size: 12px; padding: 4px 6px; text-align: center; white-space: nowrap; z-index: 1; border-bottom: 1px solid var(--border); }
+.navlog-table th.col-checkpoint { text-align: left; }
+.navlog-table td { padding: 2px 4px; border-bottom: 1px solid #eef0f3; vertical-align: middle; white-space: nowrap; }
+.navlog-table td.num { text-align: center; }
+.navlog-table td.strong { font-weight: 700; }
+.navlog-table td.muted { color: var(--muted); }
+.navlog-table td.interpolated { color: var(--muted); font-style: italic; }
+.navlog-table .wp-row { background: #f8fafc; cursor: pointer; }
+.navlog-table .wp-row.selected { background: #fef3c7; }
+.navlog-table .wp-row td { border-top: 1px solid var(--border); }
+.navlog-table .wp-fill { background: repeating-linear-gradient(135deg, transparent 0 6px, #f1f5f9 6px 7px); }
+.navlog-table .leg-row td { height: 26px; }
+.navlog-table .leg-label { color: var(--muted); font-size: 11px; text-align: right; padding-right: 8px; }
+.navlog-table input { padding: 2px 4px; font-size: 13px; width: 100%; min-width: 0; }
+.navlog-table input.small { font-size: 11px; }
+.navlog-table input.narrow { width: 3.2em; text-align: center; }
+.navlog-table input.alt { width: 4.2em; text-align: center; }
+.navlog-table input::placeholder { color: #9ca3af; font-style: italic; }
+.navlog-table input.overridden { background: #fef9c3; }
+.checkpoint { display: flex; align-items: center; gap: 6px; min-width: 190px; }
+.stack { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+.col-vor .stack { width: 5.5em; }
+.wind-cell { display: flex; align-items: center; gap: 2px; }
+.col-actions { white-space: nowrap; }
+.col-actions button { padding: 1px 6px; font-size: 12px; margin-left: 2px; }
+.navlog-table tfoot td { background: #f3f4f6; font-weight: 600; border-top: 2px solid var(--border); text-align: center; }
+.navlog-table tfoot td.total-label { text-align: right; padding-right: 12px; }
+.navlog-table tfoot .grand-total td { background: #e5e7eb; }
+.inline-field { display: inline-flex; align-items: center; gap: 4px; font-weight: 400; }
