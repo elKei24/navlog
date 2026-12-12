@@ -12,7 +12,7 @@ import { bearingDeg, distanceNm, midpoint } from '../nav/geo';
 setWorkerUrl(workerUrl);
 
 const VIEW_KEY = 'navlog.mapview';
-const TOPO_KEY = 'navlog.topo';
+const BASEMAP_KEY = 'navlog.basemap';
 
 interface Props {
   navlog: Navlog;
@@ -52,24 +52,37 @@ function labelGeoJson(wps: Waypoint[]): FeatureCollection {
   };
 }
 
-/** Button that toggles the OpenTopoMap overlay. */
-class TopoControl implements IControl {
+type Basemap = 'satellite' | 'streets' | 'topo';
+const BASEMAPS: { id: Basemap; label: string; title: string }[] = [
+  { id: 'satellite', label: '🛰', title: 'Satellite imagery' },
+  { id: 'streets', label: '🗺', title: 'Street map' },
+  { id: 'topo', label: '⛰', title: 'Topographic map' },
+];
+const readBasemap = (): Basemap => {
+  const v = localStorage.getItem(BASEMAP_KEY);
+  return v === 'streets' || v === 'topo' ? v : 'satellite';
+};
+
+/** Buttons that switch between the satellite, street and topographic base maps. */
+class BasemapControl implements IControl {
   private container!: HTMLDivElement;
-  constructor(private readonly onToggle: (on: boolean) => void, private on: boolean) {}
+  constructor(private readonly onChange: (b: Basemap) => void, private current: Basemap) {}
   onAdd() {
     this.container = document.createElement('div');
-    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.title = 'Toggle topographic map';
-    b.textContent = '⛰';
-    b.className = this.on ? 'active' : '';
-    b.onclick = () => {
-      this.on = !this.on;
-      b.className = this.on ? 'active' : '';
-      this.onToggle(this.on);
-    };
-    this.container.appendChild(b);
+    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group basemap-ctrl';
+    for (const b of BASEMAPS) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = b.title;
+      btn.textContent = b.label;
+      btn.className = b.id === this.current ? 'active' : '';
+      btn.onclick = () => {
+        this.current = b.id;
+        for (const other of this.container.querySelectorAll('button')) other.className = other === btn ? 'active' : '';
+        this.onChange(b.id);
+      };
+      this.container.appendChild(btn);
+    }
     return this.container;
   }
   onRemove() {
@@ -99,13 +112,44 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     mapRef.current = map;
     map.addControl(new NavigationControl({ visualizePitch: false }));
     map.addControl(new ScaleControl({ unit: 'nautical' }));
-    map.addControl(
-      new TopoControl((on) => {
-        map.setLayoutProperty('topo', 'visibility', on ? 'visible' : 'none');
-        localStorage.setItem(TOPO_KEY, on ? '1' : '0');
-      }, localStorage.getItem(TOPO_KEY) === '1'),
-    );
+    // Original label colours of the vector style, restored when leaving the satellite view.
+    type Paint = ReturnType<MlMap['getPaintProperty']>;
+    const labelPaint = new globalThis.Map<string, { color: Paint; halo: Paint; width: Paint }>();
+    // The stored values came from the same properties, so they are valid; the overloads just cannot express that.
+    const setPaint = (id: string, name: string, value: Paint) => map.setPaintProperty(id, name as 'text-color', value as string);
+    const applyBasemap = (b: Basemap) => {
+      map.setLayoutProperty('satellite', 'visibility', b === 'satellite' ? 'visible' : 'none');
+      map.setLayoutProperty('topo', 'visibility', b === 'topo' ? 'visible' : 'none');
+      for (const [id, orig] of labelPaint) {
+        setPaint(id, 'text-color', b === 'satellite' ? '#fff' : orig.color);
+        setPaint(id, 'text-halo-color', b === 'satellite' ? 'rgba(0,0,0,0.75)' : orig.halo);
+        setPaint(id, 'text-halo-width', b === 'satellite' ? 1.2 : orig.width);
+      }
+      localStorage.setItem(BASEMAP_KEY, b);
+    };
+    map.addControl(new BasemapControl(applyBasemap, readBasemap()));
     map.on('load', () => {
+      const basemap = readBasemap();
+      map.addSource('satellite', {
+        type: 'raster',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        tileSize: 256,
+        maxzoom: 19,
+        attribution: 'Imagery © <a href="https://www.esri.com">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
+      });
+      // Below the first symbol layer, so that place names and road labels stay readable on the imagery.
+      const layers = map.getStyle().layers;
+      const firstSymbol = layers.find((l) => l.type === 'symbol')?.id;
+      for (const l of layers) {
+        if (l.type === 'symbol' && l.layout?.['text-field']) {
+          labelPaint.set(l.id, {
+            color: map.getPaintProperty(l.id, 'text-color'),
+            halo: map.getPaintProperty(l.id, 'text-halo-color'),
+            width: map.getPaintProperty(l.id, 'text-halo-width'),
+          });
+        }
+      }
+      map.addLayer({ id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: basemap === 'satellite' ? 'visible' : 'none' } }, firstSymbol);
       map.addSource('topo', {
         type: 'raster',
         tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
@@ -113,7 +157,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         maxzoom: 16,
         attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
       });
-      map.addLayer({ id: 'topo', type: 'raster', source: 'topo', layout: { visibility: localStorage.getItem(TOPO_KEY) === '1' ? 'visible' : 'none' } });
+      map.addLayer({ id: 'topo', type: 'raster', source: 'topo', layout: { visibility: basemap === 'topo' ? 'visible' : 'none' } });
+      applyBasemap(basemap);
       map.addSource('route', { type: 'geojson', data: routeGeoJson([]) });
       map.addLayer({ id: 'route-hit', type: 'line', source: 'route', paint: { 'line-width': 18, 'line-opacity': 0 } });
       map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-width': 6, 'line-color': '#fff', 'line-opacity': 0.8 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });

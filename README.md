@@ -10,7 +10,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 
 ## What it does
 
-- **Map**: click to add a waypoint after the selected one, click on a leg to insert one, drag markers to move them. The selected waypoint is edited in a card over the map (name, note, altitude, position, order). Vector tiles from [OpenFreeMap](https://openfreemap.org), optional [OpenTopoMap](https://opentopomap.org) overlay.
+- **Map**: click to add a waypoint after the selected one, click on a leg to insert one, drag markers to move them. The selected waypoint is edited in a card over the map (name, note, altitude, position, order). Satellite imagery (Esri World Imagery) with the place names of the [OpenFreeMap](https://openfreemap.org) vector map on top by default; a street map and [OpenTopoMap](https://opentopomap.org) can be chosen instead.
 - **Table**: the same waypoints as rows, with the derived legs in between. Course and distance come from the positions, everything else from the aircraft and the weather.
 - **Aircraft**: cruise and climb CAS, rate of climb, fuel flow and the compass deviation card, kept per aircraft.
 - **Weather**: wind, temperature and QNH can be entered at any waypoint, each value on its own. Legs without an entry get interpolated values (wind as a vector, temperature reduced to sea level with the ISA lapse rate and brought back to the leg altitude); beyond the first and last entry the nearest value is used. Interpolated values are shown in italics.
