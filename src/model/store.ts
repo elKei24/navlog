@@ -11,7 +11,11 @@ function load(): Database {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return EMPTY_DATABASE;
     const parsed = JSON.parse(raw) as Partial<Database>;
-    return { version: 1, aircraft: parsed.aircraft ?? [], navlogs: (parsed.navlogs ?? []).map(upgradeNavlog) };
+    return {
+      version: 1,
+      aircraft: parsed.aircraft ?? [],
+      navlogs: (parsed.navlogs ?? []).map(upgradeNavlog),
+    };
   } catch {
     return EMPTY_DATABASE;
   }
@@ -43,7 +47,9 @@ export function useDatabase(): Database {
 }
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
-  list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
+  list.some((x) => x.id === item.id)
+    ? list.map((x) => (x.id === item.id ? item : x))
+    : [...list, item];
 
 export const actions = {
   saveAircraft(aircraft: Aircraft) {
@@ -66,7 +72,8 @@ export const actions = {
   merge(data: Partial<Database>) {
     let next = db;
     for (const a of data.aircraft ?? []) next = { ...next, aircraft: upsert(next.aircraft, a) };
-    for (const n of data.navlogs ?? []) next = { ...next, navlogs: upsert(next.navlogs, upgradeNavlog(n)) };
+    for (const n of data.navlogs ?? [])
+      next = { ...next, navlogs: upsert(next.navlogs, upgradeNavlog(n)) };
     set(next);
   },
   replaceAll(data: Database) {

@@ -27,7 +27,8 @@ export function PrintSheet(props: Props) {
     if (!parent) return;
     const fit = () => {
       const style = getComputedStyle(parent);
-      const width = parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      const width =
+        parent.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
       const next = Math.min(1, Math.floor((width / SHEET_WIDTH_PX) * 1000) / 1000);
       setZoom((z) => (Math.abs(z - next) < 0.002 ? z : next));
     };
@@ -62,53 +63,113 @@ function Sheet({ navlog, aircraft, computed }: Props) {
       <table className="sheet-head">
         <tbody>
           <tr>
-            <th>Name:</th><td colSpan={3}>{navlog.pilot}</td>
-            <th>Date:</th><td>{navlog.date}</td>
-            <th>A/C Registration:</th><td>{aircraft?.registration}</td>
-            <th>Call Sign:</th><td>{callsign}</td>
-            <th>Sign:</th><td />
+            <th>Name:</th>
+            <td colSpan={3}>{navlog.pilot}</td>
+            <th>Date:</th>
+            <td>{navlog.date}</td>
+            <th>A/C Registration:</th>
+            <td>{aircraft?.registration}</td>
+            <th>Call Sign:</th>
+            <td>{callsign}</td>
+            <th>Sign:</th>
+            <td />
           </tr>
           <tr>
-            <th>Oil level:</th><td />
-            <th>Block out:</th><td className="z">Z</td>
-            <th>Block in:</th><td className="z">Z</td>
-            <th>Hobbs out:</th><td />
-            <th>Hobbs in:</th><td />
-            <th>Landings:</th><td />
+            <th>Oil level:</th>
+            <td />
+            <th>Block out:</th>
+            <td className="z">Z</td>
+            <th>Block in:</th>
+            <td className="z">Z</td>
+            <th>Hobbs out:</th>
+            <td />
+            <th>Hobbs in:</th>
+            <td />
+            <th>Landings:</th>
+            <td />
           </tr>
         </tbody>
       </table>
       <div className="sheet-head2">
         <table className="sheet-fuel">
           <tbody>
-            <tr><th>Taxi Fuel:</th><td>{fuelCell(f.taxi)}</td><th>Reserve Fuel:</th><td>{fuelCell(f.reserve)}</td></tr>
-            <tr><th>Trip Fuel:</th><td>{fuelCell(f.trip)}</td><th>Add. Dist. Fuel:</th><td>{fuelCell(f.extra)}</td></tr>
-            <tr><th>Cont Fuel:</th><td>{fuelCell(f.contingency)}</td><th>Total Req Fuel:</th><td>{fuelCell(f.required)}</td></tr>
-            <tr><th>Alt Fuel:</th><td>{fuelCell(f.alternate)}</td><th>Fuel on Board:</th><td>{fuelCell(f.onBoard)}</td></tr>
+            <tr>
+              <th>Taxi Fuel:</th>
+              <td>{fuelCell(f.taxi)}</td>
+              <th>Reserve Fuel:</th>
+              <td>{fuelCell(f.reserve)}</td>
+            </tr>
+            <tr>
+              <th>Trip Fuel:</th>
+              <td>{fuelCell(f.trip)}</td>
+              <th>Add. Dist. Fuel:</th>
+              <td>{fuelCell(f.extra)}</td>
+            </tr>
+            <tr>
+              <th>Cont Fuel:</th>
+              <td>{fuelCell(f.contingency)}</td>
+              <th>Total Req Fuel:</th>
+              <td>{fuelCell(f.required)}</td>
+            </tr>
+            <tr>
+              <th>Alt Fuel:</th>
+              <td>{fuelCell(f.alternate)}</td>
+              <th>Fuel on Board:</th>
+              <td>{fuelCell(f.onBoard)}</td>
+            </tr>
           </tbody>
         </table>
         <div className="sheet-info">
           <div className="sheet-info-row">
-            <span><b>Alt:</b> {navlog.alternate}</span>
-            <span><b>Add. distance:</b> {navlog.extraDistance ? `${navlog.extraDistance} NM` : '–'}</span>
-            <span><b>RoC/RoD:</b> {computed.climbNote}</span>
+            <span>
+              <b>Alt:</b> {navlog.alternate}
+            </span>
+            <span>
+              <b>Add. distance:</b> {navlog.extraDistance ? `${navlog.extraDistance} NM` : '–'}
+            </span>
+            <span>
+              <b>RoC/RoD:</b> {computed.climbNote}
+            </span>
           </div>
-          <div className="sheet-notes"><b>Notes:</b> {navlog.notes}</div>
+          <div className="sheet-notes">
+            <b>Notes:</b> {navlog.notes}
+          </div>
         </div>
       </div>
 
       <div className="sheet-body">
         <table className="sheet-log">
           <colgroup>
-            <col className="col-fix" /><col className="col-vor" /><col className="col-crs" /><col className="col-alt" />
-            <col className="col-dir" /><col className="col-vel" /><col className="col-cas" /><col className="col-hdg" /><col className="col-hdg" /><col className="col-hdg" />
-            <col className="col-ch" /><col className="col-dist" /><col className="col-gs" /><col className="col-ete" /><col className="col-eta" /><col className="col-fuel" />
+            <col className="col-fix" />
+            <col className="col-vor" />
+            <col className="col-crs" />
+            <col className="col-alt" />
+            <col className="col-dir" />
+            <col className="col-vel" />
+            <col className="col-cas" />
+            <col className="col-hdg" />
+            <col className="col-hdg" />
+            <col className="col-hdg" />
+            <col className="col-ch" />
+            <col className="col-dist" />
+            <col className="col-gs" />
+            <col className="col-ete" />
+            <col className="col-eta" />
+            <col className="col-fuel" />
           </colgroup>
           <thead>
             <tr>
-              <th rowSpan={4}>Check Points<br />(Fixes)</th>
+              <th rowSpan={4}>
+                Check Points
+                <br />
+                (Fixes)
+              </th>
               <th>VOR</th>
-              <th rowSpan={4}>Course<br />(Route)</th>
+              <th rowSpan={4}>
+                Course
+                <br />
+                (Route)
+              </th>
               <th rowSpan={4}>Altitude</th>
               <th colSpan={2}>Wind</th>
               <th>CAS</th>
@@ -125,7 +186,17 @@ function Sheet({ navlog, aircraft, computed }: Props) {
               <th>Ident</th>
               <th rowSpan={2}>Dir.</th>
               <th rowSpan={2}>Vel.</th>
-              <th rowSpan={2}>{aircraft ? <>{aircraft.cruiseCas}<br />climb {aircraft.climbCas}</> : ''}</th>
+              <th rowSpan={2}>
+                {aircraft ? (
+                  <>
+                    {aircraft.cruiseCas}
+                    <br />
+                    climb {aircraft.climbCas}
+                  </>
+                ) : (
+                  ''
+                )}
+              </th>
               <th>Leg</th>
               <th rowSpan={2}>Est.</th>
               <th colSpan={2} className="blank" />
@@ -133,8 +204,16 @@ function Sheet({ navlog, aircraft, computed }: Props) {
             </tr>
             <tr>
               <th rowSpan={2}>Freq.</th>
-              <th rowSpan={2}><small>−L / +R</small><br />WCA</th>
-              <th rowSpan={2}><small>−E / +W</small><br />Var.</th>
+              <th rowSpan={2}>
+                <small>−L / +R</small>
+                <br />
+                WCA
+              </th>
+              <th rowSpan={2}>
+                <small>−E / +W</small>
+                <br />
+                Var.
+              </th>
               <th rowSpan={2}>± Dev.</th>
               <th rowSpan={2}>Rem.</th>
               <th rowSpan={2}>ETE</th>
@@ -142,7 +221,9 @@ function Sheet({ navlog, aircraft, computed }: Props) {
               <th rowSpan={2}>Fuel</th>
             </tr>
             <tr>
-              <th colSpan={2}>Temp</th><th>TAS</th><th>Act.</th>
+              <th colSpan={2}>Temp</th>
+              <th>TAS</th>
+              <th>Act.</th>
             </tr>
           </thead>
           <tbody>
@@ -162,7 +243,8 @@ function Sheet({ navlog, aircraft, computed }: Props) {
                         <td className="blank-top" colSpan={9} />
                         <td className="num total-cell">{Math.round(computed.totalDistance)}</td>
                         <td className="blank-top" />
-                        <td className="hand">ATE</td><td className="hand">ATA</td>
+                        <td className="hand">ATE</td>
+                        <td className="hand">ATA</td>
                         <td className="num total-cell">{n1(f.onBoard - f.taxi)}</td>
                       </>
                     ) : (
@@ -171,8 +253,20 @@ function Sheet({ navlog, aircraft, computed }: Props) {
                   </tr>
                   <tr>
                     <td className="c-vor">{wp.vorFreq}</td>
-                    {legOut ? <LegLine1 leg={legOut} /> : <td colSpan={9} className="total-row"><b>Total Trip »</b></td>}
-                    {!legOut && <TotalCells distance={computed.totalDistance} time={computed.totalTime} fuel={computed.totalFuel} />}
+                    {legOut ? (
+                      <LegLine1 leg={legOut} />
+                    ) : (
+                      <td colSpan={9} className="total-row">
+                        <b>Total Trip »</b>
+                      </td>
+                    )}
+                    {!legOut && (
+                      <TotalCells
+                        distance={computed.totalDistance}
+                        time={computed.totalTime}
+                        fuel={computed.totalFuel}
+                      />
+                    )}
                   </tr>
                 </Fragment>
               );
@@ -180,13 +274,25 @@ function Sheet({ navlog, aircraft, computed }: Props) {
             <tr className="totals">
               <td rowSpan={2} className="c-fix grey" />
               <td className="grey" />
-              <td colSpan={9} className="total-row"><b>Add. distance »</b></td>
-              <TotalCells distance={computed.extra.distance} time={computed.extra.time} fuel={computed.extra.fuel} />
+              <td colSpan={9} className="total-row">
+                <b>Add. distance »</b>
+              </td>
+              <TotalCells
+                distance={computed.extra.distance}
+                time={computed.extra.time}
+                fuel={computed.extra.fuel}
+              />
             </tr>
             <tr className="totals">
               <td className="grey" />
-              <td colSpan={9} className="total-row"><b>Total »</b></td>
-              <TotalCells distance={computed.grandTotal.distance} time={computed.grandTotal.time} fuel={computed.grandTotal.fuel} />
+              <td colSpan={9} className="total-row">
+                <b>Total »</b>
+              </td>
+              <TotalCells
+                distance={computed.grandTotal.distance}
+                time={computed.grandTotal.time}
+                fuel={computed.grandTotal.fuel}
+              />
             </tr>
           </tbody>
         </table>
@@ -194,19 +300,41 @@ function Sheet({ navlog, aircraft, computed }: Props) {
         <div className="sheet-side">
           <table className="sheet-atis">
             <thead>
-              <tr><th colSpan={3} className="dark">Airport &amp; ATIS Advisories</th></tr>
-              <tr><th className="small-head">Departure</th><th className="label-col" /><th className="small-head">Destination</th></tr>
+              <tr>
+                <th colSpan={3} className="dark">
+                  Airport &amp; ATIS Advisories
+                </th>
+              </tr>
+              <tr>
+                <th className="small-head">Departure</th>
+                <th className="label-col" />
+                <th className="small-head">Destination</th>
+              </tr>
             </thead>
             <tbody>
-              {['ATIS Code', 'Ceiling & Visibility', 'Wind', 'Altimeter', 'Approach', 'Runway'].map((l) => (
-                <tr key={l}><td /><th>{l}</th><td /></tr>
-              ))}
-              <tr><td /><th>Time Check</th><td /></tr>
+              {['ATIS Code', 'Ceiling & Visibility', 'Wind', 'Altimeter', 'Approach', 'Runway'].map(
+                (l) => (
+                  <tr key={l}>
+                    <td />
+                    <th>{l}</th>
+                    <td />
+                  </tr>
+                ),
+              )}
+              <tr>
+                <td />
+                <th>Time Check</th>
+                <td />
+              </tr>
             </tbody>
           </table>
           <table className="sheet-freq">
             <thead>
-              <tr><th colSpan={4} className="dark">Frequencies</th></tr>
+              <tr>
+                <th colSpan={4} className="dark">
+                  Frequencies
+                </th>
+              </tr>
             </thead>
             <tbody>
               {sectionPairs.map(([a, b], p) => (
@@ -215,22 +343,34 @@ function Sheet({ navlog, aircraft, computed }: Props) {
                     <th colSpan={2}>{printedTitle(a, navlog)}</th>
                     <th colSpan={2}>{b ? printedTitle(b, navlog) : ''}</th>
                   </tr>
-                  {Array.from({ length: Math.max(a.frequencies.length, b?.frequencies.length ?? 0, 2) }, (_, i) => {
-                    const fa = a.frequencies[i];
-                    const fb = b?.frequencies[i];
-                    return (
-                      <tr key={`${p}-${i}`}>
-                        <td>{fa?.label}</td><td className="num">{fa?.value}</td>
-                        <td>{fb?.label}</td><td className="num">{fb?.value}</td>
-                      </tr>
-                    );
-                  })}
+                  {Array.from(
+                    { length: Math.max(a.frequencies.length, b?.frequencies.length ?? 0, 2) },
+                    (_, i) => {
+                      const fa = a.frequencies[i];
+                      const fb = b?.frequencies[i];
+                      return (
+                        <tr key={`${p}-${i}`}>
+                          <td>{fa?.label}</td>
+                          <td className="num">{fa?.value}</td>
+                          <td>{fb?.label}</td>
+                          <td className="num">{fb?.value}</td>
+                        </tr>
+                      );
+                    },
+                  )}
                 </Fragment>
               ))}
-              <tr className="elev"><th>Field Elev</th><td>{navlog.fieldElevationDeparture}</td><th>Field Elev</th><td>{navlog.fieldElevationDestination}</td></tr>
+              <tr className="elev">
+                <th>Field Elev</th>
+                <td>{navlog.fieldElevationDeparture}</td>
+                <th>Field Elev</th>
+                <td>{navlog.fieldElevationDestination}</td>
+              </tr>
             </tbody>
           </table>
-          <div className="sheet-side-notes"><b>Notes:</b></div>
+          <div className="sheet-side-notes">
+            <b>Notes:</b>
+          </div>
         </div>
       </div>
     </div>
@@ -239,18 +379,33 @@ function Sheet({ navlog, aircraft, computed }: Props) {
 
 /** Upper line of a leg: course, altitude, wind, CAS, TC/TH/MH, CH, leg distance, GS, ETE, fuel. */
 function LegLine1({ leg }: { leg: Computed['legs'][number] }) {
-  const alt = leg.altitudeFrom === leg.altitudeTo ? kft(leg.altitudeFrom) : <>{kft(leg.altitudeFrom)}<br />{kft(leg.altitudeTo)}</>;
+  const alt =
+    leg.altitudeFrom === leg.altitudeTo ? (
+      kft(leg.altitudeFrom)
+    ) : (
+      <>
+        {kft(leg.altitudeFrom)}
+        <br />
+        {kft(leg.altitudeTo)}
+      </>
+    );
   return (
     <>
-      <td rowSpan={2} className="num c-crs">{fmtHeading(leg.tc)}</td>
-      <td rowSpan={2} className="num c-alt">{alt}</td>
+      <td rowSpan={2} className="num c-crs">
+        {fmtHeading(leg.tc)}
+      </td>
+      <td rowSpan={2} className="num c-alt">
+        {alt}
+      </td>
       <td className="num">{fmtHeading(leg.weather.windDir)}</td>
       <td className="num">{Math.round(leg.weather.windSpeed)}</td>
       <td className="num">{Math.round(leg.cas)}</td>
       <td className="num">{fmtHeading(leg.tc)}</td>
       <td className="num">{fmtHeading(leg.th)}</td>
       <td className="num">{fmtHeading(leg.mh)}</td>
-      <td rowSpan={2} className="num c-ch"><b>{fmtHeading(leg.ch)}</b></td>
+      <td rowSpan={2} className="num c-ch">
+        <b>{fmtHeading(leg.ch)}</b>
+      </td>
       <td className="num">{round(leg.distance, 1)}</td>
       <td className="num">{Math.round(leg.gs)}</td>
       <td className="num">{n1(leg.ete)}</td>
@@ -264,14 +419,17 @@ function LegLine1({ leg }: { leg: Computed['legs'][number] }) {
 function LegLine2({ leg }: { leg: Computed['legs'][number] }) {
   return (
     <>
-      <td colSpan={2} className="num">{Math.round(leg.weather.temp)}</td>
+      <td colSpan={2} className="num">
+        {Math.round(leg.weather.temp)}
+      </td>
       <td className="num">{Math.round(leg.tas)}</td>
       <td className="num">{fmtSigned(leg.wca)}</td>
       <td className="num">{fmtSigned(leg.variation)}</td>
       <td className="num">{fmtSigned(leg.deviation)}</td>
       <td className="num">{Math.round(leg.remainingDistance)}</td>
       <td className="hand" />
-      <td className="hand" /><td className="hand" />
+      <td className="hand" />
+      <td className="hand" />
       <td className="num">{n1(leg.remainingFuel)}</td>
     </>
   );

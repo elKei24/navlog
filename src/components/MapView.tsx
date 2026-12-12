@@ -1,5 +1,15 @@
 import type { FeatureCollection } from 'geojson';
-import { LngLatBounds, Map as MlMap, Marker, NavigationControl, ScaleControl, setWorkerUrl, type GeoJSONSource, type IControl, type MapMouseEvent } from 'maplibre-gl';
+import {
+  LngLatBounds,
+  Map as MlMap,
+  Marker,
+  NavigationControl,
+  ScaleControl,
+  setWorkerUrl,
+  type GeoJSONSource,
+  type IControl,
+  type MapMouseEvent,
+} from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre builds its worker URL from import.meta.url, which does not survive bundling.
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
@@ -31,7 +41,13 @@ function routeGeoJson(wps: Waypoint[]): FeatureCollection {
       return {
         type: 'Feature',
         properties: { leg: i },
-        geometry: { type: 'LineString', coordinates: [[from.lon, from.lat], [to.lon, to.lat]] },
+        geometry: {
+          type: 'LineString',
+          coordinates: [
+            [from.lon, from.lat],
+            [to.lon, to.lat],
+          ],
+        },
       };
     }),
   };
@@ -47,7 +63,10 @@ function labelGeoJson(wps: Waypoint[]): FeatureCollection {
       const m = rhumbMidpoint(from, to);
       return {
         type: 'Feature',
-        properties: { label: `${fmtHeading(tc)}°  ${round(distance, 1)} NM`, rotate: tc <= 180 ? tc - 90 : tc + 90 },
+        properties: {
+          label: `${fmtHeading(tc)}°  ${round(distance, 1)} NM`,
+          rotate: tc <= 180 ? tc - 90 : tc + 90,
+        },
         geometry: { type: 'Point', coordinates: [m.lon, m.lat] },
       };
     }),
@@ -68,7 +87,10 @@ const readBasemap = (): Basemap => {
 /** Buttons that switch between the satellite, street and topographic base maps. */
 class BasemapControl implements IControl {
   private container!: HTMLDivElement;
-  constructor(private readonly onChange: (b: Basemap) => void, private current: Basemap) {}
+  constructor(
+    private readonly onChange: (b: Basemap) => void,
+    private current: Basemap,
+  ) {}
   onAdd() {
     this.container = document.createElement('div');
     this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group basemap-ctrl';
@@ -80,7 +102,8 @@ class BasemapControl implements IControl {
       btn.className = b.id === this.current ? 'active' : '';
       btn.onclick = () => {
         this.current = b.id;
-        for (const other of this.container.querySelectorAll('button')) other.className = other === btn ? 'active' : '';
+        for (const other of this.container.querySelectorAll('button'))
+          other.className = other === btn ? 'active' : '';
         this.onChange(b.id);
       };
       this.container.appendChild(btn);
@@ -95,7 +118,10 @@ class BasemapControl implements IControl {
 /** Button that shows or hides the place names and road labels of the base map. */
 class LabelsControl implements IControl {
   private container!: HTMLDivElement;
-  constructor(private readonly onToggle: (on: boolean) => void, private on: boolean) {}
+  constructor(
+    private readonly onToggle: (on: boolean) => void,
+    private on: boolean,
+  ) {}
   onAdd() {
     this.container = document.createElement('div');
     this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group labels-ctrl';
@@ -129,7 +155,10 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
   stateRef.current = { navlog, selectedId, onSelect, onChange };
 
   useEffect(() => {
-    const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as { center: [number, number]; zoom: number } | null;
+    const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as {
+      center: [number, number];
+      zoom: number;
+    } | null;
     const map = new MlMap({
       container: containerRef.current!,
       style: 'https://tiles.openfreemap.org/styles/liberty',
@@ -146,7 +175,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     type Paint = ReturnType<MlMap['getPaintProperty']>;
     const labelPaint = new globalThis.Map<string, { color: Paint; halo: Paint; width: Paint }>();
     // The stored values came from the same properties, so they are valid; the overloads just cannot express that.
-    const setPaint = (id: string, name: string, value: Paint) => map.setPaintProperty(id, name as 'text-color', value as string);
+    const setPaint = (id: string, name: string, value: Paint) =>
+      map.setPaintProperty(id, name as 'text-color', value as string);
     const applyBasemap = (b: Basemap) => {
       map.setLayoutProperty('satellite', 'visibility', b === 'satellite' ? 'visible' : 'none');
       map.setLayoutProperty('topo', 'visibility', b === 'topo' ? 'visible' : 'none');
@@ -161,7 +191,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     // Symbol layers of the base style (not the route labels), hidden together by the labels toggle.
     const baseSymbolLayers: string[] = [];
     const applyLabels = (on: boolean) => {
-      for (const id of baseSymbolLayers) map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
+      for (const id of baseSymbolLayers)
+        map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       localStorage.setItem(LABELS_KEY, on ? '1' : '0');
     };
     map.addControl(new LabelsControl(applyLabels, localStorage.getItem(LABELS_KEY) !== '0'));
@@ -169,10 +200,13 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       const basemap = readBasemap();
       map.addSource('satellite', {
         type: 'raster',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        tiles: [
+          'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+        ],
         tileSize: 256,
         maxzoom: 19,
-        attribution: 'Imagery © <a href="https://www.esri.com">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
+        attribution:
+          'Imagery © <a href="https://www.esri.com">Esri</a>, Maxar, Earthstar Geographics, and the GIS User Community',
       });
       // Below the first symbol layer, so that place names and road labels stay readable on the imagery.
       const layers = map.getStyle().layers;
@@ -187,7 +221,15 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
           });
         }
       }
-      map.addLayer({ id: 'satellite', type: 'raster', source: 'satellite', layout: { visibility: basemap === 'satellite' ? 'visible' : 'none' } }, firstSymbol);
+      map.addLayer(
+        {
+          id: 'satellite',
+          type: 'raster',
+          source: 'satellite',
+          layout: { visibility: basemap === 'satellite' ? 'visible' : 'none' },
+        },
+        firstSymbol,
+      );
       map.addSource('topo', {
         type: 'raster',
         tiles: ['https://tile.opentopomap.org/{z}/{x}/{y}.png'],
@@ -195,19 +237,49 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         maxzoom: 16,
         attribution: '© <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)',
       });
-      map.addLayer({ id: 'topo', type: 'raster', source: 'topo', layout: { visibility: basemap === 'topo' ? 'visible' : 'none' } });
+      map.addLayer({
+        id: 'topo',
+        type: 'raster',
+        source: 'topo',
+        layout: { visibility: basemap === 'topo' ? 'visible' : 'none' },
+      });
       applyBasemap(basemap);
       applyLabels(localStorage.getItem(LABELS_KEY) !== '0');
       map.addSource('route', { type: 'geojson', data: routeGeoJson([]) });
-      map.addLayer({ id: 'route-hit', type: 'line', source: 'route', paint: { 'line-width': 18, 'line-opacity': 0 } });
-      map.addLayer({ id: 'route-casing', type: 'line', source: 'route', paint: { 'line-width': 6, 'line-color': '#fff', 'line-opacity': 0.8 }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
-      map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-width': 3, 'line-color': '#c026d3' }, layout: { 'line-cap': 'round', 'line-join': 'round' } });
+      map.addLayer({
+        id: 'route-hit',
+        type: 'line',
+        source: 'route',
+        paint: { 'line-width': 18, 'line-opacity': 0 },
+      });
+      map.addLayer({
+        id: 'route-casing',
+        type: 'line',
+        source: 'route',
+        paint: { 'line-width': 6, 'line-color': '#fff', 'line-opacity': 0.8 },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
+      map.addLayer({
+        id: 'route',
+        type: 'line',
+        source: 'route',
+        paint: { 'line-width': 3, 'line-color': '#c026d3' },
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+      });
       map.addSource('route-labels', { type: 'geojson', data: labelGeoJson([]) });
       map.addLayer({
-        id: 'route-label', type: 'symbol', source: 'route-labels',
+        id: 'route-label',
+        type: 'symbol',
+        source: 'route-labels',
         layout: {
-          'text-field': ['get', 'label'], 'text-size': 12, 'text-font': ['Noto Sans Regular'], 'text-offset': [0, -1],
-          'text-rotate': ['get', 'rotate'], 'text-rotation-alignment': 'map', 'text-pitch-alignment': 'map', 'text-allow-overlap': true,
+          'text-field': ['get', 'label'],
+          'text-size': 12,
+          'text-font': ['Noto Sans Regular'],
+          'text-offset': [0, -1],
+          'text-rotate': ['get', 'rotate'],
+          'text-rotation-alignment': 'map',
+          'text-pitch-alignment': 'map',
+          'text-allow-overlap': true,
         },
         paint: { 'text-color': '#86198f', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       });
@@ -233,7 +305,10 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     map.on('mouseleave', 'route-hit', () => (map.getCanvas().style.cursor = ''));
     map.on('moveend', () => {
       const c = map.getCenter();
-      localStorage.setItem(VIEW_KEY, JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom() }));
+      localStorage.setItem(
+        VIEW_KEY,
+        JSON.stringify({ center: [c.lng, c.lat], zoom: map.getZoom() }),
+      );
     });
     return () => {
       map.remove();
@@ -268,12 +343,16 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
           e.stopPropagation();
           stateRef.current.onSelect(wp.id);
         });
-        m = new Marker({ element: el, draggable: true, anchor: 'center' }).setLngLat([wp.lon, wp.lat]).addTo(map);
+        m = new Marker({ element: el, draggable: true, anchor: 'center' })
+          .setLngLat([wp.lon, wp.lat])
+          .addTo(map);
         m.on('drag', () => {
           // Live preview of the route while dragging, without saving on every move.
           const { navlog } = stateRef.current;
           const ll = m!.getLngLat();
-          const moved = navlog.waypoints.map((w) => (w.id === wp.id ? { ...w, lat: ll.lat, lon: ll.lng } : w));
+          const moved = navlog.waypoints.map((w) =>
+            w.id === wp.id ? { ...w, lat: ll.lat, lon: ll.lng } : w,
+          );
           (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(moved));
           (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(moved));
         });
@@ -284,10 +363,17 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
           const current = navlog.waypoints.find((w) => w.id === wp.id);
           if (!current) return;
           // A name the user never typed (a default one, or the one inferred for the old position) follows the marker.
-          const automatic = DEFAULT_NAME.test(current.name) || current.name === inferPlaceName(map, current);
+          const automatic =
+            DEFAULT_NAME.test(current.name) || current.name === inferPlaceName(map, current);
           const others = navlog.waypoints.filter((w) => w.id !== wp.id);
-          const name = automatic ? inferPlaceName(map, at) ?? (DEFAULT_NAME.test(current.name) ? current.name : defaultName(others)) : current.name;
-          onChange({ ...navlog, waypoints: navlog.waypoints.map((w) => (w.id === wp.id ? { ...w, ...at, name } : w)) });
+          const name = automatic
+            ? (inferPlaceName(map, at) ??
+              (DEFAULT_NAME.test(current.name) ? current.name : defaultName(others)))
+            : current.name;
+          onChange({
+            ...navlog,
+            waypoints: navlog.waypoints.map((w) => (w.id === wp.id ? { ...w, ...at, name } : w)),
+          });
           onSelect(wp.id);
         });
         markers.set(wp.id, m);
@@ -297,7 +383,8 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       const el = m.getElement();
       el.classList.toggle('selected', wp.id === selectedId);
       el.classList.toggle('endpoint', i === 0 || i === wps.length - 1);
-      el.querySelector('.wp-label')!.innerHTML = `<b>${escapeHtml(wp.name)}</b><small${wp.altitude === null ? ' class="inherited"' : ''}>${altitudes[i]} ft</small>`;
+      el.querySelector('.wp-label')!.innerHTML =
+        `<b>${escapeHtml(wp.name)}</b><small${wp.altitude === null ? ' class="inherited"' : ''}>${altitudes[i]} ft</small>`;
       el.style.zIndex = wp.id === selectedId ? '2' : '1';
     });
   }, [navlog.waypoints, selectedId, loaded]);
@@ -324,4 +411,5 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
   );
 }
 
-const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+const escapeHtml = (s: string) =>
+  s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);

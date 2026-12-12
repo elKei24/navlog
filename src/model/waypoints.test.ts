@@ -1,9 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { newNavlog, newWaypoint } from './factory';
-import { effectiveAltitudes, insertWaypoint, moveWaypoint, removeWaypoint, reverseRoute, updateWaypoint } from './waypoints';
+import {
+  effectiveAltitudes,
+  insertWaypoint,
+  moveWaypoint,
+  removeWaypoint,
+  reverseRoute,
+  updateWaypoint,
+} from './waypoints';
 
 const base = () =>
-  newNavlog({ waypoints: [newWaypoint({ name: 'A', altitude: 1000 }), newWaypoint({ name: 'B', altitude: 2000 })] });
+  newNavlog({
+    waypoints: [
+      newWaypoint({ name: 'A', altitude: 1000 }),
+      newWaypoint({ name: 'B', altitude: 2000 }),
+    ],
+  });
 
 describe('waypoint helpers', () => {
   it('inserts without an altitude of its own, so it inherits the previous one', () => {
@@ -14,14 +26,22 @@ describe('waypoint helpers', () => {
     expect(insertWaypoint(base(), 0, { altitude: 500 }).waypoint.altitude).toBe(500);
   });
   it('inherits altitudes forward and follows changes of the previous waypoint', () => {
-    const wps = [newWaypoint({ altitude: null }), newWaypoint({ altitude: 1500 }), newWaypoint({ altitude: null }), newWaypoint({ altitude: null }), newWaypoint({ altitude: 4000 })];
+    const wps = [
+      newWaypoint({ altitude: null }),
+      newWaypoint({ altitude: 1500 }),
+      newWaypoint({ altitude: null }),
+      newWaypoint({ altitude: null }),
+      newWaypoint({ altitude: 4000 }),
+    ];
     expect(effectiveAltitudes(wps)).toEqual([3000, 1500, 1500, 1500, 4000]);
     wps[1] = { ...wps[1]!, altitude: 2500 };
     expect(effectiveAltitudes(wps)).toEqual([3000, 2500, 2500, 2500, 4000]);
     expect(effectiveAltitudes([])).toEqual([]);
   });
   it('does not reuse a name that is still in use', () => {
-    const n = newNavlog({ waypoints: [newWaypoint({ name: 'WP 1' }), newWaypoint({ name: 'WP 7' })] });
+    const n = newNavlog({
+      waypoints: [newWaypoint({ name: 'WP 1' }), newWaypoint({ name: 'WP 7' })],
+    });
     expect(insertWaypoint(n, 2).waypoint.name).toBe('WP 8');
   });
   it('updates, removes, moves and reverses', () => {

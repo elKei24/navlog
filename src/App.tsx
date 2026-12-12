@@ -9,7 +9,15 @@ import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
-import { CompassIcon, FuelIcon, GitHubIcon, ListIcon, MapIcon, MenuIcon, SplitIcon } from './ui/icons';
+import {
+  CompassIcon,
+  FuelIcon,
+  GitHubIcon,
+  ListIcon,
+  MapIcon,
+  MenuIcon,
+  SplitIcon,
+} from './ui/icons';
 import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
@@ -31,7 +39,9 @@ const loadLayout = (): Layout => {
 export function App() {
   const db = useDatabase();
   const narrow = useMediaQuery(NARROW);
-  const [currentId, setCurrentId] = useState<string | null>(() => localStorage.getItem(CURRENT_KEY));
+  const [currentId, setCurrentId] = useState<string | null>(() =>
+    localStorage.getItem(CURRENT_KEY),
+  );
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>('map');
@@ -81,43 +91,95 @@ export function App() {
   return (
     <>
       <header className="topbar">
-        <h1><CompassIcon width={22} height={22} /><span className="title-text">Navlog</span></h1>
-        <select value={navlog?.id ?? ''} onChange={(e) => setCurrentId(e.target.value)} aria-label="Navlog">
+        <h1>
+          <CompassIcon width={22} height={22} />
+          <span className="title-text">Navlog</span>
+        </h1>
+        <select
+          value={navlog?.id ?? ''}
+          onChange={(e) => setCurrentId(e.target.value)}
+          aria-label="Navlog"
+        >
           {db.navlogs.length === 0 && <option value="">No navlogs yet</option>}
           {db.navlogs.map((n) => (
-            <option key={n.id} value={n.id}>{n.date} · {n.title || 'untitled'}</option>
+            <option key={n.id} value={n.id}>
+              {n.date} · {n.title || 'untitled'}
+            </option>
           ))}
         </select>
         {!narrow && (
           <div className="layout-switch" role="radiogroup" aria-label="Layout">
             {LAYOUTS.map(({ id, label, title, icon: Icon }) => (
-              <button key={id} type="button" role="radio" aria-checked={layout === id} className={layout === id ? 'active' : ''} title={title} onClick={() => setLayout(id)}>
-                <Icon width={16} height={16} /><span>{label}</span>
+              <button
+                key={id}
+                type="button"
+                role="radio"
+                aria-checked={layout === id}
+                className={layout === id ? 'active' : ''}
+                title={title}
+                onClick={() => setLayout(id)}
+              >
+                <Icon width={16} height={16} />
+                <span>{label}</span>
               </button>
             ))}
           </div>
         )}
-        <button type="button" className="menu-toggle" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MenuIcon width={20} height={20} /></button>
+        <button
+          type="button"
+          className="menu-toggle"
+          aria-label="Menu"
+          aria-expanded={menuOpen}
+          onClick={() => setMenuOpen((o) => !o)}
+        >
+          <MenuIcon width={20} height={20} />
+        </button>
         <div className={`actions${menuOpen ? ' open' : ''}`}>
-          <button type="button" onClick={act(create)}>New</button>
-          <button type="button" onClick={act(duplicate)} disabled={!navlog}>Duplicate</button>
-          <button type="button" onClick={act(remove)} disabled={!navlog}>Delete</button>
+          <button type="button" onClick={act(create)}>
+            New
+          </button>
+          <button type="button" onClick={act(duplicate)} disabled={!navlog}>
+            Duplicate
+          </button>
+          <button type="button" onClick={act(remove)} disabled={!navlog}>
+            Delete
+          </button>
           <span className="spacer" />
-          <button type="button" onClick={act(() => setAircraftOpen(true))}>Aircraft</button>
-          <button type="button" onClick={act(() => setDataOpen(true))}>Export / import</button>
-          <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>Print</button>
-          <a className="repo-link" href="https://github.com/elKei24/navlog" target="_blank" rel="noopener noreferrer" title="Source on GitHub">
-            <GitHubIcon /><span>GitHub</span>
+          <button type="button" onClick={act(() => setAircraftOpen(true))}>
+            Aircraft
+          </button>
+          <button type="button" onClick={act(() => setDataOpen(true))}>
+            Export / import
+          </button>
+          <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>
+            Print
+          </button>
+          <a
+            className="repo-link"
+            href="https://github.com/elKei24/navlog"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Source on GitHub"
+          >
+            <GitHubIcon />
+            <span>GitHub</span>
           </a>
         </div>
       </header>
       {printing && navlog ? (
         <div className="print-view">
           <div className="print-toolbar">
-            <button type="button" onClick={() => setPrinting(false)}>← Back</button>
-            <span className="hint">Print and choose “Save as PDF” to get the PDF. Set the paper to A4 landscape if the browser does not pick it up.</span>
+            <button type="button" onClick={() => setPrinting(false)}>
+              ← Back
+            </button>
+            <span className="hint">
+              Print and choose “Save as PDF” to get the PDF. Set the paper to A4 landscape if the
+              browser does not pick it up.
+            </span>
             <span className="spacer" />
-            <button type="button" className="primary" onClick={() => window.print()}>Print / save as PDF</button>
+            <button type="button" className="primary" onClick={() => window.print()}>
+              Print / save as PDF
+            </button>
           </div>
           <PrintSheet navlog={navlog} aircraft={aircraft} computed={computed!} />
         </div>
@@ -127,16 +189,40 @@ export function App() {
             <>
               {showMap && (
                 <section className="map-section">
-                  <MapView navlog={navlog} selectedId={selectedId} onSelect={setSelectedId} onChange={actions.saveNavlog} />
-                  {selected && <WaypointCard navlog={navlog} waypoint={selected} onChange={actions.saveNavlog} onSelect={setSelectedId} />}
+                  <MapView
+                    navlog={navlog}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                    onChange={actions.saveNavlog}
+                  />
+                  {selected && (
+                    <WaypointCard
+                      navlog={navlog}
+                      waypoint={selected}
+                      onChange={actions.saveNavlog}
+                      onSelect={setSelectedId}
+                    />
+                  )}
                 </section>
               )}
               {showBottom && (
                 <section className="table-section">
                   {!narrow && (
                     <nav className="tabs">
-                      <button type="button" className={bottomView === 'navlog' ? 'active' : ''} onClick={() => setView('navlog')}>Navlog</button>
-                      <button type="button" className={bottomView === 'flight' ? 'active' : ''} onClick={() => setView('flight')}>Flight &amp; fuel</button>
+                      <button
+                        type="button"
+                        className={bottomView === 'navlog' ? 'active' : ''}
+                        onClick={() => setView('navlog')}
+                      >
+                        Navlog
+                      </button>
+                      <button
+                        type="button"
+                        className={bottomView === 'flight' ? 'active' : ''}
+                        onClick={() => setView('flight')}
+                      >
+                        Flight &amp; fuel
+                      </button>
                     </nav>
                   )}
                   {bottomView === 'navlog' ? (
@@ -150,14 +236,24 @@ export function App() {
                       onChange={actions.saveNavlog}
                     />
                   ) : (
-                    <FlightPanel navlog={navlog} aircraft={aircraft} computed={computed!} onChange={actions.saveNavlog} />
+                    <FlightPanel
+                      navlog={navlog}
+                      aircraft={aircraft}
+                      computed={computed!}
+                      onChange={actions.saveNavlog}
+                    />
                   )}
                 </section>
               )}
               {narrow && (
                 <nav className="bottom-nav">
                   {(['map', 'navlog', 'flight'] as View[]).map((v) => (
-                    <button key={v} type="button" className={view === v ? 'active' : ''} onClick={() => setView(v)}>
+                    <button
+                      key={v}
+                      type="button"
+                      className={view === v ? 'active' : ''}
+                      onClick={() => setView(v)}
+                    >
                       {v === 'map' ? <MapIcon /> : v === 'navlog' ? <ListIcon /> : <FuelIcon />}
                       <span>{v === 'map' ? 'Map' : v === 'navlog' ? 'Navlog' : 'Flight'}</span>
                     </button>

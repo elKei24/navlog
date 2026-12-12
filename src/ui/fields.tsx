@@ -11,8 +11,17 @@ export function NumField({
   onCommit,
   digits,
   ...rest
-}: Base & { value: number | undefined | null; onCommit: (v: number | undefined) => void; digits?: number }) {
-  const format = (v: number | undefined | null) => (v === undefined || v === null || Number.isNaN(v) ? '' : digits === undefined ? String(v) : String(Number(v.toFixed(digits))));
+}: Base & {
+  value: number | undefined | null;
+  onCommit: (v: number | undefined) => void;
+  digits?: number;
+}) {
+  const format = (v: number | undefined | null) =>
+    v === undefined || v === null || Number.isNaN(v)
+      ? ''
+      : digits === undefined
+        ? String(v)
+        : String(Number(v.toFixed(digits)));
   const [text, setText] = useState(format(value));
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -52,6 +61,10 @@ export function NumField({
 }
 
 /** Text input that commits on every change. */
-export function TextField({ value, onCommit, ...rest }: Base & { value: string; onCommit: (v: string) => void }) {
+export function TextField({
+  value,
+  onCommit,
+  ...rest
+}: Base & { value: string; onCommit: (v: string) => void }) {
   return <input type="text" {...rest} value={value} onChange={(e) => onCommit(e.target.value)} />;
 }

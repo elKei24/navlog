@@ -24,7 +24,10 @@ export interface WeatherSample {
 }
 
 /** A value that is known at some distances and is interpolated between them, held constant beyond the ends. */
-function interpolateScalar(points: { at: number; value: number }[], at: number): number | undefined {
+function interpolateScalar(
+  points: { at: number; value: number }[],
+  at: number,
+): number | undefined {
   if (points.length === 0) return undefined;
   const first = points[0]!;
   const last = points[points.length - 1]!;
@@ -48,11 +51,22 @@ function interpolateScalar(points: { at: number; value: number }[], at: number):
  * altitude. Beyond the first and last sample the nearest value is used.
  * Missing values fall back to `fallback`.
  */
-export function weatherAt(samples: WeatherSample[], at: number, altitude: number, fallback: Weather): Weather {
+export function weatherAt(
+  samples: WeatherSample[],
+  at: number,
+  altitude: number,
+  fallback: Weather,
+): Weather {
   const sorted = [...samples].sort((a, b) => a.at - b.at);
   const winds = sorted.filter((s) => s.wind);
-  const u = interpolateScalar(winds.map((s) => ({ at: s.at, value: -s.wind!.speed * Math.sin(toRad(s.wind!.dir)) })), at);
-  const v = interpolateScalar(winds.map((s) => ({ at: s.at, value: -s.wind!.speed * Math.cos(toRad(s.wind!.dir)) })), at);
+  const u = interpolateScalar(
+    winds.map((s) => ({ at: s.at, value: -s.wind!.speed * Math.sin(toRad(s.wind!.dir)) })),
+    at,
+  );
+  const v = interpolateScalar(
+    winds.map((s) => ({ at: s.at, value: -s.wind!.speed * Math.cos(toRad(s.wind!.dir)) })),
+    at,
+  );
   let windDir = fallback.windDir;
   let windSpeed = fallback.windSpeed;
   if (u !== undefined && v !== undefined) {
@@ -60,10 +74,16 @@ export function weatherAt(samples: WeatherSample[], at: number, altitude: number
     windDir = windSpeed < 1e-9 ? winds[0]!.wind!.dir : norm360(toDeg(Math.atan2(-u, -v)));
   }
   const seaLevelTemp = interpolateScalar(
-    sorted.filter((s) => s.temp !== undefined).map((s) => ({ at: s.at, value: s.temp! + ISA_LAPSE * s.altitude })),
+    sorted
+      .filter((s) => s.temp !== undefined)
+      .map((s) => ({ at: s.at, value: s.temp! + ISA_LAPSE * s.altitude })),
     at,
   );
   const temp = seaLevelTemp === undefined ? fallback.temp : seaLevelTemp - ISA_LAPSE * altitude;
-  const qnh = interpolateScalar(sorted.filter((s) => s.qnh !== undefined).map((s) => ({ at: s.at, value: s.qnh! })), at) ?? fallback.qnh;
+  const qnh =
+    interpolateScalar(
+      sorted.filter((s) => s.qnh !== undefined).map((s) => ({ at: s.at, value: s.qnh! })),
+      at,
+    ) ?? fallback.qnh;
   return { windDir, windSpeed, temp, qnh };
 }

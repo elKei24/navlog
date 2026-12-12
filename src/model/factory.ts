@@ -70,8 +70,17 @@ export function newNavlog(partial: Partial<Navlog> = {}): Navlog {
   };
 }
 
-export function newFrequencySection(kind: FrequencySectionKind, partial: Partial<FrequencySection> = {}): FrequencySection {
-  return { id: newId(), kind, title: kind === 'custom' ? 'En route' : '', frequencies: [], ...partial };
+export function newFrequencySection(
+  kind: FrequencySectionKind,
+  partial: Partial<FrequencySection> = {},
+): FrequencySection {
+  return {
+    id: newId(),
+    kind,
+    title: kind === 'custom' ? 'En route' : '',
+    frequencies: [],
+    ...partial,
+  };
 }
 
 /** The three sections a fresh navlog starts with. */

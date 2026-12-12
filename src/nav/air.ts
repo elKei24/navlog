@@ -12,7 +12,8 @@ export const ISA_LAPSE = 1.98 / 1000;
 export const isaTemp = (altitudeFt: number) => ISA_TEMP_SEA_LEVEL - ISA_LAPSE * altitudeFt;
 
 /** Pressure altitude from indicated altitude and QNH, about 27 ft per hPa near sea level. */
-export const pressureAltitude = (altitudeFt: number, qnh: number) => altitudeFt + (ISA_PRESSURE - qnh) * 27;
+export const pressureAltitude = (altitudeFt: number, qnh: number) =>
+  altitudeFt + (ISA_PRESSURE - qnh) * 27;
 
 /** Ratio of ambient pressure to sea-level standard pressure at a pressure altitude. */
 export const pressureRatio = (pressureAltFt: number) => (1 - 6.8756e-6 * pressureAltFt) ** 5.2559;
@@ -40,11 +41,18 @@ export interface WindTriangle {
  * Solves the wind triangle for a true course. Wind direction is where the wind
  * blows from. Returns the wind correction angle, true heading and ground speed.
  */
-export function windTriangle(tc: number, tas: number, windDir: number, windSpeed: number): WindTriangle {
+export function windTriangle(
+  tc: number,
+  tas: number,
+  windDir: number,
+  windSpeed: number,
+): WindTriangle {
   if (tas <= 0) return { wca: 0, th: norm360(tc), gs: 0 };
   const s = (windSpeed / tas) * Math.sin(toRad(windDir - tc));
   const wca = toDeg(Math.asin(Math.max(-1, Math.min(1, s))));
   const th = norm360(tc + wca);
-  const gs = Math.sqrt(Math.max(0, tas ** 2 + windSpeed ** 2 - 2 * tas * windSpeed * Math.cos(toRad(th - windDir))));
+  const gs = Math.sqrt(
+    Math.max(0, tas ** 2 + windSpeed ** 2 - 2 * tas * windSpeed * Math.cos(toRad(th - windDir))),
+  );
   return { wca: norm180(wca), th, gs };
 }

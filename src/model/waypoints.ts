@@ -17,20 +17,33 @@ export function effectiveAltitudes(waypoints: Waypoint[]): number[] {
 
 /** Default name for a new waypoint, numbered after the highest "WP n" in use so names stay unique after deletions. */
 export function defaultName(waypoints: Waypoint[]): string {
-  const used = waypoints.map((w) => /^WP (\d+)$/.exec(w.name)?.[1]).filter((n): n is string => n !== undefined).map(Number);
+  const used = waypoints
+    .map((w) => /^WP (\d+)$/.exec(w.name)?.[1])
+    .filter((n): n is string => n !== undefined)
+    .map(Number);
   return `WP ${Math.max(waypoints.length, ...used) + 1}`;
 }
 
 /** Inserts a new waypoint before `index`. Its altitude is inherited from the previous waypoint unless given. */
-export function insertWaypoint(navlog: Navlog, index: number, partial: Partial<Waypoint> = {}): { navlog: Navlog; waypoint: Waypoint } {
+export function insertWaypoint(
+  navlog: Navlog,
+  index: number,
+  partial: Partial<Waypoint> = {},
+): { navlog: Navlog; waypoint: Waypoint } {
   const wps = navlog.waypoints;
   const i = Math.max(0, Math.min(wps.length, index));
   const waypoint = newWaypoint({ name: defaultName(wps), ...partial });
-  return { navlog: { ...navlog, waypoints: [...wps.slice(0, i), waypoint, ...wps.slice(i)] }, waypoint };
+  return {
+    navlog: { ...navlog, waypoints: [...wps.slice(0, i), waypoint, ...wps.slice(i)] },
+    waypoint,
+  };
 }
 
 export function updateWaypoint(navlog: Navlog, id: string, patch: Partial<Waypoint>): Navlog {
-  return { ...navlog, waypoints: navlog.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)) };
+  return {
+    ...navlog,
+    waypoints: navlog.waypoints.map((w) => (w.id === id ? { ...w, ...patch } : w)),
+  };
 }
 
 export function removeWaypoint(navlog: Navlog, id: string): Navlog {

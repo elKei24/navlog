@@ -24,7 +24,8 @@ export function distanceNm(a: LatLon, b: LatLon): number {
   const dLat = toRad(b.lat - a.lat);
   const dLon = toRad(b.lon - a.lon);
   const h =
-    Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_NM * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
@@ -42,7 +43,10 @@ export function bearingDeg(a: LatLon, b: LatLon): number {
 export function interpolate(a: LatLon, b: LatLon, fraction: number): LatLon {
   const d = distanceNm(a, b) / EARTH_RADIUS_NM;
   if (d < 1e-9) return { ...a };
-  const φ1 = toRad(a.lat), λ1 = toRad(a.lon), φ2 = toRad(b.lat), λ2 = toRad(b.lon);
+  const φ1 = toRad(a.lat),
+    λ1 = toRad(a.lon),
+    φ2 = toRad(b.lat),
+    λ2 = toRad(b.lon);
   const A = Math.sin((1 - fraction) * d) / Math.sin(d);
   const B = Math.sin(fraction * d) / Math.sin(d);
   const x = A * Math.cos(φ1) * Math.cos(λ1) + B * Math.cos(φ2) * Math.cos(λ2);
@@ -75,13 +79,15 @@ export const rhumbBearingDeg = (a: LatLon, b: LatLon) => rhumbLine(a, b).bearing
 
 /** Midpoint of the rhumb line from a to b. */
 export function rhumbMidpoint(a: LatLon, b: LatLon): LatLon {
-  const φ1 = toRad(a.lat), φ2 = toRad(b.lat);
+  const φ1 = toRad(a.lat),
+    φ2 = toRad(b.lat);
   const λ1 = toRad(a.lon);
   let λ2 = toRad(b.lon);
   if (Math.abs(λ2 - λ1) > Math.PI) λ2 += Math.sign(λ1 - λ2) * 2 * Math.PI;
   const φm = (φ1 + φ2) / 2;
   const f = (φ: number) => Math.log(Math.tan(Math.PI / 4 + φ / 2));
   const Δψ = f(φ2) - f(φ1);
-  const λm = Math.abs(Δψ) > 1e-12 ? ((λ2 - λ1) * f(φm) + λ1 * f(φ2) - λ2 * f(φ1)) / Δψ : (λ1 + λ2) / 2;
+  const λm =
+    Math.abs(Δψ) > 1e-12 ? ((λ2 - λ1) * f(φm) + λ1 * f(φ2) - λ2 * f(φ1)) / Δψ : (λ1 + λ2) / 2;
   return { lat: toDeg(φm), lon: norm180(toDeg(λm)) };
 }

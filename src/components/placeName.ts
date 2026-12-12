@@ -9,10 +9,22 @@ const localName = (p: Props) => str(p['name:latin']) ?? str(p.name);
 
 /** How far (NM) a feature of a kind may be from the click and still lend its name. */
 const PLACE_REACH: Record<string, number> = {
-  city: 4, town: 3, village: 2, hamlet: 1, suburb: 1, quarter: 0.8, neighbourhood: 0.8, island: 1.5, isolated_dwelling: 0.5,
+  city: 4,
+  town: 3,
+  village: 2,
+  hamlet: 1,
+  suburb: 1,
+  quarter: 0.8,
+  neighbourhood: 0.8,
+  island: 1.5,
+  isolated_dwelling: 0.5,
 };
 
-const SOURCES: { sourceLayer: string; reach: (p: Props) => number | undefined; name: (p: Props) => string | undefined }[] = [
+const SOURCES: {
+  sourceLayer: string;
+  reach: (p: Props) => number | undefined;
+  name: (p: Props) => string | undefined;
+}[] = [
   { sourceLayer: 'aerodrome_label', reach: () => 2, name: (p) => str(p.icao) ?? localName(p) },
   { sourceLayer: 'place', reach: (p) => PLACE_REACH[String(p.class)], name: localName },
   { sourceLayer: 'water_name', reach: () => 1.5, name: localName },
@@ -38,7 +50,12 @@ export function inferPlaceName(map: MlMap, at: LatLon): string | undefined {
       const reach = src.reach(p);
       const name = src.name(p);
       if (reach === undefined || !name) continue;
-      const points = f.geometry.type === 'Point' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPoint' ? f.geometry.coordinates : [];
+      const points =
+        f.geometry.type === 'Point'
+          ? [f.geometry.coordinates]
+          : f.geometry.type === 'MultiPoint'
+            ? f.geometry.coordinates
+            : [];
       for (const [lon, lat] of points) {
         const score = distanceNm(at, { lat: lat!, lon: lon! }) / reach;
         if (score <= 1 && (!best || score < best.score)) best = { name, score };

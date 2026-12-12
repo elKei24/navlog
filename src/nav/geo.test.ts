@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { bearingDeg, distanceNm, interpolate, midpoint, norm180, norm360, rhumbLine, rhumbMidpoint } from './geo';
+import {
+  bearingDeg,
+  distanceNm,
+  interpolate,
+  midpoint,
+  norm180,
+  norm360,
+  rhumbLine,
+  rhumbMidpoint,
+} from './geo';
 
 const lecn = { lat: 40.2139, lon: 0.0733 }; // Castellón airfield
 const morella = { lat: 40.6194, lon: -0.1 };
@@ -55,7 +64,10 @@ describe('rhumbLine', () => {
     expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 41, lon: 0 }).bearing).toBeCloseTo(0);
     expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 40, lon: 5 }).bearing).toBeCloseTo(90);
     expect(rhumbLine({ lat: 40, lon: 5 }, { lat: 40, lon: 0 }).bearing).toBeCloseTo(270);
-    expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 40, lon: 1 }).distance).toBeCloseTo(60.04 * Math.cos((40 * Math.PI) / 180), 1);
+    expect(rhumbLine({ lat: 40, lon: 0 }, { lat: 40, lon: 1 }).distance).toBeCloseTo(
+      60.04 * Math.cos((40 * Math.PI) / 180),
+      1,
+    );
   });
   it('handles the same point and the antimeridian', () => {
     expect(rhumbLine(lecn, lecn)).toEqual({ distance: 0, bearing: 0 });

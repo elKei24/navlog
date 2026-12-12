@@ -5,7 +5,11 @@ import { navlogBundle, parse, safeFilename, serialize } from './transfer';
 describe('transfer', () => {
   it('round-trips aircraft and navlogs', () => {
     const a = newAircraft({ registration: 'OO-WAR' });
-    const n = newNavlog({ title: 'Test', aircraftId: a.id, waypoints: [newWaypoint({ name: 'A', lat: 1, lon: 2 })] });
+    const n = newNavlog({
+      title: 'Test',
+      aircraftId: a.id,
+      waypoints: [newWaypoint({ name: 'A', lat: 1, lon: 2 })],
+    });
     const parsed = parse(serialize({ aircraft: [a], navlogs: [n] }));
     expect(parsed.aircraft).toEqual([a]);
     expect(parsed.navlogs).toEqual([n]);
@@ -27,7 +31,9 @@ describe('transfer', () => {
     expect(() => parse('{"format":"other"}')).toThrow(/not exported/);
     expect(() => parse('{"version":2,"aircraft":[]}')).toThrow(/version/);
     expect(() => parse('{"aircraft":[],"navlogs":[]}')).toThrow(/no aircraft/);
-    expect(() => parse('{"navlogs":[{"id":"x","waypoints":[{"id":"w","lat":"1"}]}]}')).toThrow(/waypoint/);
+    expect(() => parse('{"navlogs":[{"id":"x","waypoints":[{"id":"w","lat":"1"}]}]}')).toThrow(
+      /waypoint/,
+    );
     expect(() => parse('{"aircraft":[{"id":"x","registration":"R"}]}')).toThrow(/deviation card/);
   });
   it('makes safe file names', () => {
@@ -41,30 +47,55 @@ describe('upgrade', () => {
   it('turns the old frequency lists into sections', async () => {
     const { upgradeNavlog } = await import('./upgrade');
     const { frequencySections, departure, destination, ...rest } = newNavlog({ title: 'Old' });
-    const old = { ...rest, frequencies: [{ label: 'TWR', value: '118.100' }], alternateFrequencies: [{ label: 'INFO', value: '123.500' }] };
+    const old = {
+      ...rest,
+      frequencies: [{ label: 'TWR', value: '118.100' }],
+      alternateFrequencies: [{ label: 'INFO', value: '123.500' }],
+    };
     const n = upgradeNavlog(old);
     expect(n.departure).toBe('');
     expect(n.destination).toBe('');
-    expect(n.frequencySections.map((s) => [s.kind, s.frequencies.length])).toEqual([['departure', 1], ['destination', 0], ['alternate', 1]]);
+    expect(n.frequencySections.map((s) => [s.kind, s.frequencies.length])).toEqual([
+      ['departure', 1],
+      ['destination', 0],
+      ['alternate', 1],
+    ]);
     expect('frequencies' in n).toBe(false);
     expect(upgradeNavlog(newNavlog({ frequencySections: [] })).frequencySections).toEqual([]);
   });
 
   it('is applied to imported files', () => {
     const n = newNavlog({ title: 'Imported' });
-    const text = serialize({ navlogs: [{ ...n, frequencySections: undefined as never, frequencies: [{ label: 'GND', value: '121.900' }] } as never] });
+    const text = serialize({
+      navlogs: [
+        {
+          ...n,
+          frequencySections: undefined as never,
+          frequencies: [{ label: 'GND', value: '121.900' }],
+        } as never,
+      ],
+    });
     const parsed = parse(text);
-    expect(parsed.navlogs[0]?.frequencySections[0]?.frequencies).toEqual([{ label: 'GND', value: '121.900' }]);
+    expect(parsed.navlogs[0]?.frequencySections[0]?.frequencies).toEqual([
+      { label: 'GND', value: '121.900' },
+    ]);
   });
 
   it('derives section titles from the flight', async () => {
     const { sectionTitle } = await import('./frequencies');
-    const n = newNavlog({ waypoints: [newWaypoint({ name: 'LECN' }), newWaypoint({ name: 'LEVC' })], alternate: 'LECH' });
+    const n = newNavlog({
+      waypoints: [newWaypoint({ name: 'LECN' }), newWaypoint({ name: 'LEVC' })],
+      alternate: 'LECH',
+    });
     expect(n.frequencySections.map((s) => sectionTitle(s, n))).toEqual(['LECN', 'LEVC', 'LECH']);
     const [first] = n.frequencySections;
     expect(sectionTitle({ ...first!, title: 'Castellón' }, n)).toBe('Castellón');
-    expect(sectionTitle({ id: 'x', kind: 'custom', title: '', frequencies: [] }, n)).toBe('Section');
-    expect(sectionTitle({ id: 'x', kind: 'alternate', title: '', frequencies: [] }, newNavlog())).toBe('Alternate');
+    expect(sectionTitle({ id: 'x', kind: 'custom', title: '', frequencies: [] }, n)).toBe(
+      'Section',
+    );
+    expect(
+      sectionTitle({ id: 'x', kind: 'alternate', title: '', frequencies: [] }, newNavlog()),
+    ).toBe('Alternate');
   });
 });
 
@@ -72,7 +103,13 @@ describe('endpoints', () => {
   it('fall back to the ends of the route', async () => {
     const { departureName, destinationName } = await import('./endpoints');
     const { newNavlog, newWaypoint } = await import('./factory');
-    const n = newNavlog({ waypoints: [newWaypoint({ name: 'LECN' }), newWaypoint({ name: 'Morella' }), newWaypoint({ name: 'LECN' })] });
+    const n = newNavlog({
+      waypoints: [
+        newWaypoint({ name: 'LECN' }),
+        newWaypoint({ name: 'Morella' }),
+        newWaypoint({ name: 'LECN' }),
+      ],
+    });
     expect([departureName(n), destinationName(n)]).toEqual(['LECN', 'LECN']);
     n.destination = 'LECH';
     expect(destinationName(n)).toBe('LECH');
