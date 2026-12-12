@@ -1,5 +1,6 @@
 import { Fragment } from 'react';
 import { fmtHeading, fmtSigned, round, type Computed } from '../model/compute';
+import { callsign } from '../model/endpoints';
 import { KIND_LABEL, sectionTitle } from '../model/frequencies';
 import type { FrequencySection, Navlog } from '../model/types';
 import './classic.css';
@@ -16,7 +17,6 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
   const wps = navlog.waypoints;
   const legs = computed.legs;
   const fuelCell = (x: number) => `${n1(x)} ${unit}`;
-  const callsign = navlog.callsign || aircraft?.callsign || '';
   // The frequency box has two columns; sections are laid out in pairs, each pair with at least two lines to write on.
   const sectionPairs: [FrequencySection, FrequencySection | undefined][] = [];
   navlog.frequencySections.forEach((section, i) => {
@@ -35,7 +35,7 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
             <th>A/C Registration:</th>
             <td>{aircraft?.registration}</td>
             <th>Call Sign:</th>
-            <td>{callsign}</td>
+            <td>{callsign(navlog, aircraft)}</td>
             <th>Sign:</th>
             <td />
           </tr>

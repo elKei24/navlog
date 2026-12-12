@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { round, type Computed } from '../model/compute';
-import { departureName, destinationName } from '../model/endpoints';
+import { defaultCallsign, departureName, destinationName } from '../model/endpoints';
 import { newFrequencySection } from '../model/factory';
 import { defaultSectionTitle, KIND_LABEL } from '../model/frequencies';
 import type {
@@ -61,7 +61,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
             <TextField
               value={navlog.callsign}
               onCommit={(v) => set({ callsign: v })}
-              placeholder={aircraft?.callsign || aircraft?.registration || ''}
+              placeholder={defaultCallsign(aircraft)}
             />
           </label>
           <label title="Empty: the first waypoint of the route">

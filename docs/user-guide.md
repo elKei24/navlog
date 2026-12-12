@@ -95,7 +95,7 @@ The weather of a leg is taken at the middle of the leg, at the mean altitude of 
 
 The **Flight & fuel** view holds everything that is not a waypoint:
 
-- **Flight**: title, date, pilot, call sign (defaults to the aircraft's), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
+- **Flight**: title, date, pilot, call sign (defaults to the aircraft's call sign, else its registration), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
 - **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
 - **Additional distance** is entered below the table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
 - **Default weather**, see above.
