@@ -590,6 +590,29 @@ label.inline {
   align-items: center;
   gap: 8px;
 }
+.warnings {
+  margin: 0;
+  padding: 6px 14px;
+  list-style: none;
+  border-bottom: 1px solid var(--border);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 12px;
+}
+.warnings li::before {
+  content: '⚠ ';
+}
+.warnings button {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .navlog-table-wrap {
   overflow: auto;
   flex: 1;
@@ -664,6 +687,12 @@ label.inline {
   height: 28px;
   background: var(--panel-2);
   color: var(--text);
+}
+.navlog-table .leg-row td.warn {
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+  white-space: nowrap;
 }
 .navlog-table .leg-label {
   color: var(--muted);

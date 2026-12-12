@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  altitudeWarningText,
   fmtHeading,
   fmtSigned,
   formatMinutes,
@@ -139,6 +140,21 @@ export function NavlogTable({
           + Waypoint
         </button>
       </div>
+      {computed.legs.some((l) => l.altitudeWarning) && (
+        <ul className="warnings" role="status">
+          {computed.legs.map(
+            (leg, i) =>
+              leg.altitudeWarning && (
+                <li key={leg.from.id}>
+                  <button type="button" onClick={() => onSelect(leg.from.id)}>
+                    Leg {i + 1}
+                  </button>{' '}
+                  {altitudeWarningText(leg)}
+                </li>
+              ),
+          )}
+        </ul>
+      )}
       <div className="navlog-table-wrap">
         <table className="navlog-table">
           <thead>
@@ -420,10 +436,14 @@ function LegRow({
       <td className="leg-label">leg {index + 1}</td>
       <td />
       <td className="num">{fmtHeading(leg.tc)}</td>
-      <td className="num">
+      <td
+        className={`num${leg.altitudeWarning ? ' warn' : ''}`}
+        title={altitudeWarningText(leg) || undefined}
+      >
         {leg.altitudeFrom === leg.altitudeTo
           ? leg.altitudeFrom
           : `${leg.altitudeFrom} → ${leg.altitudeTo}`}
+        {leg.altitudeWarning && ' ⚠'}
       </td>
       <td className={cls(explicitWind)} title={explicitWind ? undefined : 'Interpolated'}>
         {fmtHeading(leg.weather.windDir)} / {Math.round(leg.weather.windSpeed)}

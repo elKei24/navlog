@@ -4,9 +4,25 @@ import { isaTemp, pressureAltitude, trueAirspeed, windTriangle } from '../nav/ai
 import { deviation } from '../nav/compass';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 import { magneticVariation } from '../nav/variation';
+import { changeTime, requiredRate } from '../nav/vertical';
 import { weatherAt, type Weather, type WeatherSample } from '../nav/weather';
 import type { Aircraft, Navlog, Waypoint } from './types';
 import { effectiveAltitudes } from './waypoints';
+
+/** A climb or descent that does not fit into its leg at the aircraft's rate. */
+export interface AltitudeWarning {
+  kind: 'climb' | 'descent';
+  /** Altitude change, ft, unsigned. */
+  change: number;
+  /** The aircraft's rate of climb or descent, ft/min. */
+  rate: number;
+  /** Rate it would take to make the change within the leg, ft/min. Infinity on a leg without length. */
+  requiredRate: number;
+  /** Minutes the change takes at the aircraft's rate. */
+  time: number;
+  /** Distance the change takes at the aircraft's rate and the leg's ground speed, NM. */
+  distance: number;
+}
 
 export interface Leg {
   from: Waypoint;
@@ -46,6 +62,8 @@ export interface Leg {
   fuel: number;
   /** Fuel left after this leg. */
   remainingFuel: number;
+  /** Set when the leg is too short for its altitude change. Never set without an aircraft. */
+  altitudeWarning?: AltitudeWarning;
 }
 
 export interface FuelPlan {
@@ -130,6 +148,43 @@ export function climbNote(aircraft: Aircraft): string {
   return `${aircraft.climbRate} fpm (≈ 1000 ft in ${round(nmPer1000, 1)} NM)`;
 }
 
+/** Checks whether the altitude change of a leg fits into its time at the aircraft's rate of climb or descent. */
+export function altitudeWarning(
+  aircraft: Pick<Aircraft, 'climbRate' | 'descentRate'>,
+  altitudeFrom: number,
+  altitudeTo: number,
+  ete: number,
+  gs: number,
+): AltitudeWarning | undefined {
+  const change = altitudeTo - altitudeFrom;
+  if (change === 0) return undefined;
+  const kind = change > 0 ? 'climb' : 'descent';
+  const rate = kind === 'climb' ? aircraft.climbRate : aircraft.descentRate;
+  // No rate entered: nothing to check against.
+  if (!(rate > 0)) return undefined;
+  const required = requiredRate(change, ete);
+  // The tolerance keeps a change that fits exactly from warning over a rounding error.
+  if (required <= rate * (1 + 1e-9)) return undefined;
+  const time = changeTime(change, rate);
+  return {
+    kind,
+    change: Math.abs(change),
+    rate,
+    requiredRate: required,
+    time,
+    distance: (time / 60) * gs,
+  };
+}
+
+/** The warning as a sentence, e.g. for a tooltip. */
+export function altitudeWarningText(leg: Leg): string {
+  const w = leg.altitudeWarning;
+  if (!w) return '';
+  const need = `${w.kind === 'climb' ? 'Climb' : 'Descent'} of ${Math.round(w.change)} ft takes ${round(w.time, 1)} min at ${Math.round(w.rate)} ft/min`;
+  if (!Number.isFinite(w.requiredRate)) return `${need}, but the leg has no length.`;
+  return `${need} (${round(w.distance, 1)} NM), but the leg is only ${round(leg.ete, 1)} min (${round(leg.distance, 1)} NM) long. It would take ${Math.round(w.requiredRate)} ft/min.`;
+}
+
 export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Computed {
   const ac = aircraft ?? {
     cruiseCas: 100,
@@ -205,6 +260,7 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
       eteCumulative,
       fuel,
       remainingFuel,
+      altitudeWarning: aircraft && altitudeWarning(aircraft, altitudeFrom, altitudeTo, ete, gs),
     });
     distanceBefore += distance;
   }

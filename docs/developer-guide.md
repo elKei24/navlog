@@ -65,6 +65,7 @@ lefthook.yml            the pre-commit hook
 | `air.ts` | ISA temperature, pressure altitude, density ratio, TAS from CAS, and the wind triangle (`windTriangle` returns WCA, TH and GS). |
 | `compass.ts` | The 12 card headings, an identity card, and the interpolated deviation for a magnetic heading. |
 | `variation.ts` | Magnetic variation from the World Magnetic Model via the `geomagnetism` package, with the model cached per date. |
+| `vertical.ts` | Rate needed for an altitude change within a time, and the time it takes at a rate. |
 | `weather.ts` | `weatherAt`: interpolation of wind (as a vector), temperature (reduced to sea level with the ISA lapse rate) and QNH along the route, held constant beyond the ends, with a fallback for values nobody entered. |
 
 Everything here is a pure function of its arguments and has a `.test.ts` next to it.
@@ -131,6 +132,7 @@ When you add a field to `Navlog` or `Waypoint`, give it a default in `factory.ts
 6. **Wind triangle**: WCA, TH and GS.
 7. **Headings**: variation from the World Magnetic Model at the midpoint for the flight date (or `variationOverride`), applied as −E / +W to get MH; deviation from the aircraft's card to get CH.
 8. **Time and fuel**: ETE from distance and GS, fuel from ETE and fuel flow, with running totals and the remaining distance and fuel.
+9. **Altitude check**: `altitudeWarning` compares the rate the altitude change needs within the ETE with the aircraft's rate of climb or descent and sets `Leg.altitudeWarning` when the leg is too short. The table shows it; `altitudeWarningText` words it.
 
 After the legs come the totals, the additional distance (at the average ground speed of the trip) and the fuel plan. `App` memoises `compute()` on the navlog and the aircraft, so it runs once per change.
 
