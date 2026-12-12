@@ -160,4 +160,4 @@ To try the app with something in it, import [`examples/castellon-to-valencia.jso
 
 ![The map, the navlog table and the flight view on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways.
+On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
