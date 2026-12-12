@@ -1,0 +1,75 @@
+/* The printable navigation log. Dimensions are in mm so that the sheet fits A4 landscape. */
+.print-view { background: #6b7280; flex: 1; overflow: auto; padding: 16px; }
+.print-toolbar { display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: #1f2937; color: #fff; }
+.print-toolbar .hint { color: #d1d5db; }
+.print-toolbar button { background: #374151; color: #fff; border-color: #4b5563; }
+.print-toolbar button.primary { background: var(--accent); border-color: var(--accent); }
+.sheet {
+  width: 277mm; min-height: 190mm; margin: 0 auto; padding: 4mm; background: #fff; color: #000;
+  font-family: Arial, Helvetica, sans-serif; font-size: 7.5pt; line-height: 1.15; box-sizing: border-box;
+}
+.sheet table { border-collapse: collapse; width: 100%; }
+.sheet th, .sheet td { border: 0.5px solid #000; padding: 0.3mm 0.8mm; vertical-align: middle; }
+.sheet th { font-weight: 700; text-align: left; white-space: nowrap; }
+.sheet .num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sheet .center { text-align: center; }
+.sheet .grey { background: #c0c0c0; }
+.sheet .dark { background: #000; color: #fff; text-align: center; }
+.sheet .hand { background: #fff; }
+.sheet small { font-size: 6pt; font-weight: 400; }
+
+.sheet-head th { background: #fff; font-weight: 400; }
+.sheet-head td { min-width: 12mm; }
+.sheet-head td.z { text-align: right; }
+.sheet-head2 { display: flex; }
+.sheet-fuel { width: 34% !important; }
+.sheet-fuel th { font-weight: 400; }
+.sheet-fuel td { text-align: right; white-space: nowrap; }
+.sheet-info { flex: 1; border: 0.5px solid #000; border-left: none; display: flex; flex-direction: column; }
+.sheet-info-row { display: flex; gap: 6mm; padding: 0.5mm 1mm; border-bottom: 0.5px solid #000; }
+.sheet-notes { flex: 1; padding: 0.5mm 1mm; white-space: pre-wrap; }
+
+.sheet-body { display: flex; align-items: stretch; margin-top: 1mm; }
+.sheet-log { table-layout: fixed; }
+.sheet-log thead th { background: #c0c0c0; text-align: center; vertical-align: middle; font-size: 7pt; white-space: normal; overflow-wrap: anywhere; padding: 0.3mm 0.4mm; }
+.sheet-log thead th.blank { background: #fff; }
+.sheet-log tbody td { height: 4.2mm; }
+.sheet-log .col-fix { width: 34mm; }
+.sheet-log .col-vor { width: 10mm; }
+.sheet-log .col-crs, .sheet-log .col-alt { width: 10mm; }
+.sheet-log .col-dir { width: 7mm; }
+.sheet-log .col-vel { width: 6mm; }
+.sheet-log .col-cas { width: 10mm; }
+.sheet-log .col-hdg { width: 9mm; }
+.sheet-log .col-ch { width: 9mm; }
+.sheet-log .col-dist, .sheet-log .col-gs { width: 8mm; }
+.sheet-log .col-ete, .sheet-log .col-eta { width: 9mm; }
+.sheet-log .col-fuel { width: 10mm; }
+.sheet-log .fix { text-align: center; background: #fff; }
+.sheet-log .fix div { font-size: 8pt; }
+.sheet-log .fix small { display: block; font-size: 5.5pt; line-height: 1; }
+.sheet-log td.blank-top { background: #c0c0c0; }
+.sheet-log .total-cell { font-weight: 400; }
+.sheet-log .total-row { text-align: right; background: #c0c0c0; }
+.sheet-log .totals td.grey { border-color: #000; }
+
+.sheet-side { width: 62mm; margin-left: 1mm; display: flex; flex-direction: column; }
+.sheet-side table th { text-align: center; font-weight: 400; background: #c0c0c0; font-size: 6.5pt; white-space: normal; }
+.sheet-side table td { height: 4.2mm; }
+.sheet-atis .small-head { font-size: 6pt; }
+.sheet-atis .label-col { width: 24mm; }
+.sheet-freq thead th { font-weight: 700; }
+.sheet-freq thead td { font-weight: 400; }
+.sheet-freq th { width: 25%; }
+.sheet-freq .elev th { font-size: 6pt; }
+.sheet-side-notes { flex: 1; border: 0.5px solid #000; border-top: none; padding: 0.5mm 1mm; min-height: 8mm; }
+
+@page { size: A4 landscape; margin: 8mm; }
+@media print {
+  html, body, #root { height: auto; }
+  body { background: #fff; }
+  .topbar, .print-toolbar { display: none !important; }
+  .print-view { background: none; padding: 0; overflow: visible; }
+  .sheet { margin: 0; padding: 0; width: auto; min-height: 0; box-shadow: none; }
+  .sheet th, .sheet td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

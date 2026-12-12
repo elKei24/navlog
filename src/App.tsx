@@ -3,6 +3,7 @@ import { AircraftDialog } from './components/AircraftDialog';
 import { FlightPanel } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
+import { PrintSheet } from './components/PrintSheet';
 import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
@@ -16,6 +17,7 @@ export function App() {
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tab, setTab] = useState<'navlog' | 'flight'>('navlog');
+  const [printing, setPrinting] = useState(false);
   const navlog = db.navlogs.find((n) => n.id === currentId) ?? db.navlogs[0];
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
@@ -57,7 +59,19 @@ export function App() {
         <button type="button" onClick={remove} disabled={!navlog}>Delete</button>
         <span className="spacer" />
         <button type="button" onClick={() => setAircraftOpen(true)}>Aircraft</button>
+        <button type="button" onClick={() => setPrinting(true)} disabled={!navlog}>Print</button>
       </header>
+      {printing && navlog ? (
+        <div className="print-view">
+          <div className="print-toolbar">
+            <button type="button" onClick={() => setPrinting(false)}>← Back</button>
+            <span className="hint">Print and choose “Save as PDF” to get the PDF. Set the paper to A4 landscape if the browser does not pick it up.</span>
+            <span className="spacer" />
+            <button type="button" className="primary" onClick={() => window.print()}>Print / save as PDF</button>
+          </div>
+          <PrintSheet navlog={navlog} aircraft={aircraft} computed={computed!} />
+        </div>
+      ) : (
       <main className="main">
         {navlog ? (
           <>
@@ -89,6 +103,7 @@ export function App() {
           <p className="hint empty">Create a navlog to start planning.</p>
         )}
       </main>
+      )}
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
     </>
   );

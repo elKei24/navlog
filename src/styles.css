@@ -140,3 +140,4 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 .freq-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 4px; margin-bottom: 4px; }
 .freq-row input { min-width: 0; width: 100%; }
 .freq-list > button { margin-top: 4px; }
+
