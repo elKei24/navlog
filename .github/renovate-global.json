@@ -1,0 +1,8 @@
+{
+  "platform": "github",
+  "repositories": ["elKei24/navlog"],
+  "onboarding": false,
+  "requireConfig": "optional",
+  "branchPrefix": "renovate-self/",
+  "gitAuthor": "Elias Keis <13063245+elKei24@users.noreply.github.com>"
+}
