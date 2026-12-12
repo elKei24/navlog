@@ -30,6 +30,14 @@ export const MapIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+/** Two panes stacked, the split layout. */
+export const SplitIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4" width="18" height="16" rx="2" />
+    <path d="M3 12h18" />
+  </svg>
+);
+
 export const ListIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M8 6h13M8 12h13M8 18h13" />

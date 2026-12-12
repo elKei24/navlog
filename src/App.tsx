@@ -9,12 +9,24 @@ import { WaypointCard } from './components/WaypointCard';
 import { compute } from './model/compute';
 import { newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
-import { CompassIcon, FuelIcon, GitHubIcon, ListIcon, MapIcon, MenuIcon } from './ui/icons';
+import { CompassIcon, FuelIcon, GitHubIcon, ListIcon, MapIcon, MenuIcon, SplitIcon } from './ui/icons';
 import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 
 const CURRENT_KEY = 'navlog.current';
+const LAYOUT_KEY = 'navlog.layout';
 
 type View = 'map' | 'navlog' | 'flight';
+/** Desktop layout: map above the table, or one of them on its own. */
+type Layout = 'split' | 'map' | 'table';
+const LAYOUTS: { id: Layout; label: string; title: string; icon: typeof SplitIcon }[] = [
+  { id: 'split', label: 'Split', title: 'Map above the table', icon: SplitIcon },
+  { id: 'map', label: 'Map', title: 'Map only', icon: MapIcon },
+  { id: 'table', label: 'Table', title: 'Table only', icon: ListIcon },
+];
+const loadLayout = (): Layout => {
+  const v = localStorage.getItem(LAYOUT_KEY);
+  return v === 'map' || v === 'table' ? v : 'split';
+};
 
 export function App() {
   const db = useDatabase();
@@ -23,6 +35,7 @@ export function App() {
   const [aircraftOpen, setAircraftOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>('map');
+  const [layout, setLayout] = useState<Layout>(loadLayout);
   const [printing, setPrinting] = useState(false);
   const [dataOpen, setDataOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -34,6 +47,9 @@ export function App() {
   useEffect(() => {
     if (navlog) localStorage.setItem(CURRENT_KEY, navlog.id);
   }, [navlog]);
+  useEffect(() => {
+    localStorage.setItem(LAYOUT_KEY, layout);
+  }, [layout]);
 
   const create = () => {
     const n = newNavlog({ title: 'New flight', aircraftId: db.aircraft[0]?.id ?? null });
@@ -56,10 +72,11 @@ export function App() {
     fn();
   };
 
-  // On a phone the map, the table and the flight panel are separate views; on a desktop the map sits above the other two.
-  const showMap = !narrow || view === 'map';
+  // On a phone the map, the table and the flight panel are separate views; on a desktop the map sits above the
+  // other two, unless the layout switch shows only one of them.
+  const showMap = narrow ? view === 'map' : layout !== 'table';
   const bottomView: Exclude<View, 'map'> = view === 'flight' ? 'flight' : 'navlog';
-  const showBottom = !narrow || view !== 'map';
+  const showBottom = narrow ? view !== 'map' : layout !== 'map';
 
   return (
     <>
@@ -71,6 +88,15 @@ export function App() {
             <option key={n.id} value={n.id}>{n.date} · {n.title || 'untitled'}</option>
           ))}
         </select>
+        {!narrow && (
+          <div className="layout-switch" role="radiogroup" aria-label="Layout">
+            {LAYOUTS.map(({ id, label, title, icon: Icon }) => (
+              <button key={id} type="button" role="radio" aria-checked={layout === id} className={layout === id ? 'active' : ''} title={title} onClick={() => setLayout(id)}>
+                <Icon width={16} height={16} /><span>{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className="menu-toggle" aria-label="Menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}><MenuIcon width={20} height={20} /></button>
         <div className={`actions${menuOpen ? ' open' : ''}`}>
           <button type="button" onClick={act(create)}>New</button>
@@ -96,7 +122,7 @@ export function App() {
           <PrintSheet navlog={navlog} aircraft={aircraft} computed={computed!} />
         </div>
       ) : (
-        <main className={`main${narrow ? ' narrow' : ''}`}>
+        <main className={`main${narrow ? ' narrow' : ` layout-${layout}`}`}>
           {navlog ? (
             <>
               {showMap && (

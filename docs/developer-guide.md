@@ -97,7 +97,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the open navlog), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
+A few UI preferences have keys of their own: `navlog.current` (the open navlog), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 

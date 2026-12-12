@@ -25,7 +25,7 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the print view.
 
-On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. On a phone, the map, the table and the flight view are three separate views with a navigation bar at the bottom.
+On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. The **Split / Map / Table** switch next to the navlog list shows only the map or only the lower part when you want more room for one of them; the choice is remembered. On a phone, the map, the table and the flight view are three separate views with a navigation bar at the bottom.
 
 ## Aircraft
 
