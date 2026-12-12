@@ -38,6 +38,7 @@ function checkNavlog(x: unknown): Navlog {
   if (!isRecord(x) || typeof x.id !== 'string' || !Array.isArray(x.waypoints)) throw new Error('Invalid navlog entry');
   for (const w of x.waypoints) {
     if (!isRecord(w) || typeof w.id !== 'string' || typeof w.lat !== 'number' || typeof w.lon !== 'number') throw new Error(`Invalid waypoint in navlog ${String(x.title)}`);
+    if (typeof w.altitude !== 'number') w.altitude = null;
   }
   return x as unknown as Navlog;
 }

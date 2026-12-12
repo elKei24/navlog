@@ -6,6 +6,7 @@ import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 import { magneticVariation } from '../nav/variation';
 import { weatherAt, type Weather, type WeatherSample } from '../nav/weather';
 import type { Aircraft, Navlog, Waypoint } from './types';
+import { effectiveAltitudes } from './waypoints';
 
 export interface Leg {
   from: Waypoint;
@@ -79,7 +80,7 @@ export const round = (x: number, digits = 0) => {
   return Math.round(x * f) / f;
 };
 
-function weatherSamples(waypoints: Waypoint[]): WeatherSample[] {
+function weatherSamples(waypoints: Waypoint[], altitudes: number[]): WeatherSample[] {
   const samples: WeatherSample[] = [];
   let at = 0;
   waypoints.forEach((wp, i) => {
@@ -88,7 +89,7 @@ function weatherSamples(waypoints: Waypoint[]): WeatherSample[] {
     if (w.windDir === undefined && w.windSpeed === undefined && w.temp === undefined && w.qnh === undefined) return;
     samples.push({
       at,
-      altitude: wp.altitude,
+      altitude: altitudes[i]!,
       wind: w.windDir !== undefined || w.windSpeed !== undefined ? { dir: w.windDir ?? 0, speed: w.windSpeed ?? 0 } : undefined,
       temp: w.temp,
       qnh: w.qnh,
@@ -115,7 +116,8 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
   const ac = aircraft ?? { cruiseCas: 100, climbCas: 80, climbRate: 500, descentRate: 500, fuelFlow: 0, fuelUnit: 'gal', deviationCard: [] as number[] };
   const wps = navlog.waypoints;
   const date = new Date(navlog.date || Date.now());
-  const samples = weatherSamples(wps);
+  const altitudes = effectiveAltitudes(wps);
+  const samples = weatherSamples(wps, altitudes);
   const fallbackBase = navlog.defaultWeather;
 
   // Legs are rhumb lines: a constant true course, and exactly the straight line shown on the Mercator map.
@@ -130,11 +132,13 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
     const from = wps[i]!;
     const to = wps[i + 1]!;
     const { distance, bearing } = lines[i]!;
-    const altitudeMean = (from.altitude + to.altitude) / 2;
+    const altitudeFrom = altitudes[i]!;
+    const altitudeTo = altitudes[i + 1]!;
+    const altitudeMean = (altitudeFrom + altitudeTo) / 2;
     const fallback: Weather = { ...fallbackBase, temp: fallbackBase.temp ?? isaTemp(altitudeMean) };
     const weather = weatherAt(samples, distanceBefore + distance / 2, altitudeMean, fallback);
     const tc = distance > 0 ? bearing : 0;
-    const casDerived = derivedCas(ac as Aircraft, distance, from.altitude, to.altitude);
+    const casDerived = derivedCas(ac as Aircraft, distance, altitudeFrom, altitudeTo);
     const cas = from.casOverride ?? casDerived;
     const tas = trueAirspeed(cas, pressureAltitude(altitudeMean, weather.qnh), weather.temp);
     const { wca, th, gs } = windTriangle(tc, tas, weather.windDir, weather.windSpeed);
@@ -150,7 +154,7 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
     legs.push({
       from, to, distance, distanceBefore,
       remainingDistance: Math.max(0, totalDistance - distanceBefore - distance),
-      tc, altitudeFrom: from.altitude, altitudeTo: to.altitude, altitudeMean,
+      tc, altitudeFrom, altitudeTo, altitudeMean,
       weather, cas, casDerived, tas, wca, th, variation, mh, deviation: dev, ch, gs, ete, eteCumulative, fuel, remainingFuel,
     });
     distanceBefore += distance;

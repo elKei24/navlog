@@ -3,17 +3,29 @@
 import { newWaypoint } from './factory';
 import type { Navlog, Waypoint } from './types';
 
+/** Altitude used for a waypoint whose altitude is not set and that has no predecessor. */
+export const DEFAULT_ALTITUDE = 3000;
+
+/** Matches the default names given to new waypoints. */
+export const DEFAULT_NAME = /^WP \d+$/;
+
+/** The altitude to fly at each waypoint: the one entered, or else the one inherited from the previous waypoint. */
+export function effectiveAltitudes(waypoints: Waypoint[]): number[] {
+  let current = DEFAULT_ALTITUDE;
+  return waypoints.map((w) => (current = w.altitude ?? current));
+}
+
+/** Default name for a new waypoint, numbered after the highest "WP n" in use so names stay unique after deletions. */
+export function defaultName(waypoints: Waypoint[]): string {
+  const used = waypoints.map((w) => /^WP (\d+)$/.exec(w.name)?.[1]).filter((n): n is string => n !== undefined).map(Number);
+  return `WP ${Math.max(waypoints.length, ...used) + 1}`;
+}
+
+/** Inserts a new waypoint before `index`. Its altitude is inherited from the previous waypoint unless given. */
 export function insertWaypoint(navlog: Navlog, index: number, partial: Partial<Waypoint> = {}): { navlog: Navlog; waypoint: Waypoint } {
   const wps = navlog.waypoints;
   const i = Math.max(0, Math.min(wps.length, index));
-  const neighbour = wps[i - 1] ?? wps[i];
-  // Numbered after the highest "WP n" in use, so names stay unique after deletions.
-  const used = wps.map((w) => /^WP (\d+)$/.exec(w.name)?.[1]).filter((n): n is string => n !== undefined).map(Number);
-  const waypoint = newWaypoint({
-    name: `WP ${Math.max(wps.length, ...used) + 1}`,
-    altitude: neighbour?.altitude ?? 3000,
-    ...partial,
-  });
+  const waypoint = newWaypoint({ name: defaultName(wps), ...partial });
   return { navlog: { ...navlog, waypoints: [...wps.slice(0, i), waypoint, ...wps.slice(i)] }, waypoint };
 }
 

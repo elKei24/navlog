@@ -41,8 +41,8 @@ export interface Waypoint {
   note: string;
   lat: number;
   lon: number;
-  /** Altitude at the waypoint, ft. */
-  altitude: number;
+  /** Altitude at the waypoint, ft. `null` inherits the altitude of the previous waypoint (see `effectiveAltitudes`). */
+  altitude: number | null;
   vorIdent: string;
   vorFreq: string;
   weather: WaypointWeather;

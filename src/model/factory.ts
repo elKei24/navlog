@@ -33,7 +33,7 @@ export function newWaypoint(partial: Partial<Waypoint> = {}): Waypoint {
     note: '',
     lat: 0,
     lon: 0,
-    altitude: 3000,
+    altitude: null,
     vorIdent: '',
     vorFreq: '',
     weather: {},

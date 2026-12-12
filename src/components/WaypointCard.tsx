@@ -1,5 +1,5 @@
 import type { Navlog, Waypoint } from '../model/types';
-import { moveWaypoint, removeWaypoint, updateWaypoint } from '../model/waypoints';
+import { effectiveAltitudes, moveWaypoint, removeWaypoint, updateWaypoint } from '../model/waypoints';
 import { NumField, TextField } from '../ui/fields';
 
 interface Props {
@@ -12,6 +12,7 @@ interface Props {
 /** Floating editor for the waypoint selected on the map. */
 export function WaypointCard({ navlog, waypoint, onChange, onSelect }: Props) {
   const index = navlog.waypoints.findIndex((w) => w.id === waypoint.id);
+  const altitude = effectiveAltitudes(navlog.waypoints)[index]!;
   const update = (patch: Partial<Waypoint>) => onChange(updateWaypoint(navlog, waypoint.id, patch));
   return (
     <div className="wp-card">
@@ -22,7 +23,7 @@ export function WaypointCard({ navlog, waypoint, onChange, onSelect }: Props) {
       </header>
       <TextField value={waypoint.note} onCommit={(v) => update({ note: v })} placeholder="Note (what to look for)" aria-label="Note" />
       <div className="wp-card-row">
-        <label>Altitude (ft)<NumField value={waypoint.altitude} onCommit={(v) => update({ altitude: v ?? 0 })} step={100} /></label>
+        <label title="Leave empty to keep the altitude of the previous waypoint">Altitude (ft)<NumField value={waypoint.altitude} onCommit={(v) => update({ altitude: v ?? null })} placeholder={String(altitude)} className={waypoint.altitude === null ? 'inherited' : ''} /></label>
         <label>Lat<NumField value={waypoint.lat} digits={5} onCommit={(v) => v !== undefined && update({ lat: v })} /></label>
         <label>Lon<NumField value={waypoint.lon} digits={5} onCommit={(v) => v !== undefined && update({ lon: v })} /></label>
       </div>

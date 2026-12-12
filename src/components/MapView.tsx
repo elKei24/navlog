@@ -6,7 +6,7 @@ import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import { useEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
-import { insertWaypoint } from '../model/waypoints';
+import { effectiveAltitudes, insertWaypoint } from '../model/waypoints';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
 setWorkerUrl(workerUrl);
@@ -247,6 +247,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     const wps = navlog.waypoints;
     (map.getSource('route') as GeoJSONSource).setData(routeGeoJson(wps));
     (map.getSource('route-labels') as GeoJSONSource).setData(labelGeoJson(wps));
+    const altitudes = effectiveAltitudes(wps);
     const markers = markersRef.current;
     for (const [id, m] of markers) {
       if (!wps.some((w) => w.id === id)) {
@@ -286,7 +287,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       const el = m.getElement();
       el.classList.toggle('selected', wp.id === selectedId);
       el.classList.toggle('endpoint', i === 0 || i === wps.length - 1);
-      el.querySelector('.wp-label')!.innerHTML = `<b>${escapeHtml(wp.name)}</b><small>${wp.altitude} ft</small>`;
+      el.querySelector('.wp-label')!.innerHTML = `<b>${escapeHtml(wp.name)}</b><small${wp.altitude === null ? ' class="inherited"' : ''}>${altitudes[i]} ft</small>`;
       el.style.zIndex = wp.id === selectedId ? '2' : '1';
     });
   }, [navlog.waypoints, selectedId, loaded]);

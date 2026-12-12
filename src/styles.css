@@ -113,6 +113,8 @@ label.inline { flex-direction: row; align-items: center; gap: 6px; }
 .navlog-table input.alt { width: 4.2em; text-align: center; }
 .navlog-table input::placeholder { color: #9ca3af; font-style: italic; }
 .navlog-table input.overridden { background: #fef9c3; }
+input.inherited::placeholder { color: var(--text); font-style: italic; }
+.wp-label small.inherited { font-style: italic; }
 .checkpoint { display: flex; align-items: center; gap: 6px; min-width: 190px; }
 .stack { display: flex; flex-direction: column; gap: 2px; flex: 1; }
 .col-vor .stack { width: 5.5em; }

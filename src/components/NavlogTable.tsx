@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { fmtHeading, fmtSigned, formatMinutes, round, type Computed, type Leg } from '../model/compute';
 import type { Aircraft, Navlog, Waypoint, WaypointWeather } from '../model/types';
-import { insertWaypoint, moveWaypoint, removeWaypoint, reverseRoute, updateWaypoint } from '../model/waypoints';
+import { effectiveAltitudes, insertWaypoint, moveWaypoint, removeWaypoint, reverseRoute, updateWaypoint } from '../model/waypoints';
 import { NumField, TextField } from '../ui/fields';
 
 interface Props {
@@ -18,7 +18,7 @@ const COLUMNS: { key: string; label: string; title?: string }[] = [
   { key: 'checkpoint', label: 'Check point' },
   { key: 'vor', label: 'VOR' },
   { key: 'tc', label: 'TC', title: 'True course' },
-  { key: 'alt', label: 'Alt', title: 'Altitude, ft' },
+  { key: 'alt', label: 'Alt', title: 'Altitude, ft. Leave empty to keep the altitude of the previous waypoint.' },
   { key: 'wind', label: 'Wind', title: 'Wind direction (true) / speed (kt)' },
   { key: 'temp', label: 'Temp', title: 'Outside air temperature, °C' },
   { key: 'qnh', label: 'QNH', title: 'QNH, hPa' },
@@ -42,6 +42,7 @@ const COLUMNS: { key: string; label: string; title?: string }[] = [
 
 export function NavlogTable({ navlog, aircraft, aircraftList, computed, selectedId, onSelect, onChange }: Props) {
   const wps = navlog.waypoints;
+  const altitudes = effectiveAltitudes(wps);
   const unit = aircraft?.fuelUnit ?? 'gal';
   const update = (id: string, patch: Partial<Waypoint>) => onChange(updateWaypoint(navlog, id, patch));
   const updateWeather = (wp: Waypoint, patch: Partial<WaypointWeather>) => {
@@ -85,6 +86,7 @@ export function NavlogTable({ navlog, aircraft, aircraftList, computed, selected
               wp={wp}
               index={i}
               count={wps.length}
+              altitude={altitudes[i]!}
               leg={computed.legs[i]}
               selected={wp.id === selectedId}
               onSelect={() => onSelect(wp.id)}
@@ -129,6 +131,8 @@ interface RowProps {
   wp: Waypoint;
   index: number;
   count: number;
+  /** Effective altitude, inherited when the waypoint has none of its own. */
+  altitude: number;
   leg: Leg | undefined;
   selected: boolean;
   onSelect: () => void;
@@ -138,7 +142,7 @@ interface RowProps {
   onRemove: () => void;
 }
 
-function WaypointRows({ wp, index, count, leg, selected, onSelect, onUpdate, onWeather, onMove, onRemove }: RowProps) {
+function WaypointRows({ wp, index, count, altitude, leg, selected, onSelect, onUpdate, onWeather, onMove, onRemove }: RowProps) {
   const ref = useRef<HTMLTableRowElement>(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
@@ -163,7 +167,7 @@ function WaypointRows({ wp, index, count, leg, selected, onSelect, onUpdate, onW
           </div>
         </td>
         <td />
-        <td><NumField value={wp.altitude} onCommit={(v) => onUpdate({ altitude: v ?? 0 })} aria-label="Altitude" className="alt" /></td>
+        <td><NumField value={wp.altitude} onCommit={(v) => onUpdate({ altitude: v ?? null })} placeholder={String(altitude)} title={wp.altitude === null ? 'Inherited from the previous waypoint' : undefined} aria-label="Altitude" className={`alt${wp.altitude === null ? ' inherited' : ''}`} /></td>
         <td className="wind-cell">
           <NumField value={w.windDir} onCommit={(v) => onWeather({ windDir: v })} placeholder="dir" aria-label="Wind direction" className="narrow" />
           <span>/</span>

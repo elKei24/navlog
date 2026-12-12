@@ -62,6 +62,16 @@ describe('compute', () => {
     expect(c.extra.distance).toBe(3);
     expect(c.grandTotal.distance).toBeCloseTo(c.totalDistance + 3);
   });
+  it('flies inherited altitudes', () => {
+    const n = navlog();
+    n.waypoints[1]!.altitude = null;
+    n.waypoints[2]!.altitude = null;
+    let c = compute(n, aircraft);
+    expect(c.legs.map((l) => [l.altitudeFrom, l.altitudeTo])).toEqual([[2000, 2000], [2000, 2000]]);
+    n.waypoints[0]!.altitude = 3500;
+    c = compute(n, aircraft);
+    expect(c.legs.map((l) => [l.altitudeFrom, l.altitudeTo])).toEqual([[3500, 3500], [3500, 3500]]);
+  });
   it('works without an aircraft and with fewer than two waypoints', () => {
     const n = navlog();
     n.waypoints = n.waypoints.slice(0, 1);
