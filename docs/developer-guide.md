@@ -178,6 +178,15 @@ Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and 
 
 There is no release process: `main` is what is deployed.
 
+### Branch and tag protection
+
+Two repository rulesets (Settings → Rules) guard the history; they apply to everyone, administrators included.
+
+- `main`: changes arrive by pull request only, squash-merged, with the `ci` check green and every review thread resolved. No approvals are required, since there is one maintainer. Commits must be signed (squash merges are signed by GitHub), the history stays linear, and the branch cannot be force-pushed or deleted.
+- Tags: cannot be moved or deleted; only administrators can create them.
+
+Renovate's automerge goes through the same gate. The check does not have to be up to date with `main`, because Renovate runs once a day and would otherwise merge one update per day.
+
 ## Dependency updates
 
 `.github/workflows/renovate.yml` runs a self-hosted Renovate daily, configured in `renovate.json` and `.github/renovate-global.json`. It needs the repository secret `RENOVATE_TOKEN`, a personal access token with `repo` and `workflow` scope, so that it can also update the GitHub Actions in the workflows. Renovate waits 3 days after a release, opens all pull requests at once, and merges minor, patch, pin and digest updates and lock file maintenance automatically once CI passes. Major updates stay open for review, and so do updates of oxfmt, which is pre-1.0 and may change the formatting.

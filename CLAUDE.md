@@ -16,6 +16,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 
 ## Commits
 
+- `main` only takes squash-merged pull requests with a green CI check. Work on a branch and open a PR; do not try to push to `main`.
 - Conventional Commits for messages and PR titles (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`, ...). CI rejects other PR titles.
 - Commits are GPG-signed; the git config does this. Do not pass `--no-gpg-sign`.
 - The human is the sole author. Note AI assistance with the kernel-style trailer, for example `Assisted-by: Claude:claude-fable-5-1`.
