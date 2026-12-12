@@ -42,6 +42,8 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 
 ## Run locally
 
+Needs a current Node.js LTS.
+
 ```sh
 npm ci
 npm run dev        # http://localhost:5173/navlog/
