@@ -4,11 +4,12 @@
 import type { LayerSpecification, Map as MlMap, PointLike } from 'maplibre-gl';
 
 const SOURCE = 'openaip';
-// OpenAIP refuses tile requests from a browser without a key (403), so there is no overlay without one.
-// The key is free with an OpenAIP account. It ends up in the bundle, readable by anyone who looks.
-const KEY = (import.meta.env as Record<string, string | undefined>).VITE_OPENAIP_KEY;
-export const AERO_AVAILABLE = Boolean(KEY);
-const TILES = `https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.pbf?apiKey=${encodeURIComponent(KEY ?? '')}`;
+// OpenAIP refuses tile requests from a browser without a key (403). The users bring their own (free with
+// an OpenAIP account); it is kept in localStorage and goes nowhere but into the tile URLs.
+const KEY_KEY = 'navlog.openaipKey';
+export const readAeroKey = () => localStorage.getItem(KEY_KEY) ?? '';
+const tiles = (key: string) =>
+  `https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.pbf?apiKey=${encodeURIComponent(key)}`;
 
 const FONT = ['Noto Sans Regular'];
 const RED = '#b91c1c';
@@ -172,15 +173,16 @@ const LAYERS = [
 ] as unknown as LayerSpecification[];
 
 /**
- * Shows or hides the overlay. The source is only added the first time it is switched on, so that
- * nothing is requested from OpenAIP until then. The layers go below `before` (the route).
+ * Shows or hides the overlay. The source is only added the first time it is switched on with a key
+ * stored, so that nothing is requested from OpenAIP until then. The layers go below `before` (the route).
  */
 export function setAeroVisible(map: MlMap, on: boolean, before: string) {
   if (!map.getSource(SOURCE)) {
-    if (!on || !AERO_AVAILABLE) return;
+    const key = readAeroKey();
+    if (!on || !key) return;
     map.addSource(SOURCE, {
       type: 'vector',
-      tiles: [TILES],
+      tiles: [tiles(key)],
       minzoom: 4,
       maxzoom: 12,
       attribution:
@@ -189,6 +191,20 @@ export function setAeroVisible(map: MlMap, on: boolean, before: string) {
     for (const l of LAYERS) map.addLayer({ ...l, source: SOURCE } as LayerSpecification, before);
   }
   for (const l of LAYERS) map.setLayoutProperty(l.id, 'visibility', on ? 'visible' : 'none');
+}
+
+/** Stores another key, or none for an empty one, and drops the overlay that was loaded with the old one. */
+export function setAeroKey(map: MlMap, key: string) {
+  if (key) localStorage.setItem(KEY_KEY, key);
+  else localStorage.removeItem(KEY_KEY);
+  if (!map.getSource(SOURCE)) return;
+  for (const l of LAYERS) map.removeLayer(l.id);
+  map.removeSource(SOURCE);
+}
+
+/** Whether a map error is OpenAIP turning the key down. */
+export function isAeroKeyError(e: { sourceId?: string; error?: { status?: number } }) {
+  return e.sourceId === SOURCE && (e.error?.status === 401 || e.error?.status === 403);
 }
 
 export interface AeroInfo {

@@ -447,6 +447,22 @@ label > textarea {
 .labels-ctrl button {
   font-size: 13px;
 }
+.aero-key-dialog {
+  max-width: 460px;
+}
+.aero-key-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.aero-key-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
 .aero-info {
   list-style: none;
   margin: 0;
