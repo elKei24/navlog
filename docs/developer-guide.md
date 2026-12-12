@@ -90,6 +90,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | File | Contents |
 | --- | --- |
 | `MapView.tsx` | The MapLibre map: base maps, labels toggle, route and leg labels as GeoJSON layers, draggable markers, click handling. |
+| `aeroLayers.ts` | The OpenAIP overlay: its layers, `setAeroVisible` and `aeroInfoAt` for the details popup. |
 | `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
 | `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
 | `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
@@ -113,7 +114,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
+A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels` and `navlog.aero`.
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 
@@ -145,6 +146,7 @@ After the legs come the totals, the additional distance (at the average ground s
 
 - a raster source and layer for the Esri World Imagery, inserted below the first symbol layer so that labels stay on top, and one for OpenTopoMap on top of everything; the base map buttons toggle their visibility. In the satellite view the labels of the vector style are recoloured white with a dark halo; the original paint is remembered and restored.
 - the symbol layers of the base style are collected so that the **Aa** button can hide them all.
+- the aeronautical overlay of `aeroLayers.ts`, below the route: a vector source for the [OpenAIP](https://www.openaip.net) tiles with layers for airspaces, airports, navaids and reporting points. It exists only when the build has a `VITE_OPENAIP_KEY` (OpenAIP refuses browser requests without a key; put it in `.env.local` for development), and the source is added the first time the **Air** button is switched on, so nothing is requested before. A right click (`contextmenu`) opens a popup with what `aeroInfoAt` finds at that point. The layer and property names were read off the tiles, not from published documentation.
 - GeoJSON sources for the route (one `LineString` per leg, with a wide invisible `route-hit` layer for clicks on a leg) and for the leg labels (one point per leg midpoint, rotated along the leg).
 
 Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Dragging updates the route GeoJSON live and saves on `dragend`. Because the map handlers are registered once, they read the latest props from a ref.

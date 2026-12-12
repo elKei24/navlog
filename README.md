@@ -44,7 +44,7 @@ npm run check      # typecheck, tests, build
 
 ## Credits
 
-Map data from [OpenFreeMap](https://openfreemap.org) and [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite imagery by Esri, Maxar, Earthstar Geographics and the GIS User Community. Topographic map by [OpenTopoMap](https://opentopomap.org) (CC-BY-SA). Magnetic variation from the World Magnetic Model via [geomagnetism](https://github.com/naturalatlas/geomagnetism). Maps rendered with [MapLibre GL JS](https://maplibre.org).
+Map data from [OpenFreeMap](https://openfreemap.org) and [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite imagery by Esri, Maxar, Earthstar Geographics and the GIS User Community. Topographic map by [OpenTopoMap](https://opentopomap.org) (CC-BY-SA). Aeronautical data by [OpenAIP](https://www.openaip.net) (CC BY-NC 4.0). Magnetic variation from the World Magnetic Model via [geomagnetism](https://github.com/naturalatlas/geomagnetism). Maps rendered with [MapLibre GL JS](https://maplibre.org).
 
 ## Licence
 

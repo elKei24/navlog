@@ -4,6 +4,7 @@ import {
   Map as MlMap,
   Marker,
   NavigationControl,
+  Popup,
   ScaleControl,
   setWorkerUrl,
   type GeoJSONSource,
@@ -17,6 +18,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
 import { DEFAULT_NAME, defaultName, effectiveAltitudes, insertWaypoint } from '../model/waypoints';
+import { AERO_AVAILABLE, aeroInfoAt, setAeroVisible } from './aeroLayers';
 import { inferPlaceName } from './placeName';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
@@ -25,6 +27,7 @@ setWorkerUrl(workerUrl);
 const VIEW_KEY = 'navlog.mapview';
 const BASEMAP_KEY = 'navlog.basemap';
 const LABELS_KEY = 'navlog.labels';
+const AERO_KEY = 'navlog.aero';
 
 interface Props {
   navlog: Navlog;
@@ -115,20 +118,23 @@ class BasemapControl implements IControl {
   }
 }
 
-/** Button that shows or hides the place names and road labels of the base map. */
-class LabelsControl implements IControl {
+/** A single on/off button, for the labels of the base map and for the aeronautical overlay. */
+class ToggleControl implements IControl {
   private container!: HTMLDivElement;
   constructor(
+    private readonly className: string,
+    private readonly label: string,
+    private readonly title: string,
     private readonly onToggle: (on: boolean) => void,
     private on: boolean,
   ) {}
   onAdd() {
     this.container = document.createElement('div');
-    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group labels-ctrl';
+    this.container.className = `maplibregl-ctrl maplibregl-ctrl-group ${this.className}`;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.title = 'Show or hide place names and labels';
-    btn.textContent = 'Aa';
+    btn.title = this.title;
+    btn.textContent = this.label;
     btn.className = this.on ? 'active' : '';
     btn.setAttribute('aria-pressed', String(this.on));
     btn.onclick = () => {
@@ -198,7 +204,30 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       localStorage.setItem(LABELS_KEY, on ? '1' : '0');
     };
-    map.addControl(new LabelsControl(applyLabels, localStorage.getItem(LABELS_KEY) !== '0'));
+    map.addControl(
+      new ToggleControl(
+        'labels-ctrl',
+        'Aa',
+        'Show or hide place names and labels',
+        applyLabels,
+        localStorage.getItem(LABELS_KEY) !== '0',
+      ),
+    );
+    // Off until asked for: the overlay is the only thing that talks to OpenAIP.
+    const applyAero = (on: boolean) => {
+      localStorage.setItem(AERO_KEY, on ? '1' : '0');
+      if (map.getLayer('route-hit')) setAeroVisible(map, on, 'route-hit');
+    };
+    if (AERO_AVAILABLE)
+      map.addControl(
+        new ToggleControl(
+          'aero-ctrl',
+          'Air',
+          'Show or hide airspaces, airports and navaids (OpenAIP). Right-click the map for details.',
+          applyAero,
+          localStorage.getItem(AERO_KEY) === '1',
+        ),
+      );
     map.on('load', () => {
       const basemap = readBasemap();
       map.addSource('satellite', {
@@ -286,7 +315,22 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         },
         paint: { 'text-color': '#86198f', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       });
+      setAeroVisible(map, localStorage.getItem(AERO_KEY) === '1', 'route-hit');
       setLoaded(true);
+    });
+    // A click places a waypoint, so the details of the overlay are on the right click (long press on Android).
+    map.on('contextmenu', (e: MapMouseEvent) => {
+      const info = aeroInfoAt(map, e.point);
+      if (info.length === 0) return;
+      const list = document.createElement('ul');
+      list.className = 'aero-info';
+      for (const i of info) {
+        const li = document.createElement('li');
+        li.append(Object.assign(document.createElement('b'), { textContent: i.title }));
+        li.append(Object.assign(document.createElement('span'), { textContent: i.detail }));
+        list.append(li);
+      }
+      new Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setDOMContent(list).addTo(map);
     });
     map.on('click', (e: MapMouseEvent) => {
       const { navlog, selectedId, onSelect, onChange } = stateRef.current;

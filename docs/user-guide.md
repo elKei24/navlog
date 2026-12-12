@@ -59,6 +59,8 @@ A new waypoint is named after the nearest named place in the loaded map: an aero
 
 Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery, the street map and the topographic map, and the **Aa** button hides or shows the place names and other labels.
 
+Where the app is built with a key for it, the **Air** button shows airspaces, airports, navaids and reporting points from [OpenAIP](https://www.openaip.net): danger, restricted and prohibited areas in red, control zones and other controlled airspace in blue, each labelled with its vertical limits. Airways and airspace that starts at FL 195 or above are left out. Right-click the map (long press on Android) to list what is at that point. The data is maintained by a community and may be out of date or incomplete: it is not for navigation, so check the AIP and the NOTAMs.
+
 ### The navlog table
 
 ![The flight view](screenshots/desktop-flight.jpg)
