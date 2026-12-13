@@ -1,7 +1,7 @@
 /* The print view and the paper that every print layout is drawn on. Dimensions are in mm.
    --sheet-width and --sheet-height come from the paper of the selected layout (see PrintView). */
 .print-view {
-  background: #e2e6ec;
+  background: var(--desk);
   flex: 1;
   overflow: auto;
   padding: 20px;
