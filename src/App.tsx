@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
 import { DataDialog } from './components/DataDialog';
+import { SettingsDialog } from './components/SettingsDialog';
 import { FlightPanel } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
@@ -50,6 +51,10 @@ export function App() {
   const [view, setView] = useState<View>('map');
   const [layout, setLayout] = useState<Layout>(loadLayout);
   const [dataOpen, setDataOpen] = useState(false);
+  // Closed, or open with the message the map opened it with (an OpenAIP key it needs or that was refused).
+  const [settings, setSettings] = useState<{ error?: string } | null>(null);
+  // Counts the saves of the OpenAIP key, so that the map rebuilds its overlay.
+  const [aeroKeyVersion, aeroKeyChanged] = useReducer((n: number) => n + 1, 0);
   const [menuOpen, setMenuOpen] = useState(false);
   // A navlog the URL names but this browser does not have stays missing, instead of another one
   // turning up in its place: the link may come from a different browser, or the navlog is deleted.
@@ -187,6 +192,9 @@ export function App() {
           <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>
             Print
           </button>
+          <button type="button" onClick={act(() => setSettings({}))}>
+            Settings
+          </button>
           <a
             className="repo-link"
             href="https://github.com/elKei24/navlog"
@@ -218,6 +226,8 @@ export function App() {
                     selectedId={selectedId}
                     onSelect={setSelectedId}
                     onChange={actions.saveNavlog}
+                    onOpenSettings={(error) => setSettings({ error })}
+                    aeroKeyVersion={aeroKeyVersion}
                   />
                   {selected && (
                     <WaypointCard
@@ -301,6 +311,12 @@ export function App() {
       )}
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
       <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} current={navlog} />
+      <SettingsDialog
+        open={settings !== null}
+        error={settings?.error}
+        onClose={() => setSettings(null)}
+        onAeroKeyChange={aeroKeyChanged}
+      />
     </>
   );
 }

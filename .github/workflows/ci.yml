@@ -34,4 +34,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+        env:
+          # For the live test against the OpenAIP tiles; without it that test is skipped.
+          OPENAIP_TOKEN: ${{ secrets.OPENAIP_TOKEN }}
       - run: npm run build

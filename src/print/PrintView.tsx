@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { SheetProps } from './layout';
-import { PRINT_LAYOUTS, printLayout } from './layouts';
+import { PRINT_LAYOUTS, printLayout, readPrintLayout, storePrintLayout } from './layouts';
 import './print.css';
 
-const LAYOUT_KEY = 'navlog.printLayout';
 /** Page margin in mm. On screen the sheet is the printable area plus a small padding. */
 const MARGIN_MM = 8;
 const SCREEN_INSET_MM = 2 * 10;
@@ -11,14 +10,14 @@ const PX_PER_MM = 96 / 25.4;
 
 /** The print mode: the layout switch, and the sheet of the chosen layout as it will be printed. */
 export function PrintView({ onClose, ...sheet }: SheetProps & { onClose: () => void }) {
-  const [layoutId, setLayoutId] = useState(() => localStorage.getItem(LAYOUT_KEY));
+  const [layoutId, setLayoutId] = useState(() => readPrintLayout().id);
   const layout = printLayout(layoutId);
   const { paper, Sheet } = layout;
   const sheetWidth = paper.width - SCREEN_INSET_MM;
   const zoom = useFitZoom(sheetWidth * PX_PER_MM);
   const choose = (id: string) => {
     setLayoutId(id);
-    localStorage.setItem(LAYOUT_KEY, id);
+    storePrintLayout(id);
   };
 
   return (

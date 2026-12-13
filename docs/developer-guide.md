@@ -91,6 +91,8 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | File | Contents |
 | --- | --- |
 | `MapView.tsx` | The MapLibre map: base maps, labels toggle, route and leg labels as GeoJSON layers, draggable markers, click handling. |
+| `aeroLayers.ts` | The OpenAIP overlay: its layers, the stored key, `checkAeroKey`, `setAeroVisible` and `aeroInfoAt` for the details popup. `aeroLayers.test.ts` validates the layers against the style specification; `aeroLayers.live.test.ts` runs against the live tiles when `OPENAIP_TOKEN` is set. |
+| `SettingsDialog.tsx` | The settings that are not about one navlog: so far the user's OpenAIP key. |
 | `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
 | `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
 | `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
@@ -114,7 +116,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap` and `navlog.labels`.
+A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels`, `navlog.aero` and `navlog.openaipKey` (the user's OpenAIP key, which is not part of an export).
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 
@@ -145,7 +147,9 @@ After the legs come the totals, the additional distance (at the average ground s
 `MapView` creates one MapLibre map per mount with the [OpenFreeMap](https://openfreemap.org) "liberty" vector style. On load it adds:
 
 - a raster source and layer for the Esri World Imagery, inserted below the first symbol layer so that labels stay on top, and one for OpenTopoMap on top of everything; the base map buttons toggle their visibility. In the satellite view the labels of the vector style are recoloured white with a dark halo; the original paint is remembered and restored.
-- the symbol layers of the base style are collected so that the **Aa** button can hide them all.
+- the symbol layers of the base style are collected so that the labels button can hide them all. The base map buttons and the two toggles (labels, aeronautical overlay) are MapLibre controls built from plain DOM, with the icons of `src/ui/mapIcons.ts`.
+- the aeronautical overlay of `aeroLayers.ts`, below the route: a vector source for the [OpenAIP](https://www.openaip.net) tiles with layers for airspaces, airports, navaids and reporting points. The tile endpoint, the `apiKey` query parameter and the zoom range are documented in OpenAIP's Tiles API reference (the Swagger UI at [docs.openaip.net](https://docs.openaip.net) reads it from `https://api.tiles.openaip.net/api/system/specs/v1/schema.json`); the documentation asks for an attribution link and says the tiles are rate-limited per second, without a number. The source-layer and property names are not documented: they come from OpenAIP's own style (`https://api.tiles.openaip.net/api/styles/openaip-default-style.json`) and the live tiles, which is why `aeroLayers.live.test.ts` checks them. The source starts at zoom 6 because a tile at zoom 4 is 2.5 MB.
+- OpenAIP refuses browser requests without a key (403), so the users bring their own: `SettingsDialog` asks for it (the overlay toggle opens the settings when no key is stored), `storeAeroKey` keeps it under `navlog.openaipKey` and it goes into the tile URLs only. The source is added the first time the overlay is switched on with a key stored, so nothing is requested before. After a save in the settings, `App` bumps `aeroKeyVersion`, and `MapView` drops the overlay (`resetAero`) and builds it again with the new key, or leaves it away without one. A key OpenAIP does not know gets a 404 for every tile, which MapLibre takes for empty tiles and swallows, so `checkAeroKey` fetches one small tile with the key when it is saved and each time the overlay comes on; a rejected key switches the overlay off and opens the settings with a message. A 401 or 403 for a tile (`isAeroKeyError`) does the same, should OpenAIP ever answer that way. The service only checks the key on requests with an `Origin` header, as a browser sends; the live test sets one. A right click (`contextmenu`) opens a popup with what `aeroInfoAt` finds at that point.
 - GeoJSON sources for the route (one `LineString` per leg, with a wide invisible `route-hit` layer for clicks on a leg) and for the leg labels (one point per leg midpoint, rotated along the leg).
 
 Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Dragging updates the route GeoJSON live and saves on `dragend`. Because the map handlers are registered once, they read the latest props from a ref.
@@ -170,7 +174,7 @@ A sheet is HTML with sizes in millimetres. Its root element has the class `sheet
 
 The check point column of the classic form is fitted to its texts by `useFitCheckPoints` in `ClassicSheet.tsx`: it is as wide as the longest name or note, between 22 and 34 mm, and the other columns share the rest of the table. Longer texts wrap. A check point that would make its row higher than the two lines of the form is set in smaller type, down to three quarters of the normal size; only then does the row grow. This is measured in the browser after rendering, since only the browser knows where the lines break, and it sets the custom properties `--fix-width` on the table and `--fix-scale` on the cell.
 
-The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id`; an id that no longer exists falls back to the default.
+The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id` (`readPrintLayout`, `storePrintLayout` in `layouts.ts`); an id that no longer exists falls back to the default.
 
 To add a layout:
 
@@ -200,15 +204,16 @@ The kneeboard sheet is two grid columns with a gutter for the fold; its route st
 npm test
 ```
 
-Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and the model are covered; the components are not unit-tested.
+Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and the model are covered; of the components, only the map-free parts of the OpenAIP overlay are.
 
 - `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
 - `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The sample values in empty form fields (`src/model/placeholders.ts`) are taken from this flight, and the test checks that they still match. The screenshots in `docs/screenshots/` are taken with this flight loaded: 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the three phone views, and the `.sheet` element for the two print layouts.
-- `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
+- `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link.
+- `aeroLayers.test.ts` validates the overlay's layers against the MapLibre style specification (`@maplibre/maplibre-gl-style-spec`, so a typo in an expression fails here and not in the browser), and checks the key check and the details popup text with fake responses and features. `aeroLayers.live.test.ts` runs against the live OpenAIP service: the key is accepted, a wrong or missing one is turned down, and a tile over Munich still has the source-layers and properties the style reads. It needs an OpenAIP key in `OPENAIP_TOKEN`, from the environment or from a `.env` file at the root (ignored by git, `vite.config.ts` loads it), and is skipped without one. For a visual check of a change, run the dev server and look at it, on a narrow window too. The pre-installed Chromium with Playwright is convenient for screenshots and for simulating touch.
 
 ## Continuous integration, releases and deployment
 
-- `.github/workflows/ci.yml` runs on every pull request: typecheck, lint and formatting check, tests, build, on the Node.js version from `.nvmrc`. A newer run on the same branch cancels an older one. It also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`. Pull requests are squash-merged with the title as the commit message, so the title is what decides about a release.
+- `.github/workflows/ci.yml` runs on every pull request: typecheck, lint and formatting check, tests, build, on the Node.js version from `.nvmrc`. A newer run on the same branch cancels an older one. The repository secret `OPENAIP_TOKEN` (an OpenAIP API key) goes to the tests for the live OpenAIP test; without it, as in a pull request from a fork, that test is skipped. It also requires the title to follow [Conventional Commits](https://www.conventionalcommits.org/), for example `feat: add filter` or `fix: markers drifted`. Pull requests are squash-merged with the title as the commit message, so the title is what decides about a release.
 - `.github/workflows/release.yml` runs on every push to `main`. It repeats the checks, and then:
   1. [semantic-release](https://semantic-release.gitbook.io/) works out the next version from the commits since the last tag, as configured in `.releaserc.json`: `feat` bumps the minor version, `fix`, `perf`, `refactor`, `build`, `style` and `revert` the patch version, and a `!` after the type or a `BREAKING CHANGE:` footer the major version. `docs`, `test`, `ci` and `chore` commits do not release, so use them only for changes that do not alter the built app. Renovate titles updates of runtime dependencies `fix(deps)` (released, listed under _Dependencies_) and everything else `chore(deps)`.
   2. If a release is due, it tags `main` (`vX.Y.Z`) and creates a GitHub release with generated notes.

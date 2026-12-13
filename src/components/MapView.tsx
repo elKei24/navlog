@@ -4,6 +4,7 @@ import {
   Map as MlMap,
   Marker,
   NavigationControl,
+  Popup,
   ScaleControl,
   setWorkerUrl,
   type GeoJSONSource,
@@ -17,6 +18,16 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
 import { DEFAULT_NAME, defaultName, effectiveAltitudes, insertWaypoint } from '../model/waypoints';
+import {
+  aeroInfoAt,
+  checkAeroKey,
+  isAeroKeyError,
+  KEY_REJECTED,
+  readAeroKey,
+  resetAero,
+  setAeroVisible,
+} from './aeroLayers';
+import { AIR_ICON, LABELS_ICON, MAP_ICON, SATELLITE_ICON, TOPO_ICON } from '../ui/mapIcons';
 import { inferPlaceName } from './placeName';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
@@ -25,12 +36,17 @@ setWorkerUrl(workerUrl);
 const VIEW_KEY = 'navlog.mapview';
 const BASEMAP_KEY = 'navlog.basemap';
 const LABELS_KEY = 'navlog.labels';
+const AERO_KEY = 'navlog.aero';
 
 interface Props {
   navlog: Navlog;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChange: (navlog: Navlog) => void;
+  /** Opens the settings, with a message when the map needs an OpenAIP key or had one refused. */
+  onOpenSettings: (error?: string) => void;
+  /** Changes whenever the OpenAIP key was saved or removed in the settings. */
+  aeroKeyVersion: number;
 }
 
 function routeGeoJson(wps: Waypoint[]): FeatureCollection {
@@ -74,10 +90,10 @@ function labelGeoJson(wps: Waypoint[]): FeatureCollection {
 }
 
 type Basemap = 'satellite' | 'streets' | 'topo';
-const BASEMAPS: { id: Basemap; label: string; title: string }[] = [
-  { id: 'satellite', label: 'Sat', title: 'Satellite imagery' },
-  { id: 'streets', label: 'Map', title: 'Street map' },
-  { id: 'topo', label: 'Topo', title: 'Topographic map' },
+const BASEMAPS: { id: Basemap; icon: string; title: string }[] = [
+  { id: 'satellite', icon: SATELLITE_ICON, title: 'Satellite imagery' },
+  { id: 'streets', icon: MAP_ICON, title: 'Street map' },
+  { id: 'topo', icon: TOPO_ICON, title: 'Topographic map' },
 ];
 const readBasemap = (): Basemap => {
   const v = localStorage.getItem(BASEMAP_KEY);
@@ -98,7 +114,8 @@ class BasemapControl implements IControl {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.title = b.title;
-      btn.textContent = b.label;
+      btn.setAttribute('aria-label', b.title);
+      btn.innerHTML = b.icon;
       btn.className = b.id === this.current ? 'active' : '';
       btn.onclick = () => {
         this.current = b.id;
@@ -115,29 +132,46 @@ class BasemapControl implements IControl {
   }
 }
 
-/** Button that shows or hides the place names and road labels of the base map. */
-class LabelsControl implements IControl {
+interface Toggle {
+  /** The SVG markup of the button's icon. */
+  icon: string;
+  title: string;
+  on: boolean;
+  onToggle: (on: boolean) => void;
+}
+
+/** A group of on/off buttons: the labels of the base map and the aeronautical overlay. */
+class TogglesControl implements IControl {
   private container!: HTMLDivElement;
-  constructor(
-    private readonly onToggle: (on: boolean) => void,
-    private on: boolean,
-  ) {}
+  private buttons: HTMLButtonElement[] = [];
+  constructor(private readonly toggles: Toggle[]) {}
+  /** Sets the state of one button from outside, without calling its `onToggle`. */
+  set(index: number, on: boolean) {
+    const t = this.toggles[index];
+    const btn = this.buttons[index];
+    if (!t || !btn) return;
+    t.on = on;
+    btn.className = on ? 'active' : '';
+    btn.setAttribute('aria-pressed', String(on));
+  }
   onAdd() {
     this.container = document.createElement('div');
-    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group labels-ctrl';
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.title = 'Show or hide place names and labels';
-    btn.textContent = 'Aa';
-    btn.className = this.on ? 'active' : '';
-    btn.setAttribute('aria-pressed', String(this.on));
-    btn.onclick = () => {
-      this.on = !this.on;
-      btn.className = this.on ? 'active' : '';
-      btn.setAttribute('aria-pressed', String(this.on));
-      this.onToggle(this.on);
-    };
-    this.container.appendChild(btn);
+    this.container.className = 'maplibregl-ctrl maplibregl-ctrl-group layers-ctrl';
+    this.toggles.forEach((t, i) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.title = t.title;
+      btn.setAttribute('aria-label', t.title);
+      btn.innerHTML = t.icon;
+      btn.className = t.on ? 'active' : '';
+      btn.setAttribute('aria-pressed', String(t.on));
+      btn.onclick = () => {
+        this.set(i, !t.on);
+        t.onToggle(t.on);
+      };
+      this.buttons.push(btn);
+      this.container.appendChild(btn);
+    });
     return this.container;
   }
   onRemove() {
@@ -145,18 +179,40 @@ class LabelsControl implements IControl {
   }
 }
 
-export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
+export function MapView({
+  navlog,
+  selectedId,
+  onSelect,
+  onChange,
+  onOpenSettings,
+  aeroKeyVersion,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MlMap | null>(null);
   const markersRef = useRef(new globalThis.Map<string, Marker>());
   const [loaded, setLoaded] = useState(false);
+  const layersCtrlRef = useRef<TogglesControl | null>(null);
   // Phones fold the hint behind a button. Until the user toggles it, it shows only for an empty route.
   const [hintOpen, setHintOpen] = useState<boolean | null>(null);
   // The map's event handlers are registered once, so they read the latest props from a ref.
-  const stateRef = useRef({ navlog, selectedId, onSelect, onChange });
+  const stateRef = useRef({ navlog, selectedId, onSelect, onChange, onOpenSettings });
   useLayoutEffect(() => {
-    stateRef.current = { navlog, selectedId, onSelect, onChange };
+    stateRef.current = { navlog, selectedId, onSelect, onChange, onOpenSettings };
   });
+
+  // After the key was saved or removed in the settings: the overlay is rebuilt with the new key, and
+  // shown, or goes away without one.
+  const keyVersionSeen = useRef(aeroKeyVersion);
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || aeroKeyVersion === keyVersionSeen.current) return;
+    keyVersionSeen.current = aeroKeyVersion;
+    resetAero(map);
+    const on = readAeroKey() !== '';
+    localStorage.setItem(AERO_KEY, on ? '1' : '0');
+    if (map.getLayer('route-hit')) setAeroVisible(map, on, 'route-hit');
+    layersCtrlRef.current?.set(1, on);
+  }, [aeroKeyVersion]);
 
   useEffect(() => {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) ?? 'null') as {
@@ -200,7 +256,49 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
       localStorage.setItem(LABELS_KEY, on ? '1' : '0');
     };
-    map.addControl(new LabelsControl(applyLabels, localStorage.getItem(LABELS_KEY) !== '0'));
+    // The overlay is off until asked for, and it takes the user's own key from the settings: the
+    // overlay is the only thing that talks to OpenAIP.
+    const applyAero = (on: boolean) => {
+      if (on && !readAeroKey()) {
+        layers.set(AIR, false);
+        stateRef.current.onOpenSettings();
+        return;
+      }
+      localStorage.setItem(AERO_KEY, on ? '1' : '0');
+      if (map.getLayer('route-hit')) setAeroVisible(map, on, 'route-hit');
+      if (on) void verifyKey();
+    };
+    const rejectKey = () => {
+      layers.set(AIR, false);
+      applyAero(false);
+      stateRef.current.onOpenSettings(KEY_REJECTED);
+    };
+    // OpenAIP answers a key it does not know with a 404, which MapLibre takes for empty tiles and
+    // swallows, so the stored key is checked each time the overlay comes on.
+    const verifyKey = async () => {
+      if ((await checkAeroKey(readAeroKey())) === 'rejected') rejectKey();
+    };
+    const AIR = 1;
+    const layers = new TogglesControl([
+      {
+        icon: LABELS_ICON,
+        title: 'Show or hide place names and labels',
+        on: localStorage.getItem(LABELS_KEY) !== '0',
+        onToggle: applyLabels,
+      },
+      {
+        icon: AIR_ICON,
+        title:
+          'Show or hide airspaces, airports and navaids (OpenAIP). Right-click the map for details.',
+        on: localStorage.getItem(AERO_KEY) === '1' && readAeroKey() !== '',
+        onToggle: applyAero,
+      },
+    ]);
+    layersCtrlRef.current = layers;
+    map.addControl(layers);
+    map.on('error', (e) => {
+      if (isAeroKeyError(e as Parameters<typeof isAeroKeyError>[0])) rejectKey();
+    });
     map.on('load', () => {
       const basemap = readBasemap();
       map.addSource('satellite', {
@@ -288,7 +386,25 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         },
         paint: { 'text-color': '#86198f', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       });
+      if (localStorage.getItem(AERO_KEY) === '1') {
+        setAeroVisible(map, true, 'route-hit');
+        void verifyKey();
+      }
       setLoaded(true);
+    });
+    // A click places a waypoint, so the details of the overlay are on the right click (long press on Android).
+    map.on('contextmenu', (e: MapMouseEvent) => {
+      const info = aeroInfoAt(map, e.point);
+      if (info.length === 0) return;
+      const list = document.createElement('ul');
+      list.className = 'aero-info';
+      for (const i of info) {
+        const li = document.createElement('li');
+        li.append(Object.assign(document.createElement('b'), { textContent: i.title }));
+        li.append(Object.assign(document.createElement('span'), { textContent: i.detail }));
+        list.append(li);
+      }
+      new Popup({ maxWidth: '300px' }).setLngLat(e.lngLat).setDOMContent(list).addTo(map);
     });
     map.on('click', (e: MapMouseEvent) => {
       const { navlog, selectedId, onSelect, onChange } = stateRef.current;

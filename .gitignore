@@ -3,3 +3,5 @@ dist/
 .playwright-mcp/
 .claude/worktrees/
 *.local.md
+.env
+.env.*

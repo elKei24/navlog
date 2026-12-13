@@ -25,3 +25,8 @@ export const PRINT_LAYOUTS: readonly [PrintLayout, ...PrintLayout[]] = [
 /** The layout with the given id, or the default for an unknown or missing one. */
 export const printLayout = (id: string | null): PrintLayout =>
   PRINT_LAYOUTS.find((l) => l.id === id) ?? PRINT_LAYOUTS[0];
+
+/** The layout the print view opens with: the one chosen last. */
+export const PRINT_LAYOUT_KEY = 'navlog.printLayout';
+export const readPrintLayout = () => printLayout(localStorage.getItem(PRINT_LAYOUT_KEY));
+export const storePrintLayout = (id: string) => localStorage.setItem(PRINT_LAYOUT_KEY, id);
