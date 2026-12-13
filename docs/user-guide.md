@@ -89,7 +89,7 @@ Enter the weather you have, where you have it. Each of wind, temperature and QNH
 - **Temperature** is reduced to sea level with the ISA lapse rate at the altitude of the waypoint where it was entered, interpolated, and brought back to the altitude of the leg. The temperature at an airfield at 20 ft thus gives the right value for a leg at 3000 ft.
 - **QNH** is interpolated between the entries. QNH is already a sea-level value, so it needs no altitude correction; the pressure at the cruising altitude is derived from it.
 
-Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the **default weather** in the flight view applies. Its temperature can be left empty to use ISA at the leg altitude.
+Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the **default weather** in the flight view applies. Its temperature is a sea-level value, like the QNH, and is brought to the altitude of each leg with the ISA lapse rate; a sea-level 20 °C gives 14 °C at 3000 ft. Leave it empty to use ISA at the leg altitude.
 
 The weather of a leg is taken at the middle of the leg, at the mean altitude of the leg.
 
