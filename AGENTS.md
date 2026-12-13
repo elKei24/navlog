@@ -13,6 +13,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 - No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device.
 - Check changes to the UI in a narrow window too; the phone layout is the `@media (max-width: 800px)` block in `styles.css`.
 - Keep `docs/` in step with user-visible or structural changes.
+- When a change alters what the screenshots in `docs/screenshots/` show (a view, a dialog, a control, a printed sheet, the colours), retake them in the same PR with `npm run screenshots`. The developer guide says what the script needs.
 
 ## Commits
 

@@ -1,0 +1,167 @@
+// Retakes the screenshots in docs/screenshots/ from the example flight.
+//
+//   npm run screenshots            all of them
+//   npm run screenshots -- phone   only the ones whose name contains "phone"
+//
+// Starts the Vite dev server, drives a headless Chrome through playwright-core and writes
+// the JPEGs. Needs Google Chrome (or set CHROME to another Chromium binary) and, for the
+// aeronautical overlay, an OpenAIP key in OPENAIP_TOKEN or in the .env file at the root. Without
+// a key the map is taken without the overlay. The shots use the dark appearance; the map and
+// the printed sheet keep their colours either way.
+
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { createServer, loadEnv } from 'vite';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const out = join(root, 'docs', 'screenshots');
+const example = JSON.parse(
+  await readFile(join(root, 'examples', 'castellon-to-valencia.json'), 'utf8'),
+);
+const navlogId = example.navlogs[0].id;
+const openaipKey =
+  process.env.OPENAIP_TOKEN ?? loadEnv('screenshots', root, 'OPENAIP_').OPENAIP_TOKEN ?? '';
+if (!openaipKey)
+  console.warn('No OPENAIP_TOKEN: the map is taken without the aeronautical overlay.');
+
+const DESKTOP = { width: 1280, height: 800 };
+// Tall enough for the whole sheet: an element screenshot shows only what its scroll box shows.
+const PRINT = { width: 1280, height: 1000 };
+const PHONE = { width: 390, height: 664 };
+const PHONE_GAP = 20;
+const JPEG = { type: 'jpeg', quality: 85 };
+const only = process.argv.slice(2);
+const wanted = (name) => only.length === 0 || only.some((o) => name.includes(o));
+
+// What the app finds in localStorage when it starts: the example flight with its aircraft,
+// the dark appearance, satellite imagery with the overlay on, and the split desktop layout.
+const storage = {
+  'navlog.db': JSON.stringify({ version: 1, aircraft: example.aircraft, navlogs: example.navlogs }),
+  'navlog.current': navlogId,
+  'navlog.theme': 'dark',
+  'navlog.layout': 'split',
+  'navlog.basemap': 'satellite',
+  'navlog.labels': '1',
+  'navlog.aero': openaipKey ? '1' : '0',
+  'navlog.openaipKey': openaipKey,
+};
+
+const server = await createServer({
+  root,
+  logLevel: 'error',
+  server: { port: 5199, strictPort: false },
+});
+await server.listen();
+const base = server.resolvedUrls.local[0];
+const browser = await chromium.launch(
+  process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' },
+);
+
+try {
+  const newContext = (viewport, scale, phone = false) =>
+    browser.newContext({
+      viewport,
+      deviceScaleFactor: scale,
+      isMobile: phone,
+      hasTouch: phone,
+      colorScheme: 'dark',
+    });
+  const open = async (context, hash, extra = {}) => {
+    await context.addInitScript(
+      (items) => {
+        for (const [k, v] of Object.entries(items)) localStorage.setItem(k, v);
+      },
+      { ...storage, ...extra },
+    );
+    const page = await context.newPage();
+    await page.goto(`${base}#/${navlogId}${hash}`);
+    return page;
+  };
+  // The map exposes itself as window.__map in development; wait until it has drawn every tile.
+  const mapIdle = async (page) => {
+    await page.waitForFunction(() => '__map' in window);
+    await page.evaluate(
+      () =>
+        new Promise((resolve) => {
+          const map = window.__map;
+          if (map.loaded() && map.areTilesLoaded()) resolve();
+          else map.once('idle', resolve);
+        }),
+    );
+    await page.waitForTimeout(500);
+  };
+  const marker = (page, index) => page.locator('.wp-marker').nth(index);
+  const shot = async (name, pageOrLocator, options = {}) => {
+    const file = join(out, `${name}.jpg`);
+    await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });
+    console.log(`wrote ${file}`);
+  };
+
+  // Desktop: the map with a waypoint selected and the table below, the flight view, the
+  // aircraft dialog.
+  if (['desktop-map', 'desktop-flight', 'aircraft'].some(wanted)) {
+    const context = await newContext(DESKTOP, 2);
+    const page = await open(context, '');
+    await mapIdle(page);
+    await marker(page, 2).click();
+    await page.mouse.move(DESKTOP.width / 2, DESKTOP.height / 2);
+    await mapIdle(page);
+    if (wanted('desktop-map')) await shot('desktop-map', page);
+    await page.getByRole('button', { name: 'Flight & fuel' }).click();
+    if (wanted('desktop-flight')) await shot('desktop-flight', page);
+    await page.getByRole('button', { name: 'Aircraft' }).click();
+    await page.waitForTimeout(300);
+    if (wanted('aircraft')) await shot('aircraft', page);
+    await context.close();
+  }
+
+  // The two printed sheets, at their size on paper.
+  for (const layout of ['classic', 'kneeboard']) {
+    const name = layout === 'classic' ? 'print' : 'kneeboard';
+    if (!wanted(name)) continue;
+    const context = await newContext(PRINT, 2);
+    const page = await open(context, '/print', { 'navlog.printLayout': layout });
+    await page.locator('.sheet').waitFor();
+    await page.waitForTimeout(300);
+    await shot(name, page.locator('.sheet'));
+    await context.close();
+  }
+
+  // The phone: the map, the table and the flight view side by side in one picture.
+  if (wanted('phone')) {
+    const context = await newContext(PHONE, 3, true);
+    const page = await open(context, '');
+    await mapIdle(page);
+    await marker(page, 4).tap();
+    // The attribution opens by itself on a fresh map and would cover a corner of the small screen.
+    await page.locator('.maplibregl-ctrl-attrib-button').tap();
+    await mapIdle(page);
+    const views = [await page.screenshot()];
+    for (const view of ['Navlog', 'Flight']) {
+      await page.getByRole('navigation').getByRole('button', { name: view }).tap();
+      await page.waitForTimeout(300);
+      views.push(await page.screenshot());
+    }
+    // Lay the three out in a page of their own, on the dark background of the app.
+    const strip = await context.newPage();
+    await strip.setViewportSize({
+      width: views.length * PHONE.width + (views.length - 1) * PHONE_GAP,
+      height: PHONE.height,
+    });
+    await strip.setContent(
+      `<body style="margin:0;background:#0b1017;display:flex;gap:${PHONE_GAP}px">${views
+        .map(
+          (png) =>
+            `<img width="${PHONE.width}" height="${PHONE.height}" src="data:image/png;base64,${png.toString('base64')}">`,
+        )
+        .join('')}</body>`,
+    );
+    await shot('phone', strip);
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  await server.close();
+}

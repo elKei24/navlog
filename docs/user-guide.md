@@ -33,6 +33,8 @@ On a large screen the map takes the upper part and the lower part shows either t
 
 ## Aircraft
 
+![The aircraft dialog](screenshots/aircraft.jpg)
+
 Open **Aircraft** in the top bar. Each aircraft has:
 
 | Field | Used for |
