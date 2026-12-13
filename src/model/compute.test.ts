@@ -112,6 +112,19 @@ describe('compute', () => {
       [3500, 3500],
     ]);
   });
+  it('lapses the default temperature from sea level to the altitude of each leg', () => {
+    const n = navlog();
+    for (const wp of n.waypoints) wp.weather = {};
+    n.waypoints[0]!.altitude = 1000;
+    n.waypoints[1]!.altitude = 1000;
+    n.waypoints[2]!.altitude = 5000;
+    n.defaultWeather = { ...n.defaultWeather, temp: 20 };
+    const c = compute(n, aircraft);
+    expect(c.legs[0]!.weather.temp).toBeCloseTo(20 - 1.98); // leg at 1000 ft
+    expect(c.legs[1]!.weather.temp).toBeCloseTo(20 - 3 * 1.98); // leg mean 3000 ft
+    n.defaultWeather = { ...n.defaultWeather, temp: null };
+    expect(compute(n, aircraft).legs[1]!.weather.temp).toBeCloseTo(15 - 3 * 1.98); // ISA
+  });
   it('works without an aircraft and with fewer than two waypoints', () => {
     const n = navlog();
     n.waypoints = n.waypoints.slice(0, 1);

@@ -1,6 +1,6 @@
 // Derives the leg values of a navlog from its waypoints, the aircraft and the weather.
 
-import { isaTemp, pressureAltitude, trueAirspeed, windTriangle } from '../nav/air';
+import { ISA_LAPSE, isaTemp, pressureAltitude, trueAirspeed, windTriangle } from '../nav/air';
 import { deviation } from '../nav/compass';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 import { magneticVariation } from '../nav/variation';
@@ -216,7 +216,14 @@ export function compute(navlog: Navlog, aircraft: Aircraft | undefined): Compute
     const altitudeFrom = altitudes[i]!;
     const altitudeTo = altitudes[i + 1]!;
     const altitudeMean = (altitudeFrom + altitudeTo) / 2;
-    const fallback: Weather = { ...fallbackBase, temp: fallbackBase.temp ?? isaTemp(altitudeMean) };
+    // The default temperature is a sea-level value, like the QNH; it lapses to the leg altitude as an entered one does.
+    const fallback: Weather = {
+      ...fallbackBase,
+      temp:
+        fallbackBase.temp === null
+          ? isaTemp(altitudeMean)
+          : fallbackBase.temp - ISA_LAPSE * altitudeMean,
+    };
     const weather = weatherAt(samples, distanceBefore + distance / 2, altitudeMean, fallback);
     const tc = distance > 0 ? bearing : 0;
     const casDerived = derivedCas(ac as Aircraft, distance, altitudeFrom, altitudeTo);
