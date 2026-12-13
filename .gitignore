@@ -2,4 +2,6 @@ node_modules/
 dist/
 .playwright-mcp/
 .claude/worktrees/
-*.local
+*.local.md
+.env
+.env.*

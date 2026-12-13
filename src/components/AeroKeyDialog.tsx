@@ -6,8 +6,8 @@ interface Props {
   current: string;
   /** Why the dialog opened by itself, for example a key that OpenAIP refused. */
   error?: string;
-  /** Called with the trimmed key; an empty one removes it. */
-  onSave: (key: string) => void;
+  /** Called with the trimmed key; an empty one removes it. The dialog waits for it to settle. */
+  onSave: (key: string) => Promise<void>;
   onClose: () => void;
 }
 
@@ -15,6 +15,16 @@ interface Props {
 export function AeroKeyDialog({ open, current, error, onSave, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(current);
+  // While the key is being checked against OpenAIP.
+  const [busy, setBusy] = useState(false);
+  const save = async (key: string) => {
+    setBusy(true);
+    try {
+      await onSave(key);
+    } finally {
+      setBusy(false);
+    }
+  };
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -39,7 +49,7 @@ export function AeroKeyDialog({ open, current, error, onSave, onClose }: Props) 
         className="dialog-body"
         onSubmit={(e) => {
           e.preventDefault();
-          onSave(text.trim());
+          if (!busy) void save(text.trim());
         }}
       >
         <header className="dialog-header">
@@ -53,12 +63,12 @@ export function AeroKeyDialog({ open, current, error, onSave, onClose }: Props) 
           <a href="https://www.openaip.net" target="_blank" rel="noreferrer">
             OpenAIP
           </a>
-          , which only serves it with an API key. Create a free account there, generate a key in
-          your account settings and paste it here.
+          , which only serves it with an API key. Create a free account there, request an API client
+          on the <b>API Clients</b> page of your profile and paste its key here.
         </p>
         <p className="hint">
           The key is stored in this browser only and is sent to OpenAIP with each map tile, nowhere
-          else. It is not part of an export.
+          else. It is not part of an export. OpenAIP asks you to treat it like a password.
         </p>
         {error && <p className="error">{error}</p>}
         <label className="aero-key-field">
@@ -74,12 +84,12 @@ export function AeroKeyDialog({ open, current, error, onSave, onClose }: Props) 
         </label>
         <div className="aero-key-actions">
           {current && (
-            <button type="button" onClick={() => onSave('')}>
+            <button type="button" disabled={busy} onClick={() => void save('')}>
               Remove key
             </button>
           )}
-          <button type="submit" className="primary" disabled={text.trim() === ''}>
-            Save and show
+          <button type="submit" className="primary" disabled={busy || text.trim() === ''}>
+            {busy ? 'Checking…' : 'Save and show'}
           </button>
         </div>
       </form>

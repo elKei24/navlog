@@ -44,6 +44,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+        env:
+          # For the live test against the OpenAIP tiles; without it that test is skipped.
+          OPENAIP_TOKEN: ${{ secrets.OPENAIP_TOKEN }}
       - name: Create tag and GitHub release
         id: semantic-release
         run: npm run release

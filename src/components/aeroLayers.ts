@@ -1,15 +1,38 @@
 // Aeronautical overlay from the OpenAIP vector tiles: airspaces, airports, navaids, reporting points.
-// PROTOTYPE: the layer and property names are read off the tiles, not from published documentation.
+// The tile endpoint, the key and the zoom range are documented in the Tiles API reference at
+// https://docs.openaip.net (the Swagger schema at https://api.tiles.openaip.net/api/system/specs/v1/schema.json).
+// The layers and their properties are not: they come from OpenAIP's own style
+// (https://api.tiles.openaip.net/api/styles/openaip-default-style.json) and the live tiles, and
+// `aeroLayers.live.test.ts` checks that the tiles still carry them.
 
-import type { LayerSpecification, Map as MlMap, PointLike } from 'maplibre-gl';
+import type {
+  LayerSpecification,
+  Map as MlMap,
+  PointLike,
+  VectorSourceSpecification,
+} from 'maplibre-gl';
 
 const SOURCE = 'openaip';
 // OpenAIP refuses tile requests from a browser without a key (403). The users bring their own (free with
 // an OpenAIP account); it is kept in localStorage and goes nowhere but into the tile URLs.
 const KEY_KEY = 'navlog.openaipKey';
 export const readAeroKey = () => localStorage.getItem(KEY_KEY) ?? '';
-const tiles = (key: string) =>
+/** The tile URL template with the key, as MapLibre takes it. */
+export const tileUrl = (key: string) =>
   `https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.pbf?apiKey=${encodeURIComponent(key)}`;
+
+/**
+ * The source. The tiles hold everything down to zoom 2, but a tile at zoom 4 is 2.5 MB (8 MB decoded)
+ * and one at zoom 5 still 0.75 MB, so the overlay starts at zoom 6 (350 kB a tile, about 500 km across
+ * the screen), where airspaces become readable anyway. Beyond zoom 12 the service answers 204.
+ */
+export const aeroSource = (key: string): VectorSourceSpecification => ({
+  type: 'vector',
+  tiles: [tileUrl(key)],
+  minzoom: 6,
+  maxzoom: 12,
+  attribution: '<a href="https://www.openaip.net">OpenAIP</a> (CC BY-NC 4.0), not for navigation',
+});
 
 const FONT = ['Noto Sans Regular'];
 const RED = '#b91c1c';
@@ -21,6 +44,9 @@ const type = ['get', 'type'];
 const NO_GO = ['restricted', 'danger', 'prohibited', 'tra', 'tsa', 'tfr'];
 const CONTROLLED = ['ctr', 'tma', 'cta', 'atz', 'matz', 'htz'];
 const RADIO = ['rmz', 'tmz', 'tiz', 'tia'];
+// Areas to know about but not forbidden: overflight restrictions, alert and warning areas, military
+// training areas and routes.
+const CAUTION = ['overflight_restriction', 'alert', 'warning', 'protected', 'mta', 'mtr', 'mrt'];
 // Airways and the en-route sectors only clutter a VFR map, and so does anything that starts at FL 195 or above.
 const HIDDEN = ['awy', 'fir', 'uir', 'acc_sector', 'fis_sector', 'lta', 'uta'];
 const RELEVANT = [
@@ -31,21 +57,12 @@ const RELEVANT = [
     ['all', ['==', ['get', 'lower_limit_unit'], 'FL'], ['>=', ['get', 'lower_limit_value'], 195]],
   ],
 ];
-const COLOR = [
-  'match',
-  type,
-  NO_GO,
-  RED,
-  [...CONTROLLED, ...RADIO],
-  BLUE,
-  ['overflight_restriction', 'alert', 'warning', 'protected'],
-  PURPLE,
-  GREY,
-];
+const COLOR = ['match', type, NO_GO, RED, [...CONTROLLED, ...RADIO], BLUE, CAUTION, PURPLE, GREY];
 const halo = { 'text-halo-color': '#fff', 'text-halo-width': 1.4 };
 
 // The expressions above are plain arrays; the style types cannot be inferred from them, so the list is cast once.
-const LAYERS = [
+// `aeroLayers.test.ts` validates it against the style specification.
+export const AERO_LAYERS = [
   {
     id: 'aero-airspace-fill',
     type: 'fill',
@@ -87,6 +104,7 @@ const LAYERS = [
     layout: {
       'symbol-placement': 'line',
       'symbol-spacing': 350,
+      // The class and the vertical limits, like "E 2500 FT GND - FL100".
       'text-field': ['get', 'name_label'],
       'text-font': FONT,
       'text-size': 10.5,
@@ -135,16 +153,31 @@ const LAYERS = [
     },
     paint: { 'text-color': GREY, ...halo },
   },
+  // Airports with an ICAO code from zoom 6; the airfields, gliding sites and heliports without one, of
+  // which southern Germany alone has hundreds, from zoom 8.5.
   {
     id: 'aero-airport',
     type: 'circle',
     'source-layer': 'airports',
     minzoom: 6,
-    filter: ['!=', type, 'ad_closed'],
+    filter: ['all', ['!=', type, 'ad_closed'], ['has', 'icao_code']],
     paint: {
       'circle-radius': ['interpolate', ['linear'], ['zoom'], 6, 2.5, 10, 5],
-      'circle-color': ['case', ['has', 'icao_code'], BLUE, '#fff'],
-      'circle-stroke-color': ['case', ['has', 'icao_code'], '#fff', BLUE],
+      'circle-color': BLUE,
+      'circle-stroke-color': '#fff',
+      'circle-stroke-width': 1.5,
+    },
+  },
+  {
+    id: 'aero-airfield',
+    type: 'circle',
+    'source-layer': 'airports',
+    minzoom: 8.5,
+    filter: ['all', ['!=', type, 'ad_closed'], ['!', ['has', 'icao_code']]],
+    paint: {
+      'circle-radius': ['interpolate', ['linear'], ['zoom'], 8.5, 3, 10, 4.5],
+      'circle-color': '#fff',
+      'circle-stroke-color': BLUE,
       'circle-stroke-width': 1.5,
     },
   },
@@ -153,17 +186,35 @@ const LAYERS = [
     type: 'symbol',
     'source-layer': 'airports',
     minzoom: 7.5,
-    filter: ['!=', type, 'ad_closed'],
+    filter: ['all', ['!=', type, 'ad_closed'], ['has', 'icao_code']],
     layout: {
+      // The ICAO code alone while zoomed out, the name below it from zoom 9.5. OpenAIP's own label text
+      // adds the elevation and the runway length in metres; those are left to the details popup.
       'text-field': [
         'step',
         ['zoom'],
-        ['coalesce', ['get', 'icao_code'], ['get', 'name']],
+        ['get', 'icao_code'],
         9.5,
-        ['get', 'name_label_full'],
+        ['concat', ['get', 'icao_code'], '\n', ['get', 'name']],
       ],
       'text-font': FONT,
       'text-size': 11,
+      'text-anchor': 'top',
+      'text-offset': [0, 0.7],
+      'text-max-width': 14,
+    },
+    paint: { 'text-color': '#1e3a8a', ...halo },
+  },
+  {
+    id: 'aero-airfield-label',
+    type: 'symbol',
+    'source-layer': 'airports',
+    minzoom: 10,
+    filter: ['all', ['!=', type, 'ad_closed'], ['!', ['has', 'icao_code']]],
+    layout: {
+      'text-field': ['get', 'name'],
+      'text-font': FONT,
+      'text-size': 10.5,
       'text-anchor': 'top',
       'text-offset': [0, 0.7],
       'text-max-width': 14,
@@ -180,17 +231,11 @@ export function setAeroVisible(map: MlMap, on: boolean, before: string) {
   if (!map.getSource(SOURCE)) {
     const key = readAeroKey();
     if (!on || !key) return;
-    map.addSource(SOURCE, {
-      type: 'vector',
-      tiles: [tiles(key)],
-      minzoom: 4,
-      maxzoom: 12,
-      attribution:
-        '<a href="https://www.openaip.net">OpenAIP</a> (CC BY-NC 4.0), not for navigation',
-    });
-    for (const l of LAYERS) map.addLayer({ ...l, source: SOURCE } as LayerSpecification, before);
+    map.addSource(SOURCE, aeroSource(key));
+    for (const l of AERO_LAYERS)
+      map.addLayer({ ...l, source: SOURCE } as LayerSpecification, before);
   }
-  for (const l of LAYERS) map.setLayoutProperty(l.id, 'visibility', on ? 'visible' : 'none');
+  for (const l of AERO_LAYERS) map.setLayoutProperty(l.id, 'visibility', on ? 'visible' : 'none');
 }
 
 /** Stores another key, or none for an empty one, and drops the overlay that was loaded with the old one. */
@@ -198,7 +243,7 @@ export function setAeroKey(map: MlMap, key: string) {
   if (key) localStorage.setItem(KEY_KEY, key);
   else localStorage.removeItem(KEY_KEY);
   if (!map.getSource(SOURCE)) return;
-  for (const l of LAYERS) map.removeLayer(l.id);
+  for (const l of AERO_LAYERS) map.removeLayer(l.id);
   map.removeSource(SOURCE);
 }
 
@@ -207,10 +252,42 @@ export function isAeroKeyError(e: { sourceId?: string; error?: { status?: number
   return e.sourceId === SOURCE && (e.error?.status === 401 || e.error?.status === 403);
 }
 
+export type AeroKeyCheck = 'ok' | 'rejected' | 'unreachable';
+
+// A small tile (about 1 kB) over southern Germany, inside the data, for checking a key.
+const PROBE_TILE = '12/2178/1422';
+
+/**
+ * Asks OpenAIP whether it accepts the key, with one small tile. A good key gets a 200 (or a 204 beyond
+ * the zoom range), no key a 403. A key OpenAIP does not know gets a 404 ("Failed to load user
+ * permissions"), which MapLibre takes for a tile without data and swallows without an error event, so
+ * the key cannot be checked from the map alone. Anything else, including no network, is `unreachable`
+ * and says nothing about the key.
+ *
+ * The service checks the key only on requests that carry an `Origin` header, as a browser's do; a test
+ * running outside a browser passes a `fetch` that sets one.
+ */
+export async function checkAeroKey(
+  key: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<AeroKeyCheck> {
+  try {
+    const res = await fetchFn(tileUrl(key).replace('{z}/{x}/{y}', PROBE_TILE));
+    if (res.ok) return 'ok';
+    return [401, 403, 404].includes(res.status) ? 'rejected' : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
+}
+
 export interface AeroInfo {
   title: string;
   detail: string;
 }
+
+/** OpenAIP labels elevations in metres; the navlog works in feet. */
+const feet = (text: string) =>
+  text.replace(/(\d+) m MSL/g, (_, m: string) => `${Math.round(Number(m) / 0.3048)} ft MSL`);
 
 /** The airspaces that cover a point of the screen and the airport, navaid or reporting point under it. */
 export function aeroInfoAt(map: MlMap, point: { x: number; y: number }): AeroInfo[] {
@@ -221,7 +298,7 @@ export function aeroInfoAt(map: MlMap, point: { x: number; y: number }): AeroInf
   ];
   const features = [
     ...map.queryRenderedFeatures(box, {
-      layers: ['aero-airport', 'aero-navaid', 'aero-reporting-point'],
+      layers: ['aero-airport', 'aero-airfield', 'aero-navaid', 'aero-reporting-point'],
     }),
     ...map.queryRenderedFeatures([point.x, point.y], { layers: ['aero-airspace-fill'] }),
   ];
@@ -243,8 +320,15 @@ export function aeroInfoAt(map: MlMap, point: { x: number; y: number }): AeroInf
           (cls && cls !== 'unclassified' ? `, class ${cls.toUpperCase()}` : ''),
       });
     } else {
-      const [first = '', ...rest] = (text('name_label_full') || text('name')).trim().split('\n');
-      out.push({ title: first, detail: rest.join(' · ').trim() });
+      // The full label is the name plus lines with the elevation, frequency or runway length; for an
+      // airport the elevation comes first. The name is taken out and the rest kept as the detail.
+      const name = text('name');
+      const lines = text('name_label_full')
+        .split('\n')
+        .map((l) => l.trim())
+        .filter((l) => l && l !== name);
+      const code = text('icao_code');
+      out.push({ title: code ? `${code} ${name}` : name, detail: feet(lines.join(' · ')) });
     }
   }
   return out;

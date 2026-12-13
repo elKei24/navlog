@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config';
+import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 
@@ -25,5 +26,8 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
+    // The live OpenAIP test takes the key from OPENAIP_TOKEN: the environment (CI has it as a secret) or
+    // a .env file at the root, which is ignored by git.
+    env: loadEnv('test', process.cwd(), 'OPENAIP_'),
   },
 });

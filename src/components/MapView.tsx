@@ -19,7 +19,14 @@ import { fmtHeading, round } from '../model/compute';
 import type { Navlog, Waypoint } from '../model/types';
 import { DEFAULT_NAME, defaultName, effectiveAltitudes, insertWaypoint } from '../model/waypoints';
 import { AeroKeyDialog } from './AeroKeyDialog';
-import { aeroInfoAt, isAeroKeyError, readAeroKey, setAeroKey, setAeroVisible } from './aeroLayers';
+import {
+  aeroInfoAt,
+  checkAeroKey,
+  isAeroKeyError,
+  readAeroKey,
+  setAeroKey,
+  setAeroVisible,
+} from './aeroLayers';
 import { inferPlaceName } from './placeName';
 import { rhumbLine, rhumbMidpoint } from '../nav/geo';
 
@@ -29,6 +36,7 @@ const VIEW_KEY = 'navlog.mapview';
 const BASEMAP_KEY = 'navlog.basemap';
 const LABELS_KEY = 'navlog.labels';
 const AERO_KEY = 'navlog.aero';
+const KEY_REJECTED = 'OpenAIP did not accept this key. Check it, or remove it.';
 
 interface Props {
   navlog: Navlog;
@@ -245,6 +253,15 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
       }
       localStorage.setItem(AERO_KEY, on ? '1' : '0');
       if (map.getLayer('route-hit')) setAeroVisible(map, on, 'route-hit');
+      if (on) void verifyKey();
+    };
+    // OpenAIP answers a key it does not know with a 404, which MapLibre takes for empty tiles and
+    // swallows, so the stored key is checked each time the overlay comes on.
+    const verifyKey = async () => {
+      if ((await checkAeroKey(readAeroKey())) !== 'rejected') return;
+      aeroCtrl.set(false);
+      applyAero(false);
+      setKeyDialog({ error: KEY_REJECTED });
     };
     const aeroCtrl = new ToggleControl(
       'aero-ctrl',
@@ -262,7 +279,7 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
     map.addControl(aeroCtrl);
     map.on('error', (e) => {
       if (!isAeroKeyError(e as Parameters<typeof isAeroKeyError>[0])) return;
-      setKeyDialog({ error: 'OpenAIP did not accept this key. Check it, or remove it.' });
+      setKeyDialog({ error: KEY_REJECTED });
     });
     map.on('load', () => {
       const basemap = readBasemap();
@@ -351,7 +368,10 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         },
         paint: { 'text-color': '#86198f', 'text-halo-color': '#fff', 'text-halo-width': 1.5 },
       });
-      setAeroVisible(map, localStorage.getItem(AERO_KEY) === '1', 'route-hit');
+      if (localStorage.getItem(AERO_KEY) === '1') {
+        setAeroVisible(map, true, 'route-hit');
+        void verifyKey();
+      }
       setLoaded(true);
     });
     // A click places a waypoint, so the details of the overlay are on the right click (long press on Android).
@@ -519,9 +539,13 @@ export function MapView({ navlog, selectedId, onSelect, onChange }: Props) {
         current={keyDialog ? readAeroKey() : ''}
         error={keyDialog?.error}
         onClose={() => setKeyDialog(null)}
-        onSave={(key) => {
+        onSave={async (key) => {
           const map = mapRef.current;
           if (!map) return;
+          if (key && (await checkAeroKey(key)) === 'rejected') {
+            setKeyDialog({ error: KEY_REJECTED });
+            return;
+          }
           // The overlay is rebuilt with the new key, or stays away without one.
           setAeroKey(map, key);
           localStorage.setItem(AERO_KEY, key ? '1' : '0');
