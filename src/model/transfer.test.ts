@@ -1,6 +1,13 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newAircraft, newNavlog, newWaypoint } from './factory';
-import { navlogBundle, parse, safeFilename, serialize } from './transfer';
+import {
+  canPickSaveLocation,
+  navlogBundle,
+  parse,
+  safeFilename,
+  saveFile,
+  serialize,
+} from './transfer';
 
 describe('transfer', () => {
   it('round-trips aircraft and navlogs', () => {
@@ -40,6 +47,62 @@ describe('transfer', () => {
     expect(safeFilename('Morella / LECN')).toBe('Morella_LECN');
     expect(safeFilename('***')).toBe('export');
     expect(safeFilename('Peñíscola 2026-04-11')).toBe('Peñíscola_2026-04-11');
+  });
+});
+
+describe('saveFile', () => {
+  const written: string[] = [];
+  const handle = (name: string) => ({
+    name,
+    createWritable: async () => ({
+      write: async (t: string) => void written.push(t),
+      close: async () => {},
+    }),
+  });
+  const browser = (showSaveFilePicker?: unknown) => {
+    const clicked: { href: string; download: string }[] = [];
+    vi.stubGlobal('window', { isSecureContext: true, showSaveFilePicker });
+    vi.stubGlobal('document', {
+      createElement: () => {
+        const a = { href: '', download: '', click: () => void clicked.push(a) };
+        return a;
+      },
+    });
+    vi.stubGlobal('URL', { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+    return clicked;
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    written.length = 0;
+  });
+  it('writes to the file the user picked, under its name', async () => {
+    const picker = vi
+      .fn<(options: { suggestedName: string }) => Promise<ReturnType<typeof handle>>>()
+      .mockResolvedValue(handle('renamed.json'));
+    const clicked = browser(picker);
+    expect(canPickSaveLocation()).toBe(true);
+    expect(await saveFile('a.json', '{}')).toEqual({ outcome: 'saved', name: 'renamed.json' });
+    expect(picker.mock.calls[0]?.[0]).toMatchObject({ suggestedName: 'a.json' });
+    expect(written).toEqual(['{}']);
+    expect(clicked).toEqual([]);
+  });
+  it('reports a cancelled picker without downloading', async () => {
+    const clicked = browser(async () => {
+      throw new DOMException('cancelled', 'AbortError');
+    });
+    expect(await saveFile('a.json', '{}')).toEqual({ outcome: 'cancelled' });
+    expect(clicked).toEqual([]);
+  });
+  it('downloads where there is no picker or it is refused', async () => {
+    let clicked = browser();
+    expect(canPickSaveLocation()).toBe(false);
+    expect(await saveFile('a.json', '{}')).toEqual({ outcome: 'downloaded', name: 'a.json' });
+    expect(clicked).toMatchObject([{ download: 'a.json' }]);
+    clicked = browser(async () => {
+      throw new DOMException('no', 'SecurityError');
+    });
+    expect(await saveFile('b.json', '{}')).toEqual({ outcome: 'downloaded', name: 'b.json' });
+    expect(clicked).toMatchObject([{ download: 'b.json' }]);
   });
 });
 

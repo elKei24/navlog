@@ -141,7 +141,9 @@ The rows shrink with the number of waypoints; up to about 17 waypoints fit on on
 - **Aircraft** exports one aircraft.
 - **Everything** exports all navlogs and aircraft, the full backup.
 
-Importing merges: an entry that already exists on the device (same id) is replaced by the imported version, everything else is added. Nothing is deleted by an import.
+Browsers that can (Chrome and Edge on a desktop) ask where to save the file and let you rename it; the others download it under a suggested name. The dialog says which of the two applies.
+
+To import, choose a file with **Choose a file…** or drop it onto the import area. The dialog lists what the file holds and what is already on the device before anything is changed. Importing merges: an entry that already exists on the device (same id) is replaced by the imported version, everything else is added. Nothing is deleted by an import.
 
 To try the app with something in it, import [`examples/castellon-to-valencia.json`](../examples/castellon-to-valencia.json) from the repository: the flight shown in the screenshots of this guide, with its aircraft. Both are fictional; [`examples/README.md`](../examples/README.md) says what the flight shows.
 
