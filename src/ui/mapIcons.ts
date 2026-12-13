@@ -4,9 +4,9 @@
 const icon = (paths: string) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 
-/** A globe, for the satellite imagery. */
+/** A satellite with its solar panels, for the satellite imagery. */
 export const SATELLITE_ICON = icon(
-  '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  '<path d="M8 11.5 12 7.5l4 4-4 4z"/><path d="M4.5 8 8.5 4l3.5 3.5-4 4zM12.5 16l4-4 3.5 3.5-4 4z"/><path d="M10 14 6 18"/><path d="M15 5.5a4 4 0 0 1 3.5 3.5M15.5 2.5a7 7 0 0 1 6 6"/>',
 );
 
 /** A folded map, for the street map. */
@@ -24,7 +24,7 @@ export const LABELS_ICON = icon(
   '<path d="M3.5 3.5h7.5l9.5 9.5-7.5 7.5L3.5 11z"/><circle cx="7.5" cy="7.5" r="1.2" fill="currentColor" stroke="none"/>',
 );
 
-/** An aeroplane, for the aeronautical overlay. */
+/** An aeroplane seen from above, for the aeronautical overlay. */
 export const AIR_ICON = icon(
-  '<path d="M10.5 13.5 3 10.5V8.5l7.5 1.5 4-5.5A1.6 1.6 0 0 1 17 5.5l-2.5 5.5 6 2.5v2l-6.5-1.5-1.5 4 2 1.5v1.5l-3.5-1-3.5 1V19l2-1.5z"/>',
+  '<path d="M12 2.5c1 0 1.6 1 1.6 2.2V9l7.4 4.6v2l-7.4-2.3V18l2.2 1.6V21L12 20l-3.8 1v-1.4l2.2-1.6v-4.7L3 15.6v-2L10.4 9V4.7c0-1.2.6-2.2 1.6-2.2z"/>',
 );
