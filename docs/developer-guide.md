@@ -130,7 +130,7 @@ When you add a field to `Navlog` or `Waypoint`, give it a default in `factory.ts
 
 1. **Geometry**: distance and true course of the rhumb line from one waypoint to the next (`rhumbLine`). The map draws the same straight line.
 2. **Altitudes**: `effectiveAltitudes` resolves inherited altitudes; the leg goes from the first waypoint's altitude to the second's and uses the mean for the air data.
-3. **Weather**: the waypoints with weather entries become `WeatherSample`s along the route (distance from departure, altitude). `weatherAt` interpolates them at the middle of the leg; the navlog's default weather is the fallback.
+3. **Weather**: the waypoints with weather entries become `WeatherSample`s along the route (distance from departure, altitude). `weatherAt` interpolates them at the middle of the leg; the navlog's default weather is the fallback, with its sea-level temperature lapsed to the leg altitude (ISA when it is empty).
 4. **CAS**: cruise CAS, or `derivedCas` for a climbing leg, unless the waypoint has a `casOverride`.
 5. **TAS**: from CAS, the pressure altitude (mean altitude corrected for QNH) and the temperature.
 6. **Wind triangle**: WCA, TH and GS.

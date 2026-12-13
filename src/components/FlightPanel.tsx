@@ -225,7 +225,7 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
             />
           </label>
           <label>
-            Temperature (°C)
+            Temperature at sea level (°C)
             <NumField
               value={dw.temp}
               onCommit={(v) => set({ defaultWeather: { ...dw, temp: v ?? null } })}
@@ -236,7 +236,8 @@ export function FlightPanel({ navlog, aircraft, computed, onChange }: Props) {
         <p className="hint">
           Wind is interpolated between the waypoints where it is entered, temperature with the ISA
           lapse rate for the leg altitude. Beyond the first and last entry the nearest value is
-          used.
+          used. The default temperature is lapsed from sea level to the leg altitude in the same
+          way; leave it empty for ISA.
         </p>
       </section>
 

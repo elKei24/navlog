@@ -97,7 +97,7 @@ export interface Navlog {
   frequencySections: FrequencySection[];
   fieldElevationDeparture: string;
   fieldElevationDestination: string;
-  /** Weather used where nothing is entered at any waypoint. */
+  /** Weather used where nothing is entered at any waypoint. The temperature is at sea level, `null` means ISA. */
   defaultWeather: { windDir: number; windSpeed: number; qnh: number; temp: number | null };
   createdAt: string;
   updatedAt: string;
