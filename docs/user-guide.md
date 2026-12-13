@@ -23,13 +23,13 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 ![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
 
-The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog, the print view and the settings (the appearance and the OpenAIP key, see below).
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance and the OpenAIP key, see below).
 
 Navlog comes in a light and a dark appearance and follows the system's choice. **Settings** lets you pick one for this browser instead. The map and the printed sheet keep their colours either way.
 
 The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
 
-On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. The **Split / Map / Table** switch next to the navlog list shows only the map or only the lower part when you want more room for one of them; the choice is remembered. On a phone, the map, the table and the flight view are three separate views with a navigation bar at the bottom.
+On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. The **Split / Map / Table / Print** switch next to the navlog list shows only the map or only the lower part when you want more room for one of them, or the [print view](#printing); the choice between the first three is remembered. On a phone, the map, the table, the flight view and the print view are four separate views with a navigation bar at the bottom.
 
 ## Aircraft
 
@@ -115,7 +115,7 @@ The date matters: the magnetic variation is computed from the World Magnetic Mod
 
 ![The printed sheet](screenshots/print.jpg)
 
-**Print** shows the sheet as it will be printed, in A4 landscape. Use the **Print / save as PDF** button and choose "Save as PDF" in the browser's print dialog to get a PDF file. If the browser does not pick up the paper size, set it to A4 landscape and keep the scale at 100 %. The browser suggests the navlog's title as the file name. The print view can be bookmarked, see [The screen](#the-screen).
+The **Print** view shows the sheet as it will be printed, in A4 landscape. Use the **Print / save as PDF** button and choose "Save as PDF" in the browser's print dialog to get a PDF file. If the browser does not pick up the paper size, set it to A4 landscape and keep the scale at 100 %. The browser suggests the navlog's title as the file name. The print view can be bookmarked, see [The screen](#the-screen).
 
 The check point column of the classic form is as wide as its longest name or note, up to a limit. Longer texts wrap onto several lines and are printed in smaller type so that the row keeps its height; a text that is too long even for that makes its row higher.
 
@@ -166,4 +166,4 @@ To try the app with something in it, import [`examples/castellon-to-valencia.jso
 
 ![The map, the navlog table and the flight view on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table and the flight view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
+On a small screen the map, the table, the flight view and the print view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.

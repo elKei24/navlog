@@ -3,13 +3,16 @@
 .print-view {
   background: var(--desk);
   flex: 1;
-  overflow: auto;
-  padding: 20px;
+  min-height: 0;
   display: flex;
   flex-direction: column;
 }
-.sheet-scaler {
+/* The desk the sheet lies on: scrolls under the toolbar, which stays put. */
+.sheet-area {
   flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 20px;
 }
 .print-toolbar {
   display: flex;
@@ -44,14 +47,17 @@
     background: #fff;
   }
   .topbar,
-  .print-toolbar {
+  .print-toolbar,
+  .bottom-nav {
     display: none !important;
   }
   .print-view {
     background: none;
+    display: block;
+  }
+  .sheet-area {
     padding: 0;
     overflow: visible;
-    display: block;
   }
   .sheet-scaler {
     zoom: 1 !important;
@@ -65,7 +71,7 @@
   }
 }
 @media (max-width: 800px) {
-  .print-view {
+  .sheet-area {
     padding: 8px;
   }
   .print-toolbar {
