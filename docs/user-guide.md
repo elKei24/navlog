@@ -23,7 +23,7 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 ![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
 
-The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the print view.
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog, the print view and the settings (the print layout and the OpenAIP key, see below).
 
 The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
 
@@ -57,11 +57,11 @@ Create a navlog with **New**, pick the aircraft in the toolbar of the table, and
 
 A new waypoint is named after the nearest named place in the loaded map: an aerodrome by its ICAO code, otherwise a town, village, lake or mountain peak nearby. A town is found from further away than a hamlet, and a click on the water of a lake gets the name of the lake rather than that of a town on its shore. Only places in the map tiles that are loaded are known, so zoom in a little when you want a village rather than the nearest town. Where nothing is near, the waypoint is called "WP n". A name you have not typed yourself follows the marker when you drag it; a name you typed stays.
 
-Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery, the street map and the topographic map, and the **Aa** button hides or shows the place names and other labels.
+Each leg is labelled with its true course and distance. The buttons at the right edge switch between satellite imagery (globe), the street map (map) and the topographic map (mountains); below them, the tag button hides or shows the place names and other labels, and the aeroplane button the aeronautical overlay.
 
-The **Air** button shows airspaces, airports, navaids and reporting points from [OpenAIP](https://www.openaip.net): danger, restricted and prohibited areas in red, control zones and other controlled airspace in blue, each labelled with its vertical limits. Airways and airspace that starts at FL 195 or above are left out. Right-click the map (long press on Android) to list what is at that point.
+The aeroplane button shows airspaces, airports, navaids and reporting points from [OpenAIP](https://www.openaip.net): danger, restricted and prohibited areas in red, control zones and other controlled airspace in blue, each labelled with its vertical limits. Airways and airspace that starts at FL 195 or above are left out. Right-click the map (long press on Android) to list what is at that point.
 
-OpenAIP only serves this data with an API key, so the overlay needs your own: create a free account at OpenAIP, request an API client on the **API Clients** page of your profile and enter its key when the **Air** button asks for it. The key is checked with OpenAIP before it is saved. The **Key** button next to it changes or removes the key. The key is stored in this browser only, is sent to OpenAIP with the map tiles and nowhere else, and is not part of an export; OpenAIP asks you to treat it like a password. The overlay appears from about 500 km across the screen inwards; airfields without an ICAO code appear when zoomed in further. The data is maintained by a community and may be out of date or incomplete: it is not for navigation, so check the AIP and the NOTAMs.
+OpenAIP only serves this data with an API key, so the overlay needs your own: create a free account at OpenAIP, request an API client on the **API Clients** page of your profile and enter its key under **Settings**, which the aeroplane button opens when no key is stored yet. The key is checked with OpenAIP before it is saved; the same place changes or removes it. The key is stored in this browser only, is sent to OpenAIP with the map tiles and nowhere else, and is not part of an export; OpenAIP asks you to treat it like a password. The overlay appears from about 500 km across the screen inwards; airfields without an ICAO code appear when zoomed in further. The data is maintained by a community and may be out of date or incomplete: it is not for navigation, so check the AIP and the NOTAMs.
 
 ### The navlog table
 
@@ -123,7 +123,7 @@ The sheet has the layout of the traditional two-line navlog: the upper line of e
 
 ![The kneeboard sheet](screenshots/kneeboard.jpg)
 
-The switch in the print toolbar selects between the **Classic** form and the **Kneeboard** sheet; the choice is remembered. The kneeboard sheet leaves out everything that only matters while planning (true course, variation, deviation, CAS, TAS, temperature, the fuel breakdown per leg) and prints what you read and write in the air, in larger type. It is A4 landscape as well; fold it at the marks to two A5 pages.
+The switch in the print toolbar selects between the **Classic** form and the **Kneeboard** sheet; the choice is remembered, and **Settings** in the top bar sets it as well. The kneeboard sheet leaves out everything that only matters while planning (true course, variation, deviation, CAS, TAS, temperature, the fuel breakdown per leg) and prints what you read and write in the air, in larger type. It is A4 landscape as well; fold it at the marks to two A5 pages.
 
 The left half is the route, read from top to bottom. Each waypoint has a circle to tick, its name and note, the VOR, the planned time since take-off (T+), boxes for the ETA and the ATA, and the fuel that should be left there. Write the take-off time into the box marked T/O and add the T+ values to get the ETAs. Between two waypoints stands the leg: the compass heading to steer, the altitude with an arrow where you climb or descend to it, the distance, the time, and the ground speed and wind the plan assumes, to compare with what you find.
 

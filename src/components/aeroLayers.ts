@@ -238,14 +238,20 @@ export function setAeroVisible(map: MlMap, on: boolean, before: string) {
   for (const l of AERO_LAYERS) map.setLayoutProperty(l.id, 'visibility', on ? 'visible' : 'none');
 }
 
-/** Stores another key, or none for an empty one, and drops the overlay that was loaded with the old one. */
-export function setAeroKey(map: MlMap, key: string) {
+/** Stores another key, or none for an empty one. */
+export function storeAeroKey(key: string) {
   if (key) localStorage.setItem(KEY_KEY, key);
   else localStorage.removeItem(KEY_KEY);
+}
+
+/** Drops the overlay, so that `setAeroVisible` builds it again with the key stored now. */
+export function resetAero(map: MlMap) {
   if (!map.getSource(SOURCE)) return;
   for (const l of AERO_LAYERS) map.removeLayer(l.id);
   map.removeSource(SOURCE);
 }
+
+export const KEY_REJECTED = 'OpenAIP did not accept this key. Check it, or remove it.';
 
 /** Whether a map error is OpenAIP turning the key down. */
 export function isAeroKeyError(e: { sourceId?: string; error?: { status?: number } }) {
