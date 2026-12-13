@@ -33,7 +33,7 @@ npm run preview    # serves dist/ at http://localhost:4173/navlog/
 npm run check      # typecheck, lint, tests and build in one go; CI runs the same
 ```
 
-The app is served under `/navlog/` (the `base` in `vite.config.ts`) because that is its path on GitHub Pages.
+The app is served under `/navlog/` (the `base` in `vite.config.ts`) because that is its path on GitHub Pages. The build puts MapLibre, about 1.1 MB minified and most of the bundle, in its own chunk so that its hash only changes when the dependency is bumped and returning users download only the app chunk on a release.
 
 In the dev build the map instance is exposed as `window.__map`, which is handy for debugging and for browser automation.
 

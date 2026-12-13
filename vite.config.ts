@@ -22,6 +22,20 @@ export default defineConfig({
   base: '/navlog/',
   plugins: [react()],
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
+  build: {
+    // The MapLibre chunk below is over Vite's default 500 kB; everything else is far under it.
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          // MapLibre is about 1.1 MB minified, most of the bundle, and changes only when the
+          // dependency is bumped. In its own chunk it keeps its hash across app releases, so
+          // returning users download only the small app chunk.
+          groups: [{ name: 'maplibre', test: /[\\/]node_modules[\\/]maplibre-gl[\\/]/ }],
+        },
+      },
+    },
+  },
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
