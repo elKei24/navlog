@@ -85,7 +85,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `upgrade.ts` | `upgradeNavlog` fills in fields that older versions did not store, for stored and for imported data. |
 | `frequencies.ts` | Titles of the frequency sections, derived from the departure, destination and alternate when not set. |
 | `placeholders.ts` | The sample values shown in empty form fields, taken from the example flight in `examples/`. |
-| `transfer.ts` | Export file format, validation on import, file download. |
+| `transfer.ts` | Export file format, validation on import, saving a file (the File System Access API where the browser has it, a download elsewhere). |
 
 ### `src/components/`
 

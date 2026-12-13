@@ -1,7 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { today } from '../model/factory';
 import { actions, useDatabase } from '../model/store';
-import { download, navlogBundle, parse, safeFilename, serialize } from '../model/transfer';
+import {
+  canPickSaveLocation,
+  navlogBundle,
+  parse,
+  safeFilename,
+  saveFile,
+  serialize,
+} from '../model/transfer';
 import type { Database, Navlog } from '../model/types';
 
 interface Props {
@@ -18,9 +25,11 @@ export function DataDialog({ open, onClose, current }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [aircraftId, setAircraftId] = useState('');
+  const [saved, setSaved] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
 
   useEffect(() => {
     const d = ref.current;
@@ -33,23 +42,31 @@ export function DataDialog({ open, onClose, current }: Props) {
   if (wasOpen !== open) {
     setWasOpen(open);
     if (!open) {
+      setSaved(null);
       setPending(null);
       setError(null);
       setDone(null);
     }
   }
 
-  const exportNavlog = () =>
-    current &&
-    download(
-      `navlog-${safeFilename(`${current.date}-${current.title}`)}.json`,
-      serialize(navlogBundle(current, db.aircraft)),
-    );
+  const save = async (filename: string, text: string) => {
+    setSaved(null);
+    const result = await saveFile(filename, text);
+    if (result.outcome === 'saved') setSaved(`Saved ${result.name}.`);
+    if (result.outcome === 'downloaded') setSaved(`Downloaded ${result.name}.`);
+  };
+  const exportNavlog = () => {
+    if (current)
+      void save(
+        `navlog-${safeFilename(`${current.date}-${current.title}`)}.json`,
+        serialize(navlogBundle(current, db.aircraft)),
+      );
+  };
   const exportAircraft = () => {
     const a = db.aircraft.find((x) => x.id === aircraftId) ?? db.aircraft[0];
-    if (a) download(`aircraft-${safeFilename(a.registration)}.json`, serialize({ aircraft: [a] }));
+    if (a) void save(`aircraft-${safeFilename(a.registration)}.json`, serialize({ aircraft: [a] }));
   };
-  const exportAll = () => download(`navlog-all-${today()}.json`, serialize(db));
+  const exportAll = () => void save(`navlog-all-${today()}.json`, serialize(db));
 
   const onFile = async (file: File | undefined) => {
     setError(null);
@@ -127,15 +144,40 @@ export function DataDialog({ open, onClose, current }: Props) {
                 {db.navlogs.length} navlog(s), {db.aircraft.length} aircraft
               </span>
             </div>
+            <p className={saved ? 'ok' : 'hint'}>
+              {saved ??
+                (canPickSaveLocation()
+                  ? 'The browser asks where to save the file.'
+                  : 'The file goes to the downloads folder of the browser.')}
+            </p>
           </section>
           <section>
             <h3>Import</h3>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              onChange={(e) => onFile(e.target.files?.[0])}
-            />
+            <div
+              className={`import-drop${dragging ? ' dragging' : ''}`}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragging(true);
+              }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragging(false);
+                void onFile(e.dataTransfer.files[0]);
+              }}
+            >
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                hidden
+                onChange={(e) => void onFile(e.target.files?.[0])}
+              />
+              <button type="button" onClick={() => fileRef.current?.click()}>
+                Choose a file…
+              </button>
+              <span className="hint">or drop an exported file here</span>
+            </div>
             {error && <p className="error">{error}</p>}
             {pending && (
               <div className="import-preview">

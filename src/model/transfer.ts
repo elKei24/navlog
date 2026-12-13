@@ -77,6 +77,53 @@ export function parse(text: string): Pick<Database, 'aircraft' | 'navlogs'> {
   return { aircraft, navlogs };
 }
 
+// The File System Access API (Chromium browsers on the desktop) lets the user pick where a file
+// goes. TypeScript does not type the picker yet, so the few bits used here are declared.
+interface SavePicker {
+  (options: {
+    suggestedName: string;
+    id?: string;
+    types: { description: string; accept: Record<string, string[]> }[];
+  }): Promise<{ name: string; createWritable(): Promise<FileSystemWritableFileStream> }>;
+}
+const savePicker = (): SavePicker | undefined =>
+  typeof window === 'undefined' || !window.isSecureContext
+    ? undefined
+    : (window as unknown as { showSaveFilePicker?: SavePicker }).showSaveFilePicker;
+
+/** Whether the browser asks where to save an export, instead of downloading it. */
+export const canPickSaveLocation = () => savePicker() !== undefined;
+
+export type SaveResult =
+  | { outcome: 'saved' | 'downloaded'; name: string }
+  | { outcome: 'cancelled' };
+
+/**
+ * Saves a text file. Where the browser can, the user picks the destination and may rename the
+ * file; elsewhere the file is downloaded under the suggested name.
+ */
+export async function saveFile(filename: string, text: string): Promise<SaveResult> {
+  const pick = savePicker();
+  if (pick) {
+    try {
+      const handle = await pick({
+        suggestedName: filename,
+        id: 'navlog-export', // the browser remembers the folder picked last under this id
+        types: [{ description: 'Navlog JSON', accept: { 'application/json': ['.json'] } }],
+      });
+      const writable = await handle.createWritable();
+      await writable.write(text);
+      await writable.close();
+      return { outcome: 'saved', name: handle.name };
+    } catch (e) {
+      if (e instanceof Error && e.name === 'AbortError') return { outcome: 'cancelled' };
+      // The picker is refused in some contexts (an iframe, no user gesture); downloading still works.
+    }
+  }
+  download(filename, text);
+  return { outcome: 'downloaded', name: filename };
+}
+
 /** Triggers a download of a text file in the browser. */
 export function download(filename: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));

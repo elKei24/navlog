@@ -1140,8 +1140,11 @@ input.inherited::placeholder {
 }
 .data-columns {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 24px;
+}
+.data-columns > section {
+  min-width: 0;
 }
 .data-columns h3 {
   margin: 0 0 10px;
@@ -1156,6 +1159,26 @@ input.inherited::placeholder {
 }
 .data-row button {
   min-width: 110px;
+}
+.import-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 18px 12px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 10px;
+  text-align: center;
+  transition:
+    border-color 0.12s,
+    background 0.12s;
+}
+.import-drop.dragging {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.import-drop .hint {
+  margin: 0;
 }
 .import-preview {
   border: 1px solid var(--border);
@@ -1173,11 +1196,6 @@ input.inherited::placeholder {
 }
 .ok {
   color: var(--ok);
-}
-@media (max-width: 640px) {
-  .data-columns {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* Phones: one view at a time, a bottom navigation and a collapsible menu. */
@@ -1431,6 +1449,9 @@ input.inherited::placeholder {
     z-index: 1;
     border-bottom: 1px solid var(--border);
   }
+  .data-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .grid2 {
     grid-template-columns: 1fr 1fr;
   }
@@ -1444,6 +1465,9 @@ input.inherited::placeholder {
   }
 }
 @media (hover: none) and (pointer: coarse) {
+  .import-drop .hint {
+    display: none;
+  } /* nothing to drag a file from */
   button {
     min-height: 34px;
   }
