@@ -48,18 +48,20 @@ export function PrintView(sheet: SheetProps) {
           Print / save as PDF
         </button>
       </div>
-      <div
-        ref={zoom.ref}
-        className="sheet-scaler"
-        style={
-          {
-            zoom: zoom.value,
-            '--sheet-width': `${sheetWidth}mm`,
-            '--sheet-height': `${paper.height - SCREEN_INSET_MM}mm`,
-          } as CSSProperties
-        }
-      >
-        <Sheet {...sheet} />
+      <div className="sheet-area">
+        <div
+          ref={zoom.ref}
+          className="sheet-scaler"
+          style={
+            {
+              zoom: zoom.value,
+              '--sheet-width': `${sheetWidth}mm`,
+              '--sheet-height': `${paper.height - SCREEN_INSET_MM}mm`,
+            } as CSSProperties
+          }
+        >
+          <Sheet {...sheet} />
+        </div>
       </div>
     </div>
   );
