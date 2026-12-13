@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ThemeField } from './ThemeField';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
 
 interface Props {
@@ -10,7 +11,7 @@ interface Props {
   onAeroKeyChange: () => void;
 }
 
-/** The settings that are not about one navlog: so far only the user's own OpenAIP API key. */
+/** The settings that are not about one navlog: the appearance and the user's own OpenAIP API key. */
 export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
@@ -74,6 +75,7 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
             ×
           </button>
         </header>
+        <ThemeField />
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">

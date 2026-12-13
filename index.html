@@ -9,6 +9,16 @@
       href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%231d4ed8'/><circle cx='12' cy='12' r='7.5' fill='none' stroke='white' stroke-width='1.6'/><path d='M15 9l-1.6 4.4L9 15l1.6-4.4z' fill='white'/></svg>"
     />
     <meta name="theme-color" content="#ffffff" />
+    <script>
+      // The stored appearance before the first paint, so that a dark page does not flash light.
+      // src/ui/theme.ts does the same properly once the app runs; keep the key and the attribute in step.
+      try {
+        var theme = localStorage.getItem('navlog.theme');
+        if (theme !== 'light' && theme !== 'dark')
+          theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

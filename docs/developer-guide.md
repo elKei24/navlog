@@ -9,6 +9,7 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 - [Data model and storage](#data-model-and-storage)
 - [The computation](#the-computation)
 - [The map](#the-map)
+- [Dark mode](#dark-mode)
 - [Printing](#printing)
 - [Phone layout](#phone-layout)
 - [Linting and formatting](#linting-and-formatting)
@@ -48,7 +49,7 @@ src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
 src/print/              the print view and the print layouts
-src/ui/                 small shared pieces: input fields, icons, a media-query hook, the route
+src/ui/                 small shared pieces: input fields, icons, a media-query hook, the route, the theme
 docs/                   this documentation and the screenshots
 examples/               an example flight to import, the one in the screenshots
 .github/workflows/      CI, release and Pages deployment, Renovate
@@ -92,7 +93,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | --- | --- |
 | `MapView.tsx` | The MapLibre map: base maps, labels toggle, route and leg labels as GeoJSON layers, draggable markers, click handling. |
 | `aeroLayers.ts` | The OpenAIP overlay: its layers, the stored key, `checkAeroKey`, `setAeroVisible` and `aeroInfoAt` for the details popup. `aeroLayers.test.ts` validates the layers against the style specification; `aeroLayers.live.test.ts` runs against the live tiles when `OPENAIP_TOKEN` is set. |
-| `SettingsDialog.tsx` | The settings that are not about one navlog: so far the user's OpenAIP key. |
+| `SettingsDialog.tsx` | The settings that are not about one navlog: the appearance (`ThemeField.tsx`) and the user's OpenAIP key. |
 | `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
 | `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
 | `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
@@ -116,7 +117,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels`, `navlog.aero` and `navlog.openaipKey` (the user's OpenAIP key, which is not part of an export).
+A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels`, `navlog.aero`, `navlog.openaipKey` (the user's OpenAIP key, which is not part of an export) and `navlog.theme` (`light` or `dark`; absent while the system's choice is followed).
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 
@@ -157,6 +158,12 @@ Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Draggin
 New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM). The tiles label a lake along its centre line, not at a point, so the distance to a lake is the one to that line (`distanceToPathNm`). A click inside a lake or pond polygon of the `water` layer (`insideRings`) gives the lake a longer reach and more weight, so that the water of a wide lake is named after the lake.
 
 MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import, because the default worker URL does not survive bundling.
+
+## Dark mode
+
+The app has a light and a dark palette; the map tiles and the printed sheet are not themed. All colours of `styles.css` are custom properties declared on `:root` (light) and overridden on `:root[data-theme='dark']`, together with `color-scheme`, which turns the browser's own form controls and scrollbars dark as well. Do not write a colour literal anywhere else in the stylesheet: add a token to both lists instead. The exception is what sits on the map and reads against the tiles, like the waypoint markers and labels. MapLibre's controls are restyled through the same tokens; their icons are dark SVGs and are inverted in the dark palette.
+
+`src/ui/theme.ts` owns the choice: `Theme` is `system`, `light` or `dark`, stored under `navlog.theme` (removed for `system`). `installTheme()` in `main.tsx` resolves it against `prefers-color-scheme`, writes the result to `data-theme` on `<html>` and into the `theme-color` meta tag, and keeps following the system while that is the choice. `useTheme()` gives `ThemeField` the choice and a setter. An inline script in `index.html` does the same resolution before the first paint, so that a dark page does not flash light; it reads the same key and must stay in step with `theme.ts`. The pure parts (`parseTheme`, `resolveScheme`, `applyScheme`) are tested in `theme.test.ts`.
 
 ## Printing
 
