@@ -54,6 +54,14 @@ export const FuelIcon = (p: SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+export const PrinterIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}>
+    <path d="M7 9V4h10v5" />
+    <rect x="3" y="9" width="18" height="8" rx="2" />
+    <path d="M7 14h10v6H7z" />
+  </svg>
+);
+
 export const MenuIcon = (p: SVGProps<SVGSVGElement>) => (
   <svg {...base(p)}>
     <path d="M4 7h16M4 12h16M4 17h16" />

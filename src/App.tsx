@@ -17,6 +17,7 @@ import {
   ListIcon,
   MapIcon,
   MenuIcon,
+  PrinterIcon,
   SplitIcon,
 } from './ui/icons';
 import { navigate, useRoute } from './ui/route';
@@ -26,14 +27,21 @@ const CURRENT_KEY = 'navlog.current';
 const APP_TITLE = document.title;
 const LAYOUT_KEY = 'navlog.layout';
 
+/** Phone views. The print view is a fourth one, but comes from the route (see below). */
 type View = 'map' | 'navlog' | 'flight';
-/** Desktop layout: map above the table, or one of them on its own. */
+const VIEWS: { id: View; label: string; icon: typeof MapIcon }[] = [
+  { id: 'map', label: 'Map', icon: MapIcon },
+  { id: 'navlog', label: 'Navlog', icon: ListIcon },
+  { id: 'flight', label: 'Flight', icon: FuelIcon },
+];
+/** Desktop layout: map above the table, or one of them on its own. The print view is the fourth. */
 type Layout = 'split' | 'map' | 'table';
 const LAYOUTS: { id: Layout; label: string; title: string; icon: typeof SplitIcon }[] = [
   { id: 'split', label: 'Split', title: 'Map above the table', icon: SplitIcon },
   { id: 'map', label: 'Map', title: 'Map only', icon: MapIcon },
   { id: 'table', label: 'Table', title: 'Table only', icon: ListIcon },
 ];
+const PRINT = { label: 'Print', title: 'The sheet as it will be printed', icon: PrinterIcon };
 const loadLayout = (): Layout => {
   const v = localStorage.getItem(LAYOUT_KEY);
   return v === 'map' || v === 'table' ? v : 'split';
@@ -42,8 +50,9 @@ const loadLayout = (): Layout => {
 export function App() {
   const db = useDatabase();
   const narrow = useMediaQuery(NARROW);
-  // The URL says which navlog is open and whether it is shown as the print view, so that both
-  // can be bookmarked. A URL without a navlog opens the one that was open last.
+  // The URL says which navlog is open and whether the print view is shown, so that both can be
+  // bookmarked and Back leads out of the print view. A URL without a navlog opens the one that
+  // was open last.
   const route = useRoute();
   const [lastId] = useState(() => localStorage.getItem(CURRENT_KEY));
   const [aircraftOpen, setAircraftOpen] = useState(false);
@@ -152,15 +161,30 @@ export function App() {
                 key={id}
                 type="button"
                 role="radio"
-                aria-checked={layout === id}
-                className={layout === id ? 'active' : ''}
+                aria-checked={!printing && layout === id}
+                className={!printing && layout === id ? 'active' : ''}
                 title={title}
-                onClick={() => setLayout(id)}
+                onClick={() => {
+                  setLayout(id);
+                  setPrinting(false);
+                }}
               >
                 <Icon width={16} height={16} />
                 <span>{label}</span>
               </button>
             ))}
+            <button
+              type="button"
+              role="radio"
+              aria-checked={printing}
+              className={printing ? 'active' : ''}
+              title={PRINT.title}
+              disabled={!navlog}
+              onClick={() => setPrinting(true)}
+            >
+              <PRINT.icon width={16} height={16} />
+              <span>{PRINT.label}</span>
+            </button>
           </div>
         )}
         <button
@@ -189,9 +213,6 @@ export function App() {
           <button type="button" onClick={act(() => setDataOpen(true))}>
             Export / import
           </button>
-          <button type="button" onClick={act(() => setPrinting(true))} disabled={!navlog}>
-            Print
-          </button>
           <button type="button" onClick={act(() => setSettings({}))}>
             Settings
           </button>
@@ -208,107 +229,115 @@ export function App() {
           </a>
         </div>
       </header>
-      {printing && navlog ? (
-        <PrintView
-          navlog={navlog}
-          aircraft={aircraft}
-          computed={computed!}
-          onClose={() => setPrinting(false)}
-        />
-      ) : (
-        <main className={`main${narrow ? ' narrow' : ` layout-${layout}`}`}>
-          {navlog ? (
-            <>
-              {showMap && (
-                <section className="map-section">
-                  <MapView
-                    navlog={navlog}
-                    selectedId={selectedId}
-                    onSelect={setSelectedId}
-                    onChange={actions.saveNavlog}
-                    onOpenSettings={(error) => setSettings({ error })}
-                    aeroKeyVersion={aeroKeyVersion}
-                  />
-                  {selected && (
-                    <WaypointCard
-                      // A new card for each waypoint: a field never carries text over to the next one.
-                      key={selected.id}
+      <main className={`main${narrow ? ' narrow' : ` layout-${printing ? 'print' : layout}`}`}>
+        {navlog ? (
+          <>
+            {printing ? (
+              <PrintView navlog={navlog} aircraft={aircraft} computed={computed!} />
+            ) : (
+              <>
+                {showMap && (
+                  <section className="map-section">
+                    <MapView
                       navlog={navlog}
-                      waypoint={selected}
-                      onChange={actions.saveNavlog}
-                      onSelect={setSelectedId}
-                    />
-                  )}
-                </section>
-              )}
-              {showBottom && (
-                <section className="table-section">
-                  {!narrow && (
-                    <nav className="tabs">
-                      <button
-                        type="button"
-                        className={bottomView === 'navlog' ? 'active' : ''}
-                        onClick={() => setView('navlog')}
-                      >
-                        Navlog
-                      </button>
-                      <button
-                        type="button"
-                        className={bottomView === 'flight' ? 'active' : ''}
-                        onClick={() => setView('flight')}
-                      >
-                        Flight &amp; fuel
-                      </button>
-                    </nav>
-                  )}
-                  {bottomView === 'navlog' ? (
-                    <NavlogTable
-                      key={navlog.id}
-                      navlog={navlog}
-                      aircraft={aircraft}
-                      aircraftList={db.aircraft}
-                      computed={computed!}
                       selectedId={selectedId}
                       onSelect={setSelectedId}
                       onChange={actions.saveNavlog}
+                      onOpenSettings={(error) => setSettings({ error })}
+                      aeroKeyVersion={aeroKeyVersion}
                     />
-                  ) : (
-                    <FlightPanel
-                      // As for the table: fields being edited belong to the navlog they were opened with.
-                      key={navlog.id}
-                      navlog={navlog}
-                      aircraft={aircraft}
-                      computed={computed!}
-                      onChange={actions.saveNavlog}
-                    />
-                  )}
-                </section>
-              )}
-              {narrow && (
-                <nav className="bottom-nav">
-                  {(['map', 'navlog', 'flight'] as View[]).map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      className={view === v ? 'active' : ''}
-                      onClick={() => setView(v)}
-                    >
-                      {v === 'map' ? <MapIcon /> : v === 'navlog' ? <ListIcon /> : <FuelIcon />}
-                      <span>{v === 'map' ? 'Map' : v === 'navlog' ? 'Navlog' : 'Flight'}</span>
-                    </button>
-                  ))}
-                </nav>
-              )}
-            </>
-          ) : (
-            <p className="hint empty">
-              {missing
-                ? 'This link leads to a navlog that is not stored in this browser. Navlogs are kept on the device they were made on; export and import carries them over.'
-                : 'Create a navlog to start planning.'}
-            </p>
-          )}
-        </main>
-      )}
+                    {selected && (
+                      <WaypointCard
+                        // A new card for each waypoint: a field never carries text over to the next one.
+                        key={selected.id}
+                        navlog={navlog}
+                        waypoint={selected}
+                        onChange={actions.saveNavlog}
+                        onSelect={setSelectedId}
+                      />
+                    )}
+                  </section>
+                )}
+                {showBottom && (
+                  <section className="table-section">
+                    {!narrow && (
+                      <nav className="tabs">
+                        <button
+                          type="button"
+                          className={bottomView === 'navlog' ? 'active' : ''}
+                          onClick={() => setView('navlog')}
+                        >
+                          Navlog
+                        </button>
+                        <button
+                          type="button"
+                          className={bottomView === 'flight' ? 'active' : ''}
+                          onClick={() => setView('flight')}
+                        >
+                          Flight &amp; fuel
+                        </button>
+                      </nav>
+                    )}
+                    {bottomView === 'navlog' ? (
+                      <NavlogTable
+                        key={navlog.id}
+                        navlog={navlog}
+                        aircraft={aircraft}
+                        aircraftList={db.aircraft}
+                        computed={computed!}
+                        selectedId={selectedId}
+                        onSelect={setSelectedId}
+                        onChange={actions.saveNavlog}
+                      />
+                    ) : (
+                      <FlightPanel
+                        // As for the table: fields being edited belong to the navlog they were opened with.
+                        key={navlog.id}
+                        navlog={navlog}
+                        aircraft={aircraft}
+                        computed={computed!}
+                        onChange={actions.saveNavlog}
+                      />
+                    )}
+                  </section>
+                )}
+              </>
+            )}
+            {narrow && (
+              <nav className="bottom-nav">
+                {VIEWS.map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={!printing && view === id ? 'active' : ''}
+                    onClick={() => {
+                      setView(id);
+                      setPrinting(false);
+                    }}
+                  >
+                    <Icon />
+                    <span>{label}</span>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  className={printing ? 'active' : ''}
+                  onClick={() => setPrinting(true)}
+                >
+                  <PRINT.icon />
+                  <span>{PRINT.label}</span>
+                </button>
+              </nav>
+            )}
+          </>
+        ) : (
+          <p className="hint empty">
+            {missing
+              ? 'This link leads to a navlog that is not stored in this browser. Navlogs are kept on the device they were made on; export and import carries them over.'
+              : 'Create a navlog to start planning.'}
+          </p>
+        )}
+      </main>
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
       <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} current={navlog} />
       <SettingsDialog

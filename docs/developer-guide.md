@@ -105,9 +105,9 @@ Components are plain function components. State that must survive a reload lives
 
 ### Routing
 
-Which navlog is open, and whether it is shown as the print view, is in the URL fragment: `#/<navlog id>` and `#/<navlog id>/print`. It is the fragment and not the path because GitHub Pages serves static files and would answer a deeper path with a 404. `src/ui/route.ts` has the pure `parseRoute` and `formatRoute` (tested), `useRoute()` for `App`, and `navigate()`, which pushes a history entry, or replaces the current one with `{ replace: true }`.
+Which navlog is open, and whether the print view is shown, is in the URL fragment: `#/<navlog id>` and `#/<navlog id>/print`. It is the fragment and not the path because GitHub Pages serves static files and would answer a deeper path with a 404. `src/ui/route.ts` has the pure `parseRoute` and `formatRoute` (tested), `useRoute()` for `App`, and `navigate()`, which pushes a history entry, or replaces the current one with `{ replace: true }`.
 
-`App` derives the navlog and the print mode from the route instead of keeping them in state. A URL without a navlog falls back to `navlog.current` and is then rewritten to name that navlog. A URL that names a navlog the browser does not have shows a notice and no other navlog in its place. `App` also sets `document.title` to the navlog's title, which names bookmarks and the PDF. To make more of the UI state linkable, add it to `Route`.
+`App` derives the navlog and the print view from the route instead of keeping them in state. The print view is the fourth entry of the desktop layout switch and of the phone bottom navigation, but unlike the other three it is not kept in state or localStorage: choosing it navigates to the `/print` route, choosing another one navigates back, so the browser's Back button leaves the print view. A URL without a navlog falls back to `navlog.current` and is then rewritten to name that navlog. A URL that names a navlog the browser does not have shows a notice and no other navlog in its place. `App` also sets `document.title` to the navlog's title, which names bookmarks and the PDF. To make more of the UI state linkable, add it to `Route`.
 
 ## Data model and storage
 
@@ -173,7 +173,7 @@ Everything about printing is in `src/print/`:
 | --- | --- |
 | `layout.ts` | The `PrintLayout` and `SheetProps` types and the papers. |
 | `layouts.ts` | `PRINT_LAYOUTS`, the list of layouts in the order of the switch; the first is the default. |
-| `PrintView.tsx`, `print.css` | The print mode: toolbar with the layout switch, the sheet scaled to the screen, the `@page` rule and the `@media print` rules. |
+| `PrintView.tsx`, `print.css` | The print view: toolbar with the layout switch, the sheet scaled to the screen, the `@page` rule and the `@media print` rules. |
 | `ClassicSheet.tsx`, `classic.css` | The classic two-line form. |
 | `KneeboardSheet.tsx`, `kneeboard.css` | The sheet for use in flight. |
 

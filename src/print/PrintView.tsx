@@ -8,8 +8,8 @@ const MARGIN_MM = 8;
 const SCREEN_INSET_MM = 2 * 10;
 const PX_PER_MM = 96 / 25.4;
 
-/** The print mode: the layout switch, and the sheet of the chosen layout as it will be printed. */
-export function PrintView({ onClose, ...sheet }: SheetProps & { onClose: () => void }) {
+/** The print view: the layout switch, and the sheet of the chosen layout as it will be printed. */
+export function PrintView(sheet: SheetProps) {
   const [layoutId, setLayoutId] = useState(() => readPrintLayout().id);
   const layout = printLayout(layoutId);
   const { paper, Sheet } = layout;
@@ -24,9 +24,6 @@ export function PrintView({ onClose, ...sheet }: SheetProps & { onClose: () => v
     <div className="print-view">
       <style>{`@page { size: ${paper.size}; margin: ${MARGIN_MM}mm; }`}</style>
       <div className="print-toolbar">
-        <button type="button" onClick={onClose}>
-          ← Back
-        </button>
         <div className="layout-switch" role="radiogroup" aria-label="Print layout">
           {PRINT_LAYOUTS.map(({ id, label, title }) => (
             <button
