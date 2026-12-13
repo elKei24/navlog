@@ -92,7 +92,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | --- | --- |
 | `MapView.tsx` | The MapLibre map: base maps, labels toggle, route and leg labels as GeoJSON layers, draggable markers, click handling. |
 | `aeroLayers.ts` | The OpenAIP overlay: its layers, the stored key, `checkAeroKey`, `setAeroVisible` and `aeroInfoAt` for the details popup. `aeroLayers.test.ts` validates the layers against the style specification; `aeroLayers.live.test.ts` runs against the live tiles when `OPENAIP_TOKEN` is set. |
-| `SettingsDialog.tsx` | The settings that are not about one navlog: the print layout and the user's OpenAIP key. |
+| `SettingsDialog.tsx` | The settings that are not about one navlog: so far the user's OpenAIP key. |
 | `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
 | `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
 | `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
@@ -174,7 +174,7 @@ A sheet is HTML with sizes in millimetres. Its root element has the class `sheet
 
 The check point column of the classic form is fitted to its texts by `useFitCheckPoints` in `ClassicSheet.tsx`: it is as wide as the longest name or note, between 22 and 34 mm, and the other columns share the rest of the table. Longer texts wrap. A check point that would make its row higher than the two lines of the form is set in smaller type, down to three quarters of the normal size; only then does the row grow. This is measured in the browser after rendering, since only the browser knows where the lines break, and it sets the custom properties `--fix-width` on the table and `--fix-scale` on the cell.
 
-The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id` (`readPrintLayout`, `storePrintLayout` in `layouts.ts`); the switch in the print view and the select in the settings both write it, and an id that no longer exists falls back to the default.
+The pilot's choice of layout is kept in localStorage under `navlog.printLayout` as the layout's `id` (`readPrintLayout`, `storePrintLayout` in `layouts.ts`); an id that no longer exists falls back to the default.
 
 To add a layout:
 

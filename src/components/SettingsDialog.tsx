@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { PRINT_LAYOUTS, readPrintLayout, storePrintLayout } from '../print/layouts';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
 
 interface Props {
@@ -11,7 +10,7 @@ interface Props {
   onAeroKeyChange: () => void;
 }
 
-/** The settings that are not about one navlog: the print layout and the user's own OpenAIP API key. */
+/** The settings that are not about one navlog: so far only the user's own OpenAIP API key. */
 export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
@@ -20,7 +19,6 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
   const [message, setMessage] = useState<string | null>(null);
   // While the key is being checked against OpenAIP.
   const [busy, setBusy] = useState(false);
-  const [printLayoutId, setPrintLayoutId] = useState(() => readPrintLayout().id);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -36,7 +34,6 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
       setText(key);
       setStored(key);
       setMessage(null);
-      setPrintLayoutId(readPrintLayout().id);
     }
   }
 
@@ -77,26 +74,6 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
             ×
           </button>
         </header>
-        <section className="settings-section">
-          <h3>Printing</h3>
-          <label className="settings-field">
-            Print layout
-            <select
-              value={printLayoutId}
-              onChange={(e) => {
-                setPrintLayoutId(e.target.value);
-                storePrintLayout(e.target.value);
-              }}
-            >
-              {PRINT_LAYOUTS.map(({ id, label, title }) => (
-                <option key={id} value={id} title={title}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <p className="hint">The layout the print view opens with; its switch changes it too.</p>
-        </section>
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">

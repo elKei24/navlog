@@ -23,7 +23,7 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 ![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
 
-The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog, the print view and the settings (the print layout and the OpenAIP key, see below).
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog, the print view and the settings (the OpenAIP key, see below).
 
 The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
 
@@ -123,7 +123,7 @@ The sheet has the layout of the traditional two-line navlog: the upper line of e
 
 ![The kneeboard sheet](screenshots/kneeboard.jpg)
 
-The switch in the print toolbar selects between the **Classic** form and the **Kneeboard** sheet; the choice is remembered, and **Settings** in the top bar sets it as well. The kneeboard sheet leaves out everything that only matters while planning (true course, variation, deviation, CAS, TAS, temperature, the fuel breakdown per leg) and prints what you read and write in the air, in larger type. It is A4 landscape as well; fold it at the marks to two A5 pages.
+The switch in the print toolbar selects between the **Classic** form and the **Kneeboard** sheet; the choice is remembered. The kneeboard sheet leaves out everything that only matters while planning (true course, variation, deviation, CAS, TAS, temperature, the fuel breakdown per leg) and prints what you read and write in the air, in larger type. It is A4 landscape as well; fold it at the marks to two A5 pages.
 
 The left half is the route, read from top to bottom. Each waypoint has a circle to tick, its name and note, the VOR, the planned time since take-off (T+), boxes for the ETA and the ATA, and the fuel that should be left there. Write the take-off time into the box marked T/O and add the T+ values to get the ETAs. Between two waypoints stands the leg: the compass heading to steer, the altitude with an arrow where you climb or descend to it, the distance, the time, and the ground speed and wind the plan assumes, to compare with what you find.
 
