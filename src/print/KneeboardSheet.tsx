@@ -219,7 +219,10 @@ export function KneeboardSheet({ navlog, aircraft, computed }: SheetProps) {
   );
 }
 
-/** The leg between two waypoints: the heading to steer first, then what to expect on the way. */
+/**
+ * The leg between two waypoints: the heading to steer first, the true course beside it to find
+ * the reference points on the track when the heading is off, then what to expect on the way.
+ */
 function LegRow({ leg }: { leg: Leg }) {
   const change = leg.altitudeTo - leg.altitudeFrom;
   return (
@@ -229,6 +232,10 @@ function LegRow({ leg }: { leg: Leg }) {
         <span className="kb-hdg">
           <em>HDG</em>
           <b>{fmtHeading(leg.ch)}°</b>
+        </span>
+        <span className="kb-tc">
+          <em>TC</em>
+          <b>{fmtHeading(leg.tc)}°</b>
         </span>
         <span className="kb-alt">
           {change !== 0 && <Arrow dir={change > 0 ? 'up' : 'down'} />}

@@ -198,7 +198,7 @@
 }
 .kb-leg-band {
   display: grid;
-  grid-template-columns: 25mm 22mm 15mm 15mm minmax(0, 1fr) minmax(0, 1.4fr);
+  grid-template-columns: 24mm 16mm 22mm 14mm 14mm minmax(0, 1fr) minmax(0, 1.4fr);
   align-items: center;
   background: var(--kb-fill);
   border-radius: 1mm;
@@ -216,6 +216,7 @@
   font-size: clamp(10pt, calc(var(--kb-h) * 0.62), 20pt);
   line-height: 1;
 }
+.kb-leg-band .kb-tc,
 .kb-leg-band .kb-alt {
   font-size: clamp(8pt, calc(var(--kb-h) * 0.42), 13pt);
 }
