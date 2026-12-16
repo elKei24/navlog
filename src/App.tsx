@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
 import { DataDialog } from './components/DataDialog';
 import { SettingsDialog } from './components/SettingsDialog';
-import { FlightPanel } from './components/FlightPanel';
+import { FlightPanel, type FlightTab } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
 import { WaypointCard } from './components/WaypointCard';
@@ -12,7 +12,6 @@ import { actions, useDatabase } from './model/store';
 import { PrintView } from './print/PrintView';
 import {
   CompassIcon,
-  FuelIcon,
   GitHubIcon,
   ListIcon,
   MapIcon,
@@ -26,13 +25,13 @@ import { NARROW, useMediaQuery } from './ui/useMediaQuery';
 const CURRENT_KEY = 'navlog.current';
 const APP_TITLE = document.title;
 const LAYOUT_KEY = 'navlog.layout';
+const TAB_KEY = 'navlog.tab';
 
-/** Phone views. The print view is a fourth one, but comes from the route (see below). */
-type View = 'map' | 'navlog' | 'flight';
+/** Phone views. The print view is a third one, but comes from the route (see below). */
+type View = 'map' | 'table';
 const VIEWS: { id: View; label: string; icon: typeof MapIcon }[] = [
   { id: 'map', label: 'Map', icon: MapIcon },
-  { id: 'navlog', label: 'Navlog', icon: ListIcon },
-  { id: 'flight', label: 'Flight', icon: FuelIcon },
+  { id: 'table', label: 'Table', icon: ListIcon },
 ];
 /** Desktop layout: map above the table, or one of them on its own. The print view is the fourth. */
 type Layout = 'split' | 'map' | 'table';
@@ -45,6 +44,19 @@ const PRINT = { label: 'Print', title: 'The sheet as it will be printed', icon: 
 const loadLayout = (): Layout => {
   const v = localStorage.getItem(LAYOUT_KEY);
   return v === 'map' || v === 'table' ? v : 'split';
+};
+/** The tabs of the table part: the legs, and one for each group of the other flight data. */
+type Tab = 'legs' | FlightTab;
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'legs', label: 'Legs' },
+  { id: 'flight', label: 'Flight' },
+  { id: 'fuel', label: 'Fuel' },
+  { id: 'weather', label: 'Weather' },
+  { id: 'frequencies', label: 'Frequencies' },
+];
+const loadTab = (): Tab => {
+  const v = localStorage.getItem(TAB_KEY);
+  return TABS.find((t) => t.id === v)?.id ?? 'legs';
 };
 
 export function App() {
@@ -59,6 +71,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [view, setView] = useState<View>('map');
   const [layout, setLayout] = useState<Layout>(loadLayout);
+  const [tab, setTab] = useState<Tab>(loadTab);
   const [dataOpen, setDataOpen] = useState(false);
   // Closed, or open with the message the map opened it with (an OpenAIP key it needs or that was refused).
   const [settings, setSettings] = useState<{ error?: string } | null>(null);
@@ -96,6 +109,9 @@ export function App() {
   useEffect(() => {
     localStorage.setItem(LAYOUT_KEY, layout);
   }, [layout]);
+  useEffect(() => {
+    localStorage.setItem(TAB_KEY, tab);
+  }, [tab]);
 
   const create = () => {
     const n = newNavlog({ title: 'New flight', aircraftId: db.aircraft[0]?.id ?? null });
@@ -125,11 +141,11 @@ export function App() {
     fn();
   };
 
-  // On a phone the map, the table and the flight panel are separate views; on a desktop the map sits above the
-  // other two, unless the layout switch shows only one of them.
+  // On a phone the map and the table part are separate views; on a desktop the map sits above the
+  // table part, unless the layout switch shows only one of them. The table part has the same tabs
+  // in both layouts.
   const showMap = narrow ? view === 'map' : layout !== 'table';
-  const bottomView: Exclude<View, 'map'> = view === 'flight' ? 'flight' : 'navlog';
-  const showBottom = narrow ? view !== 'map' : layout !== 'map';
+  const showTable = narrow ? view === 'table' : layout !== 'map';
 
   return (
     <>
@@ -258,27 +274,23 @@ export function App() {
                     )}
                   </section>
                 )}
-                {showBottom && (
+                {showTable && (
                   <section className="table-section">
-                    {!narrow && (
-                      <nav className="tabs">
+                    <nav className="tabs" role="tablist" aria-label="Navlog part">
+                      {TABS.map(({ id, label }) => (
                         <button
+                          key={id}
                           type="button"
-                          className={bottomView === 'navlog' ? 'active' : ''}
-                          onClick={() => setView('navlog')}
+                          role="tab"
+                          aria-selected={tab === id}
+                          className={tab === id ? 'active' : ''}
+                          onClick={() => setTab(id)}
                         >
-                          Navlog
+                          {label}
                         </button>
-                        <button
-                          type="button"
-                          className={bottomView === 'flight' ? 'active' : ''}
-                          onClick={() => setView('flight')}
-                        >
-                          Flight &amp; fuel
-                        </button>
-                      </nav>
-                    )}
-                    {bottomView === 'navlog' ? (
+                      ))}
+                    </nav>
+                    {tab === 'legs' ? (
                       <NavlogTable
                         key={navlog.id}
                         navlog={navlog}
@@ -293,6 +305,7 @@ export function App() {
                       <FlightPanel
                         // As for the table: fields being edited belong to the navlog they were opened with.
                         key={navlog.id}
+                        tab={tab}
                         navlog={navlog}
                         aircraft={aircraft}
                         computed={computed!}

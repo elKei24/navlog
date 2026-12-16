@@ -42,6 +42,7 @@ const storage = {
   'navlog.current': navlogId,
   'navlog.theme': 'dark',
   'navlog.layout': 'split',
+  'navlog.tab': 'legs',
   'navlog.basemap': 'satellite',
   'navlog.labels': '1',
   'navlog.aero': openaipKey ? '1' : '0',
@@ -99,7 +100,7 @@ try {
     console.log(`wrote ${file}`);
   };
 
-  // Desktop: the map with a waypoint selected and the table below, the flight view, the
+  // Desktop: the map with a waypoint selected and the legs below, the flight tab, the
   // aircraft dialog.
   if (['desktop-map', 'desktop-flight', 'aircraft'].some(wanted)) {
     const context = await newContext(DESKTOP, 2);
@@ -109,7 +110,7 @@ try {
     await page.mouse.move(DESKTOP.width / 2, DESKTOP.height / 2);
     await mapIdle(page);
     if (wanted('desktop-map')) await shot('desktop-map', page);
-    await page.getByRole('button', { name: 'Flight & fuel' }).click();
+    await page.getByRole('tab', { name: 'Flight' }).click();
     if (wanted('desktop-flight')) await shot('desktop-flight', page);
     await page.getByRole('button', { name: 'Aircraft' }).click();
     await page.waitForTimeout(300);
@@ -129,7 +130,7 @@ try {
     await context.close();
   }
 
-  // The phone: the map, the table and the flight view side by side in one picture.
+  // The phone: the map, the legs and the fuel tab side by side in one picture.
   if (wanted('phone')) {
     const context = await newContext(PHONE, 3, true);
     const page = await open(context, '');
@@ -139,11 +140,12 @@ try {
     await page.locator('.maplibregl-ctrl-attrib-button').tap();
     await mapIdle(page);
     const views = [await page.screenshot()];
-    for (const view of ['Navlog', 'Flight']) {
-      await page.getByRole('navigation').getByRole('button', { name: view }).tap();
-      await page.waitForTimeout(300);
-      views.push(await page.screenshot());
-    }
+    await page.getByRole('navigation').getByRole('button', { name: 'Table' }).tap();
+    await page.waitForTimeout(300);
+    views.push(await page.screenshot());
+    await page.getByRole('tab', { name: 'Fuel' }).tap();
+    await page.waitForTimeout(300);
+    views.push(await page.screenshot());
     // Lay the three out in a page of their own, on the dark background of the app.
     const strip = await context.newPage();
     await strip.setViewportSize({
