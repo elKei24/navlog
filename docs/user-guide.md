@@ -29,7 +29,7 @@ Navlog comes in a light and a dark appearance and follows the system's choice. *
 
 The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
 
-On a large screen the map takes the upper part and the lower part shows either the **Navlog** table or the **Flight & fuel** view. The **Split / Map / Table / Print** switch next to the navlog list shows only the map or only the lower part when you want more room for one of them, or the [print view](#printing); the choice between the first three is remembered. On a phone, the map, the table, the flight view and the print view are four separate views with a navigation bar at the bottom.
+On a large screen the map takes the upper part and the table takes the lower part. The **Split / Map / Table / Print** switch next to the navlog list shows only the map or only the table when you want more room for one of them, or the [print view](#printing); the choice between the first three is remembered. The table part has five tabs: **Legs**, the navlog table itself, and **Flight**, **Fuel**, **Weather** and **Frequencies** for everything about the flight that is not a waypoint. The tab is remembered as well. On a phone, the map, the table and the print view are three separate views with a navigation bar at the bottom; the table view has the same five tabs.
 
 ## Aircraft
 
@@ -69,9 +69,9 @@ OpenAIP only serves this data with an API key, so the overlay needs your own: cr
 
 ### The navlog table
 
-![The flight view](screenshots/desktop-flight.jpg)
+![The Flight tab below the map](screenshots/desktop-flight.jpg)
 
-The table lists the same waypoints with the derived legs in between. The waypoint rows are where you type; the leg rows show what follows from it.
+The **Legs** tab lists the same waypoints with the derived legs in between. The waypoint rows are where you type; the leg rows show what follows from it.
 
 Per waypoint: name and note, the VOR ident and frequency to print next to it, the altitude, and the weather (wind direction and speed, temperature, QNH). The arrows at the right move a waypoint up or down the route, **×** deletes it. **Reverse route** turns the whole route around, and **+ Waypoint** appends one near the last.
 
@@ -97,18 +97,18 @@ Enter the weather you have, where you have it. Each of wind, temperature and QNH
 - **Temperature** is reduced to sea level with the ISA lapse rate at the altitude of the waypoint where it was entered, interpolated, and brought back to the altitude of the leg. The temperature at an airfield at 20 ft thus gives the right value for a leg at 3000 ft.
 - **QNH** is interpolated between the entries. QNH is already a sea-level value, so it needs no altitude correction; the pressure at the cruising altitude is derived from it.
 
-Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the **default weather** in the flight view applies. Its temperature is a sea-level value, like the QNH, and is brought to the altitude of each leg with the ISA lapse rate; a sea-level 20 °C gives 14 °C at 3000 ft. Leave it empty to use ISA at the leg altitude.
+Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the default weather of the **Weather** tab applies. Its temperature is a sea-level value, like the QNH, and is brought to the altitude of each leg with the ISA lapse rate; a sea-level 20 °C gives 14 °C at 3000 ft. Leave it empty to use ISA at the leg altitude.
 
 The weather of a leg is taken at the middle of the leg, at the mean altitude of the leg.
 
 ### Flight data and fuel
 
-The **Flight & fuel** view holds everything that is not a waypoint:
+The tabs next to **Legs** hold everything that is not a waypoint:
 
 - **Flight**: title, date, pilot, call sign (defaults to the aircraft's call sign, else its registration), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
 - **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
-- **Additional distance** is entered below the table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
-- **Default weather**, see above.
+- **Additional distance** is entered below the legs table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
+- **Weather**: the default weather, see above.
 - **Frequencies** in sections. A new navlog has one section each for the departure, the destination and the alternate; their titles follow those names unless you type your own. Add sections for en-route stations (FIS, a TMA, a CTR you cross), rename them and remove the ones you do not need. Each section is one column of the frequency box on the sheet, two side by side.
 
 The date matters: the magnetic variation is computed from the World Magnetic Model for the date of the flight.
@@ -168,6 +168,6 @@ To try the app with something in it, import [`examples/castellon-to-valencia.jso
 
 ## On a phone
 
-![The map, the navlog table and the flight view on a phone](screenshots/phone.jpg)
+![The map, the legs and the fuel plan on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table, the flight view and the print view are separate views, switched with the bar at the bottom. The menu behind the **☰** button holds the actions of the top bar. In the table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
+On a small screen the map, the table and the print view are separate views, switched with the bar at the bottom; the tabs at the top of the table view switch between the legs, the flight data, the fuel plan, the default weather and the frequencies. The menu behind the **☰** button holds the actions of the top bar. In the legs table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.

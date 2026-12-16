@@ -977,35 +977,22 @@ input.inherited::placeholder {
   background: var(--accent);
   border-radius: 2px 2px 0 0;
 }
+/* One tab of the table part: a single card, scrolling on its own. The forms stay a readable
+   width; the frequency sections take the whole width and line up in columns. */
 .flight-panel {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  grid-template-areas: 'flight fuel' 'flight weather' 'freq freq';
-  gap: 14px;
   padding: 14px;
   overflow: auto;
-  align-content: start;
-  align-items: start;
   background: var(--bg);
   flex: 1;
 }
-.card-flight {
-  grid-area: flight;
+.flight-panel > .card {
+  max-width: 760px;
 }
-.card-fuel {
-  grid-area: fuel;
+.panel-frequencies > .card {
+  max-width: none;
 }
-.card-weather {
-  grid-area: weather;
-}
-.card-freq {
-  grid-area: freq;
-}
-@media (max-width: 900px) {
-  .flight-panel {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'flight' 'fuel' 'weather' 'freq';
-  }
+.flight-panel > .card > .hint {
+  margin: 0;
 }
 .card {
   background: var(--panel);
@@ -1276,6 +1263,20 @@ input.inherited::placeholder {
   .main.narrow .table-section {
     flex: 1;
     min-height: 0;
+  }
+  /* The tab strip in one line, scrolling sideways should it not fit. */
+  .tabs {
+    flex: none;
+    gap: 0;
+    padding: 0 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs button {
+    flex: none;
+    margin-right: 4px;
+    padding: 10px 8px;
+    font-size: 14px;
   }
   .bottom-nav {
     display: flex;

@@ -97,17 +97,19 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `placeName.ts` | `inferPlaceName`: the nearest named feature in the loaded vector tiles, for naming new waypoints. |
 | `WaypointCard.tsx` | The editor for the selected waypoint over the map. |
 | `NavlogTable.tsx` | The table with the waypoint rows and the leg rows, including the CAS and variation overrides. |
-| `FlightPanel.tsx` | Flight data, fuel plan, default weather, frequencies. |
+| `FlightPanel.tsx` | The tabs of the table part other than the legs: flight data, fuel plan, default weather, frequencies. One section per tab. |
 | `AircraftDialog.tsx` | Aircraft list and form, with the deviation card. |
 | `DataDialog.tsx` | Export and import. |
 
-Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view) lives in `App`.
+Components are plain function components. State that must survive a reload lives in the store; UI state (selected waypoint, open dialog, current view and tab) lives in `App`.
+
+The table part is the same in both layouts: a tab strip with the legs table (`NavlogTable`) and the four sections of `FlightPanel`. On a desktop it is the lower pane of the split layout or the whole window; on a phone it is the table view. `App` keeps the tab in state and in `navlog.tab`.
 
 ### Routing
 
 Which navlog is open, and whether the print view is shown, is in the URL fragment: `#/<navlog id>` and `#/<navlog id>/print`. It is the fragment and not the path because GitHub Pages serves static files and would answer a deeper path with a 404. `src/ui/route.ts` has the pure `parseRoute` and `formatRoute` (tested), `useRoute()` for `App`, and `navigate()`, which pushes a history entry, or replaces the current one with `{ replace: true }`.
 
-`App` derives the navlog and the print view from the route instead of keeping them in state. The print view is the fourth entry of the desktop layout switch and of the phone bottom navigation, but unlike the other three it is not kept in state or localStorage: choosing it navigates to the `/print` route, choosing another one navigates back, so the browser's Back button leaves the print view. A URL without a navlog falls back to `navlog.current` and is then rewritten to name that navlog. A URL that names a navlog the browser does not have shows a notice and no other navlog in its place. `App` also sets `document.title` to the navlog's title, which names bookmarks and the PDF. To make more of the UI state linkable, add it to `Route`.
+`App` derives the navlog and the print view from the route instead of keeping them in state. The print view is the fourth entry of the desktop layout switch and the third of the phone bottom navigation, but unlike the others it is not kept in state or localStorage: choosing it navigates to the `/print` route, choosing another one navigates back, so the browser's Back button leaves the print view. A URL without a navlog falls back to `navlog.current` and is then rewritten to name that navlog. A URL that names a navlog the browser does not have shows a notice and no other navlog in its place. `App` also sets `document.title` to the navlog's title, which names bookmarks and the PDF. To make more of the UI state linkable, add it to `Route`.
 
 ## Data model and storage
 
@@ -117,7 +119,7 @@ The whole database is one JSON object in localStorage under the key `navlog.db`:
 { "version": 1, "aircraft": [ ... ], "navlogs": [ ... ] }
 ```
 
-A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels`, `navlog.aero`, `navlog.openaipKey` (the user's OpenAIP key, which is not part of an export) and `navlog.theme` (`light` or `dark`; absent while the system's choice is followed).
+A few UI preferences have keys of their own: `navlog.current` (the navlog that was open last, for URLs that name none), `navlog.layout` (the desktop split/map/table switch), `navlog.tab` (the tab of the table part), `navlog.mapview` (centre and zoom), `navlog.basemap`, `navlog.labels`, `navlog.aero`, `navlog.openaipKey` (the user's OpenAIP key, which is not part of an export) and `navlog.theme` (`light` or `dark`; absent while the system's choice is followed).
 
 A navlog holds its waypoints inline, in route order. A waypoint has a position, an optional altitude (`null` means inherited), optional weather values, and optional CAS and variation overrides for the leg that starts there. A navlog refers to its aircraft by id.
 
@@ -195,7 +197,7 @@ The kneeboard sheet is two grid columns with a gutter for the fold; its route st
 
 ## Phone layout
 
-`useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map, the table and the flight view are separate views with a bottom navigation, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
+`useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map and the table part are separate views with a bottom navigation (the print view is the third), the tab strip of the table part scrolls sideways, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
 
 ## Linting and formatting
 
@@ -214,7 +216,7 @@ npm test
 Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and the model are covered; of the components, only the map-free parts of the OpenAIP overlay are.
 
 - `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
-- `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The sample values in empty form fields (`src/model/placeholders.ts`) are taken from this flight, and the test checks that they still match. The screenshots in `docs/screenshots/` show this flight. `npm run screenshots` (`scripts/screenshots.mjs`) retakes them: it starts the dev server, loads the flight into a headless Google Chrome through `playwright-core` (set `CHROME` to use another Chromium binary) and writes the JPEGs. They use the dark appearance and satellite imagery with the OpenAIP overlay, which takes the key from `OPENAIP_TOKEN` or the `.env` file (see below); without a key the map is taken without the overlay. 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the three phone views, and the `.sheet` element for the two print layouts. Retake them whenever a change alters what they show, and look at the result: the script does not notice a dialog in the way or a map that has not finished loading.
+- `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The sample values in empty form fields (`src/model/placeholders.ts`) are taken from this flight, and the test checks that they still match. The screenshots in `docs/screenshots/` show this flight. `npm run screenshots` (`scripts/screenshots.mjs`) retakes them: it starts the dev server, loads the flight into a headless Google Chrome through `playwright-core` (set `CHROME` to use another Chromium binary) and writes the JPEGs. They use the dark appearance and satellite imagery with the OpenAIP overlay, which takes the key from `OPENAIP_TOKEN` or the `.env` file (see below); without a key the map is taken without the overlay. 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the phone (the map, the legs and the fuel tab), and the `.sheet` element for the two print layouts. Retake them whenever a change alters what they show, and look at the result: the script does not notice a dialog in the way or a map that has not finished loading.
 - `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link.
 - `aeroLayers.test.ts` validates the overlay's layers against the MapLibre style specification (`@maplibre/maplibre-gl-style-spec`, so a typo in an expression fails here and not in the browser), and checks the key check and the details popup text with fake responses and features. `aeroLayers.live.test.ts` runs against the live OpenAIP service: the key is accepted, a wrong or missing one is turned down, and a tile over Munich still has the source-layers and properties the style reads. It needs an OpenAIP key in `OPENAIP_TOKEN`, from the environment or from a `.env` file at the root (ignored by git, `vite.config.ts` loads it), and is skipped without one. For a visual check of a change, run the dev server and look at it, on a narrow window too. For a scripted look, including touch on the phone views, start from `scripts/screenshots.mjs`.
 
