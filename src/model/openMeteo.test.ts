@@ -1,13 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FT_PER_M } from '../nav/forecast';
 import { newNavlog, newWaypoint } from './factory';
 import {
+  FETCH_TIMEOUT_MS,
+  fetchForecast,
+  fetchForecastRetrying,
+  ForecastError,
   forecastInputs,
   forecastMatches,
   forecastPoint,
   forecastUrl,
   LEVELS,
   parseForecast,
+  retryDelayMs,
 } from './openMeteo';
 
 const inputs = [
@@ -165,5 +170,139 @@ describe('a stored forecast', () => {
     expect(forecastPoint(forecast(), n, a!)?.waypointId).toBe('a');
     expect(forecastPoint(forecast(), n, { ...b!, altitude: 3000 })).toBeUndefined();
     expect(forecastPoint(null, n, a!)).toBeUndefined();
+  });
+});
+
+describe('fetching', () => {
+  const date = '2026-04-18';
+  const good = () => Response.json([location(0, 2), location(0, 2)]);
+  const limited = () =>
+    Response.json(
+      { error: true, reason: 'Minutely API request limit exceeded.' },
+      { status: 429, headers: { 'Retry-After': '8' } },
+    );
+  /** A request that gets no answer: it ends only when it is aborted, as in a browser. */
+  const silent = (_url: string, init?: RequestInit) =>
+    new Promise<Response>((_, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(init.signal!.reason as Error));
+    });
+  const fetchMock = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>();
+  const failure = (p: Promise<unknown>) =>
+    p.then(
+      () => expect.unreachable('the fetch should fail'),
+      (e: unknown) => e as ForecastError,
+    );
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', fetchMock);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    fetchMock.mockReset();
+  });
+
+  it('gives the forecast of a good answer', async () => {
+    fetchMock.mockResolvedValue(good());
+    const f = await fetchForecast(inputs, date);
+    expect(f.points.map((p) => p.waypointId)).toEqual(['a', 'b']);
+  });
+
+  it('says when to ask again after a 429', async () => {
+    fetchMock.mockResolvedValue(limited());
+    const e = await failure(fetchForecast(inputs, date));
+    expect(e).toBeInstanceOf(ForecastError);
+    expect(e.message).toBe('Minutely API request limit exceeded.');
+    expect(e.retryable).toBe(true);
+    expect(e.retryAfterMs).toBe(8000);
+  });
+
+  it('takes a server error and a lost connection as passing, a refused request as final', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 503 }));
+    expect(await failure(fetchForecast(inputs, date))).toMatchObject({
+      message: 'Open-Meteo answered 503',
+      retryable: true,
+    });
+    fetchMock.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    expect(await failure(fetchForecast(inputs, date))).toMatchObject({
+      message: 'No connection to Open-Meteo',
+      retryable: true,
+    });
+    fetchMock.mockResolvedValueOnce(
+      Response.json({ error: true, reason: 'The date is out of range' }, { status: 400 }),
+    );
+    expect(await failure(fetchForecast(inputs, date))).toMatchObject({
+      message: 'The date is out of range',
+      retryable: false,
+    });
+    fetchMock.mockResolvedValueOnce(Response.json([location(0, 2)]));
+    expect(await failure(fetchForecast(inputs, date))).toMatchObject({ retryable: false });
+  });
+
+  it('gives up on a request without an answer', async () => {
+    fetchMock.mockImplementation(silent);
+    const e = failure(fetchForecast(inputs, date));
+    await vi.advanceTimersByTimeAsync(FETCH_TIMEOUT_MS);
+    expect(await e).toMatchObject({ message: 'Open-Meteo did not answer', retryable: true });
+    expect(fetchMock.mock.calls[0]![1]!.signal!.aborted).toBe(true);
+  });
+
+  it('passes an abort on as it is', async () => {
+    fetchMock.mockImplementation(silent);
+    const controller = new AbortController();
+    const e = failure(fetchForecast(inputs, date, controller.signal));
+    controller.abort();
+    expect(await e).not.toBeInstanceOf(ForecastError);
+  });
+
+  it('waits longer after each failure, and at least as long as the server asks', () => {
+    expect(retryDelayMs(1)).toBe(5_000);
+    expect(retryDelayMs(2)).toBe(15_000);
+    expect(retryDelayMs(3)).toBe(60_000);
+    expect(retryDelayMs(4)).toBe(300_000);
+    expect(retryDelayMs(20)).toBe(300_000);
+    expect(retryDelayMs(1, 8_000)).toBe(9_000);
+    expect(retryDelayMs(1, 1_000)).toBe(5_000);
+    expect(retryDelayMs(1, 3_600_000)).toBe(3_601_000);
+  });
+
+  it('asks again after a 429 until the forecast is there', async () => {
+    fetchMock.mockResolvedValueOnce(limited()).mockImplementationOnce(silent);
+    fetchMock.mockResolvedValueOnce(good());
+    const failures: string[] = [];
+    const result = fetchForecastRetrying(inputs, date, undefined, (m) => failures.push(m));
+    await vi.advanceTimersByTimeAsync(8_999);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(failures).toEqual(['Minutely API request limit exceeded.']);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    await vi.advanceTimersByTimeAsync(FETCH_TIMEOUT_MS + retryDelayMs(2));
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(failures).toEqual(['Minutely API request limit exceeded.', 'Open-Meteo did not answer']);
+    expect((await result).points).toHaveLength(2);
+  });
+
+  it('does not repeat a request that was refused', async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({ reason: 'The date is out of range' }, { status: 400 }),
+    );
+    const onFailure = vi.fn();
+    const e = await failure(fetchForecastRetrying(inputs, date, undefined, onFailure));
+    expect(e.message).toBe('The date is out of range');
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(onFailure).not.toHaveBeenCalled();
+  });
+
+  it('stops asking when it is aborted while it waits', async () => {
+    fetchMock.mockResolvedValue(limited());
+    const controller = new AbortController();
+    const e = failure(fetchForecastRetrying(inputs, date, controller.signal, () => {}));
+    await vi.advanceTimersByTimeAsync(1_000);
+    controller.abort();
+    expect(await e).not.toBeInstanceOf(ForecastError);
+    await vi.advanceTimersByTimeAsync(3_600_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 });

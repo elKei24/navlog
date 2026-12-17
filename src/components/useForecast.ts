@@ -3,7 +3,7 @@
 
 import { useEffect, useReducer, useState } from 'react';
 import {
-  fetchForecast,
+  fetchForecastRetrying,
   forecastInputs,
   forecastMatches,
   MAX_AGE_MS,
@@ -46,15 +46,17 @@ export function useForecast(navlog: Navlog | undefined, enabled: boolean): Forec
   const [fetching, setFetching] = useState<{ key: string; error?: string } | null>(null);
   const [attempt, refresh] = useReducer((n: number) => n + 1, 0);
   // Bumped now and then, so that an old forecast is fetched again, and when the app comes back
-  // into view, which also picks up a fetch that failed while it was away.
+  // into view or online, which fetches at once what failed while it was away.
   const [tick, bump] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
     const timer = setInterval(bump, TICK_MS);
     const onVisible = () => document.visibilityState === 'visible' && bump();
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', bump);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', bump);
     };
   }, []);
 
@@ -80,14 +82,15 @@ export function useForecast(navlog: Navlog | undefined, enabled: boolean): Forec
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setFetching({ key });
-      fetchForecast(request.inputs, request.date, controller.signal).then(
+      const failed = (error: string) => setFetching({ key, error });
+      fetchForecastRetrying(request.inputs, request.date, controller.signal, failed).then(
         (f) => {
           actions.saveForecast(request.id, f);
           setFetching(null);
         },
         (e: unknown) => {
           if (controller.signal.aborted) return;
-          setFetching({ key, error: e instanceof Error ? e.message : String(e) });
+          failed(e instanceof Error ? e.message : String(e));
         },
       );
     }, DEBOUNCE_MS);
