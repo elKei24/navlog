@@ -88,6 +88,10 @@ try {
       if (isForecast(r)) console.warn(`Open-Meteo request failed: ${r.failure()?.errorText}`);
     });
     const page = await context.newPage();
+    page.on('pageerror', (e) => console.warn(`Page error: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.warn(`Console error: ${m.text()}`);
+    });
     await page.goto(`${base}#/${navlogId}${hash}`);
     return page;
   };
@@ -106,8 +110,18 @@ try {
   };
   const marker = (page, index) => page.locator('.wp-marker').nth(index);
   // An empty weather field shows the forecast in italics once it is there.
-  const forecastFetched = (page) =>
-    page.locator('input.forecast').first().waitFor({ timeout: 20_000 });
+  const forecastFetched = async (page) => {
+    try {
+      await page.locator('input.forecast').first().waitFor({ timeout: 20_000 });
+    } catch (e) {
+      const stored = await page.evaluate(() => {
+        const n = JSON.parse(localStorage.getItem('navlog.db') ?? '{}').navlogs?.[0];
+        return JSON.stringify({ date: n?.date, etd: n?.etd, forecast: n?.forecast }).slice(0, 1500);
+      });
+      console.warn(`No forecast in the table. Stored: ${stored}`);
+      throw e;
+    }
+  };
   const shot = async (name, pageOrLocator, options = {}) => {
     const file = join(out, `${name}.jpg`);
     await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });
