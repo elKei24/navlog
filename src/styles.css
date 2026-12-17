@@ -1041,29 +1041,13 @@ input.forecast::placeholder {
   color: var(--text);
   font-style: italic;
 }
-/* The date and the ETD share two cells of the flight form, side by side. */
-.field-pair {
-  grid-column: span 2;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px 12px;
-  min-width: 0;
-}
-.field-pair label {
-  min-width: 0;
-}
-.field-pair input {
-  min-width: 0;
-  width: 100%;
-}
-/* The forecast line above the legs table: what was fetched when, and the button to fetch again. */
+/* The forecast line of the settings: what was fetched when, and the button to fetch again. */
 .forecast-status {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 10px;
-  margin: 0;
-  padding: 2px 12px 6px;
+  margin: 8px 0 0;
   font-size: 13px;
 }
 .forecast-status .error {

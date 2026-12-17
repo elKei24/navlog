@@ -308,7 +308,6 @@ export function App() {
                         aircraft={aircraft}
                         aircraftList={db.aircraft}
                         computed={computed!}
-                        forecast={forecast}
                         selectedId={selectedId}
                         onSelect={setSelectedId}
                         onChange={actions.saveNavlog}
@@ -374,6 +373,9 @@ export function App() {
         onAeroKeyChange={aeroKeyChanged}
         forecastEnabled={forecastEnabled}
         onForecastEnabledChange={changeForecastEnabled}
+        forecast={forecast}
+        navlog={navlog}
+        computed={computed}
       />
     </>
   );

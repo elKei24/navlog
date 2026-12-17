@@ -60,18 +60,12 @@ function FlightSection({ navlog, aircraft, set }: SectionProps) {
         <Field label="Title" help="title">
           <TextField value={navlog.title} onCommit={(v) => set({ title: v })} />
         </Field>
-        <div className="field-pair">
-          <Field label="Date" help="date">
-            <input
-              type="date"
-              value={navlog.date}
-              onChange={(e) => set({ date: e.target.value })}
-            />
-          </Field>
-          <Field label="ETD (UTC)" help="etd">
-            <input type="time" value={navlog.etd} onChange={(e) => set({ etd: e.target.value })} />
-          </Field>
-        </div>
+        <Field label="Date" help="date">
+          <input type="date" value={navlog.date} onChange={(e) => set({ date: e.target.value })} />
+        </Field>
+        <Field label="ETD (UTC)" help="etd">
+          <input type="time" value={navlog.etd} onChange={(e) => set({ etd: e.target.value })} />
+        </Field>
         <Field label="Pilot" help="pilot">
           <TextField value={navlog.pilot} onCommit={(v) => set({ pilot: v })} />
         </Field>

@@ -1,4 +1,4 @@
-// The line above the legs table on the forecast: switched off, being fetched, fetched when, or what went wrong.
+// The line in the settings on the forecast of the open navlog: being fetched, fetched when, or what went wrong, with the button to fetch again.
 
 import type { ReactNode } from 'react';
 import type { Computed } from '../model/compute';
@@ -13,18 +13,16 @@ export function ForecastLine({
   computed,
   forecast,
 }: {
-  navlog: Navlog;
-  computed: Computed;
+  navlog: Navlog | undefined;
+  computed: Computed | null;
   forecast: ForecastStatus;
 }) {
   const { state, refresh } = forecast;
+  if (!navlog || !computed || state.status === 'off') return null;
   const fetched = navlog.forecast;
   const applied = computed.waypoints.some((w) => w.forecast !== undefined);
   let text: ReactNode;
   switch (state.status) {
-    case 'off':
-      text = 'The automatic forecast is switched off in the settings.';
-      break;
     case 'idle':
       text = 'The forecast is fetched once the route has waypoints and the flight a date.';
       break;
@@ -47,7 +45,7 @@ export function ForecastLine({
       break;
   }
   const noEtd =
-    state.status !== 'off' && fetched && !navlog.etd
+    fetched && !navlog.etd
       ? ' Enter the ETD in the Flight tab to use it: the forecast is taken for the planned time at each waypoint.'
       : '';
   const partial =
@@ -61,7 +59,7 @@ export function ForecastLine({
         {noEtd}
         {partial}
       </span>
-      {state.status !== 'off' && state.status !== 'idle' && (
+      {state.status !== 'idle' && (
         <button type="button" onClick={refresh} disabled={state.status === 'loading'}>
           {state.status === 'error' ? 'Retry' : 'Fetch again'}
         </button>

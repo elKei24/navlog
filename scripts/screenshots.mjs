@@ -96,9 +96,9 @@ try {
     await page.waitForTimeout(500);
   };
   const marker = (page, index) => page.locator('.wp-marker').nth(index);
-  // The forecast line above the legs says "fetched" once the forecast is there.
+  // An empty weather field shows the forecast in italics once it is there.
   const forecastFetched = (page) =>
-    page.locator('.forecast-status', { hasText: 'fetched' }).waitFor({ timeout: 20_000 });
+    page.locator('input.forecast').first().waitFor({ timeout: 20_000 });
   const shot = async (name, pageOrLocator, options = {}) => {
     const file = join(out, `${name}.jpg`);
     await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });

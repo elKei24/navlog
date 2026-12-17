@@ -152,7 +152,7 @@ export const HELP = {
   },
   etd: {
     title: 'Estimated time of departure (UTC)',
-    text: 'The planned take-off time in UTC, printed next to the date. From it and the times of the legs, each waypoint gets a planned time, and the weather forecast is taken for that time at each waypoint. Without an ETD the forecast is fetched but not used.',
+    text: 'The planned take-off time in UTC, printed next to the date. From it and the times of the legs, each waypoint gets a planned time, and the weather forecast is taken for that time at each waypoint. Without an ETD the forecast is fetched but not used; the settings say so.',
   },
   pilot: { title: 'Pilot', text: 'Printed in the header of the sheet.' },
   callsign: {
@@ -216,7 +216,7 @@ export const HELP = {
     title: 'Margin',
     text: 'The fuel on board minus the fuel required, and the minutes it lasts at the cruise fuel flow. Red when it is negative: the fuel on board is not enough for this plan.',
   },
-  // The forecast line of the legs tab.
+  // The forecast line of the settings.
   forecast: {
     title: 'Weather forecast',
     text: 'The forecast from Open-Meteo for the waypoints of the route: wind and temperature at the altitude of each waypoint and the mean sea-level pressure as QNH, for the planned time there. It is fetched when the route, the altitudes or the date change, and again when it is older than an hour. Where you enter a value at a waypoint, yours is used; where neither is there, the legs fly in calm air of the standard atmosphere. The automatic forecast can be switched off in the settings.',

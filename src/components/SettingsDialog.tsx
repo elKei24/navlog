@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { install, useCanInstall } from '../pwa';
 import { ThemeField } from './ThemeField';
+import type { Computed } from '../model/compute';
+import type { Navlog } from '../model/types';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
+import { ForecastLine } from './ForecastLine';
+import type { ForecastStatus } from './useForecast';
 
 interface Props {
   open: boolean;
@@ -13,6 +17,10 @@ interface Props {
   /** Whether the forecast is fetched from Open-Meteo, and the switch for it. */
   forecastEnabled: boolean;
   onForecastEnabledChange: (on: boolean) => void;
+  /** The forecast of the open navlog, for its status line and the button to fetch again. */
+  forecast: ForecastStatus;
+  navlog: Navlog | undefined;
+  computed: Computed | null;
 }
 
 /** The settings that are not about one navlog: the appearance, the install button, the forecast and the user's own OpenAIP API key. */
@@ -23,6 +31,9 @@ export function SettingsDialog({
   onAeroKeyChange,
   forecastEnabled,
   onForecastEnabledChange,
+  forecast,
+  navlog,
+  computed,
 }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
@@ -119,6 +130,7 @@ export function SettingsDialog({
             the flight are sent there, nothing else; the answer is stored with the navlog. Switch it
             off to keep the route on this device and enter the weather yourself.
           </p>
+          <ForecastLine navlog={navlog} computed={computed} forecast={forecast} />
         </section>
         <section className="settings-section">
           <h3>Aeronautical data</h3>

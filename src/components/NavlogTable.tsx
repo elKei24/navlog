@@ -21,15 +21,12 @@ import {
 import { HELP, legHelp, type HelpKey, type LegContext } from '../model/help';
 import { NumField, TextField } from '../ui/fields';
 import { Field, help, helpText, HelpIcon } from '../ui/help';
-import { ForecastLine } from './ForecastLine';
-import type { ForecastStatus } from './useForecast';
 
 interface Props {
   navlog: Navlog;
   aircraft: Aircraft | undefined;
   aircraftList: Aircraft[];
   computed: Computed;
-  forecast: ForecastStatus;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onChange: (navlog: Navlog) => void;
@@ -68,7 +65,6 @@ export function NavlogTable({
   aircraft,
   aircraftList,
   computed,
-  forecast,
   selectedId,
   onSelect,
   onChange,
@@ -130,7 +126,6 @@ export function NavlogTable({
           + Waypoint
         </button>
       </div>
-      <ForecastLine navlog={navlog} computed={computed} forecast={forecast} />
       {computed.legs.some((l) => l.altitudeWarning) && (
         <ul className="warnings" role="status">
           {computed.legs.map(
