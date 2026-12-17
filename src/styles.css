@@ -322,7 +322,6 @@ th[data-help] > span {
   background: var(--panel);
   color: var(--text);
   border-bottom: 1px solid var(--border);
-  flex-wrap: wrap;
   position: relative;
   z-index: 10;
 }
@@ -339,8 +338,15 @@ th[data-help] > span {
 .topbar h1 .title-text {
   color: var(--text);
 }
+.topbar > *,
+.topbar .actions > * {
+  flex-shrink: 0;
+}
+/* The one item that gives way when the row is short: the browser cuts off the title. */
 .topbar select {
+  flex-shrink: 1;
   max-width: 40vw;
+  min-width: 8em;
   font-weight: 500;
 }
 .topbar .actions {
@@ -1374,39 +1380,20 @@ input.forecast::placeholder {
   color: var(--ok);
 }
 
-/* Phones: one view at a time, a bottom navigation and a collapsible menu. */
-@media (max-width: 800px) {
-  input,
-  select,
-  textarea {
-    font-size: 16px;
-  } /* keeps iOS from zooming into focused fields */
-  .topbar {
-    gap: 8px;
-    padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
-    flex-wrap: nowrap;
-  }
-  .topbar h1 {
-    margin-right: 0;
-  }
-  .title-text {
-    display: none;
-  }
-  .topbar select {
-    flex: 1;
-    max-width: none;
-    min-width: 0;
-  }
+/* Below this width the buttons of the top bar do not fit in one row with some fonts, so they move
+   into the menu, as on a phone. */
+@media (max-width: 1440px) {
   .menu-toggle {
     display: inline-flex;
     align-items: center;
     padding: 5px 8px;
+    margin-left: auto;
   }
   .topbar .actions {
     display: none;
     position: absolute;
     right: 10px;
-    top: calc(50px + env(safe-area-inset-top));
+    top: 100%;
     z-index: 20;
     flex-direction: column;
     gap: 4px;
@@ -1442,6 +1429,29 @@ input.forecast::placeholder {
   }
   .topbar .actions .repo-link .version {
     margin-left: auto;
+  }
+}
+
+/* Phones: one view at a time and a bottom navigation. */
+@media (max-width: 800px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  } /* keeps iOS from zooming into focused fields */
+  .topbar {
+    padding: calc(8px + env(safe-area-inset-top)) 10px 8px;
+  }
+  .topbar h1 {
+    margin-right: 0;
+  }
+  .title-text {
+    display: none;
+  }
+  .topbar select {
+    flex: 1;
+    max-width: none;
+    min-width: 0;
   }
   .main.narrow .map-section {
     flex: 1;
