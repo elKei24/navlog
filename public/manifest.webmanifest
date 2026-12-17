@@ -1,0 +1,24 @@
+{
+  "name": "Navlog",
+  "short_name": "Navlog",
+  "description": "A VFR navigation log in the browser. Plan the route on a map, enter the weather, print the log.",
+  "id": "/navlog/",
+  "start_url": "/navlog/",
+  "scope": "/navlog/",
+  "display": "standalone",
+  "lang": "en",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["navigation", "productivity", "utilities"],
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Developer guide
 
-Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLibre GL JS for the map, and the browser's localStorage for the data. It is built and deployed to GitHub Pages by GitHub Actions.
+Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLibre GL JS for the map, and the browser's localStorage for the data. It is built and deployed to GitHub Pages by GitHub Actions. A service worker keeps the built app on the device, so that it works offline and can be installed as an app.
 
 ## Contents
 
@@ -12,6 +12,7 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 - [Dark mode](#dark-mode)
 - [Printing](#printing)
 - [Phone layout](#phone-layout)
+- [Offline and installation](#offline-and-installation)
 - [Linting and formatting](#linting-and-formatting)
 - [Tests](#tests)
 - [Continuous integration, releases and deployment](#continuous-integration-releases-and-deployment)
@@ -30,8 +31,9 @@ npm run lint       # oxlint, and oxfmt --check for the formatting
 npm run format     # oxfmt, rewrites the files
 npm test           # vitest run
 npm run build      # production build into dist/
-npm run preview    # serves dist/ at http://localhost:4173/navlog/
+npm run preview    # serves dist/ at http://localhost:4173/navlog/, with the service worker
 npm run check      # typecheck, lint, tests and build in one go; CI runs the same
+npm run icons      # renders the app icon to the PNGs in public/, see below
 ```
 
 The app is served under `/navlog/` (the `base` in `vite.config.ts`) because that is its path on GitHub Pages. The build puts MapLibre, about 1.1 MB minified and most of the bundle, in its own chunk so that its hash only changes when the dependency is bumped and returning users download only the app chunk on a release.
@@ -41,10 +43,13 @@ In the dev build the map instance is exposed as `window.__map`, which is handy f
 ## How the code is organised
 
 ```
-index.html              entry page, favicon
-src/main.tsx            mounts <App>
+index.html              entry page, links to the icon and the web app manifest
+public/                 the web app manifest and the icons, copied into the build as they are
+src/main.tsx            mounts <App>, registers the service worker
 src/App.tsx             top bar, views, dialogs
 src/styles.css          the app's styles, including the phone layout
+src/pwa.ts              the app's side of offline and installation: registration, updates, the install prompt
+src/sw.ts               the service worker, compiled to sw.js by a plugin in vite.config.ts
 src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
@@ -52,6 +57,7 @@ src/print/              the print view and the print layouts
 src/ui/                 small shared pieces: input fields, icons, a media-query hook, the route, the theme
 docs/                   this documentation and the screenshots
 examples/               an example flight to import, the one in the screenshots
+scripts/                retakes the screenshots, renders the icons
 .github/workflows/      CI, release and Pages deployment, Renovate
 .releaserc.json         which commits release, and what the release notes list
 .oxlintrc.json          linter configuration
@@ -199,6 +205,17 @@ The kneeboard sheet is two grid columns with a gutter for the fold; its route st
 
 `useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map and the table part are separate views with a bottom navigation (the print view is the third), the tab strip of the table part scrolls sideways, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
 
+## Offline and installation
+
+The app is a progressive web app: a web app manifest makes it installable, and a service worker keeps a copy of the build on the device, so that the installed app, or the page in a browser that has opened it once, starts without a connection. Nothing of this touches the data, which is in localStorage either way, and nothing is sent anywhere. The map tiles come from other origins and are not cached: offline, the map stays empty and everything else works.
+
+- `public/manifest.webmanifest` is the manifest, linked from `index.html` together with the Apple touch icon and the favicon. It names the app, starts it at `/navlog/` (its `scope`, `start_url` and `id` are the same as the `base` in `vite.config.ts`, which `pwa.test.ts` checks) and asks for a window of its own (`standalone`). The icons are the compass of the favicon: `public/icon.svg` is the source, and `npm run icons` (`scripts/icons.mjs`) renders it to the PNGs next to it with a headless Chrome, like the screenshot script: `icon-192.png` and `icon-512.png` as it is, and `icon-maskable-512.png` and `apple-touch-icon.png` filled to the edge with the drawing in the central 80 %, because Android and iOS cut their own shape out of those. Commit the PNGs after changing the SVG; the build does not render them.
+- `src/sw.ts` is the service worker. It is not part of the page's bundle: the `serviceWorker` plugin in `vite.config.ts` compiles it on its own and writes it to `dist/sw.js`, with two constants filled in from the build: the list of every file of the build (the chunks, the stylesheets, the MapLibre worker, and the files of `public/`), with the base `/navlog/` standing for `index.html`, and a cache name made of a hash of that list and of the page. On install the worker fetches the whole list into a cache of that name, so that the app is complete offline from the first visit on. On fetch it answers every navigation within its scope with the cached page (the navlog is in the URL fragment, which a service worker never sees) and everything else from the cache, ignoring the `Vary` header, since nothing in the build varies with the request and the preview server's `Vary: Origin` would otherwise keep the page's CORS requests for its own scripts from matching. Requests to other origins, the map tiles, pass it by. The file has the few worker types it needs declared inline, because the project is compiled with the DOM typings and the two libs cannot be mixed.
+- A new build gives a new `sw.js` (the file list or the hash differs), which the browser notices when it checks for one: on each visit, and here also whenever the app comes back into view (`registration.update()` on `visibilitychange`). The new worker installs beside the running one and fills its own cache, then waits: it does not take over by itself, so that an open page keeps every file of the build it was loaded with. `src/pwa.ts` notices the waiting worker and `App` shows an **Update** button in the top bar (in the menu on a phone). The button sends `SKIP_WAITING` to the worker, which activates, deletes the other `navlog-*` caches and claims every open page; each page reloads on `controllerchange`, which is safe because everything the user typed is already in localStorage. The very first worker also claims the page, which is no reason to reload it, so `pwa.ts` reloads only a page that had a controller when it started.
+- Chromium-based browsers fire `beforeinstallprompt` when the app may be installed; `pwa.ts` keeps the event and `SettingsDialog` shows an **Install Navlog** button while it has one, or otherwise says where the browser's own menu has the installation. `isInstalled()` reads the `display-mode` media query to tell the installed app from a tab.
+
+The worker exists in the production build only: the dev server has no file list to give it, and a worker would get in the way of hot reloading. To try it, run `npm run build` and `npm run preview`, and look at _Application → Service workers_ and _Cache storage_ in the browser's developer tools; _Offline_ in the _Network_ panel simulates the loss of the connection. Mind that a worker registered from the preview stays registered for `localhost:4173` until it is unregistered there. `pwa.test.ts` checks the manifest, the icons and the links in the page; the worker itself only runs in a browser, and the plugin that emits it is exercised by the build.
+
 ## Linting and formatting
 
 [oxlint](https://oxc.rs/docs/guide/usage/linter) and [oxfmt](https://oxc.rs/docs/guide/usage/formatter) come from the oxc project that Vite and Vitest are built on. `npm run lint` runs both, `npm run format` rewrites the files.
@@ -218,6 +235,7 @@ Vitest runs every `src/**/*.test.ts` and `*.test.tsx`. The navigation maths and 
 - `upgrade.test.ts` checks `upgradeNavlog` against `upgrade.fixtures.ts`: navlogs as earlier versions of the app stored them, frozen as JSON. Every field of a fresh navlog has to come out of the upgrade with a compatible type, so a field added to `Navlog` without an upgrade fails here. When the stored shape changes, add a fixture of the shape before the change.
 - `examples.test.ts` imports `examples/castellon-to-valencia.json` and computes it: the file has the shape the app stores today, and the flight has its aircraft and enough fuel. Add a new field of the data model to the file as well. The sample values in empty form fields (`src/model/placeholders.ts`) are taken from this flight, and the test checks that they still match. The screenshots in `docs/screenshots/` show this flight. `npm run screenshots` (`scripts/screenshots.mjs`) retakes them: it starts the dev server, loads the flight into a headless Google Chrome through `playwright-core` (set `CHROME` to use another Chromium binary) and writes the JPEGs. They use the dark appearance and satellite imagery with the OpenAIP overlay, which takes the key from `OPENAIP_TOKEN` or the `.env` file (see below); without a key the map is taken without the overlay. 1280 × 800 at 2× for the desktop, 390 × 664 at 3× for the phone (the map, the legs and the fuel tab), and the `.sheet` element for the two print layouts. Retake them whenever a change alters what they show, and look at the result: the script does not notice a dialog in the way or a map that has not finished loading.
 - `store.test.ts` runs the localStorage store against an in-memory storage: loading and upgrading stored data, the fallback on unreadable data, saving, deleting, merging imports and the aircraft link.
+- `pwa.test.ts` checks that the web app manifest, the icons in `public/` and the links in `index.html` agree with each other, see [Offline and installation](#offline-and-installation).
 - `aeroLayers.test.ts` validates the overlay's layers against the MapLibre style specification (`@maplibre/maplibre-gl-style-spec`, so a typo in an expression fails here and not in the browser), and checks the key check and the details popup text with fake responses and features. `aeroLayers.live.test.ts` runs against the live OpenAIP service: the key is accepted, a wrong or missing one is turned down, and a tile over Munich still has the source-layers and properties the style reads. It needs an OpenAIP key in `OPENAIP_TOKEN`, from the environment or from a `.env` file at the root (ignored by git, `vite.config.ts` loads it), and is skipped without one. For a visual check of a change, run the dev server and look at it, on a narrow window too. For a scripted look, including touch on the phone views, start from `scripts/screenshots.mjs`.
 
 ## Continuous integration, releases and deployment

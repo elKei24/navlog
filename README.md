@@ -21,6 +21,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 - **Print to PDF.** An A4 landscape sheet in the layout of the traditional form, with room for the actual times, or a kneeboard sheet reduced to what is needed in flight.
 - **Phone and desktop.** One layout for a large screen, and a map, a table and a flight view with a bottom navigation on a phone.
 - **Your data stays yours.** Everything lives in the browser. Export a single navlog, a single aircraft or everything as JSON and import it on another device.
+- **Works offline, installs as an app.** Once opened, the app starts without a connection; only the map tiles need one. Install it from the browser's menu for an icon on the home screen or in the start menu and a window of its own.
 
 ![The map, the navlog table and the flight view on a phone](docs/screenshots/phone.jpg)
 

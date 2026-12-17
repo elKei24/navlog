@@ -2,7 +2,7 @@
 
 Navlog is a VFR navigation log in the browser: <https://elkei24.github.io/navlog/>. You plan the route on a map, enter what you know about the weather, and get a navigation log in the layout of the classic paper form, ready to print or to save as PDF.
 
-Everything you enter is stored in the browser you use, on the device you use. Nothing is sent anywhere. Use **Export / import** to keep a backup or to move data to another device.
+Everything you enter is stored in the browser you use, on the device you use. Nothing is sent anywhere. Use **Export / import** to keep a backup or to move data to another device. Once opened, the app also works [without a connection](#offline-and-as-an-app) and can be installed like an app.
 
 ## Contents
 
@@ -16,6 +16,7 @@ Everything you enter is stored in the browser you use, on the device you use. No
   - [Flight data and fuel](#flight-data-and-fuel)
 - [Printing](#printing)
 - [Export and import](#export-and-import)
+- [Offline and as an app](#offline-and-as-an-app)
 - [How the numbers are derived](#how-the-numbers-are-derived)
 - [On a phone](#on-a-phone)
 
@@ -148,6 +149,14 @@ Browsers that can (Chrome and Edge on a desktop) ask where to save the file and 
 To import, choose a file with **Choose a file…** or drop it onto the import area. The dialog lists what the file holds and what is already on the device before anything is changed. Importing merges: an entry that already exists on the device (same id) is replaced by the imported version, everything else is added. Nothing is deleted by an import.
 
 To try the app with something in it, import [`examples/castellon-to-valencia.json`](../examples/castellon-to-valencia.json) from the repository: the flight shown in the screenshots of this guide, with its aircraft. Both are fictional; [`examples/README.md`](../examples/README.md) says what the flight shows.
+
+## Offline and as an app
+
+Navlog keeps a copy of itself on your device the first time you open it, so that it starts and works without a connection from then on: in the air, at an airfield without reception, or on a plane's kneeboard. Only the map needs a connection for its tiles; the route, the table, the aircraft and the printing work either way. The data was always on the device, see above.
+
+You can also install Navlog like an app, with an icon on the home screen or in the start menu and a window of its own, without the browser's address bar. **Settings** has an **Install Navlog** button in browsers that offer it that way (Chrome and Edge); the others have it in their own menu: **Add to Home Screen** in the share menu of Safari on an iPhone or iPad, **Add to Home screen** in the menu of Firefox on Android, **Install app** or **Add to Dock** in the menus of Chrome, Edge and Safari on a desktop.
+
+When a new version of Navlog is out, the copy on your device fetches it in the background the next time you open the app with a connection, and an **Update** button appears in the top bar (in the **☰** menu on a phone). Press it when it suits you: the page reloads with the new version, with everything you entered still there. The version that is running is shown next to the GitHub link.
 
 ## How the numbers are derived
 

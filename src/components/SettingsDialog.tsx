@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { install, isInstalled, useCanInstall } from '../pwa';
 import { ThemeField } from './ThemeField';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
 
@@ -54,6 +55,7 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
     }
   };
   const shown = message ?? error;
+  const canInstall = useCanInstall();
 
   return (
     <dialog
@@ -76,6 +78,27 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
           </button>
         </header>
         <ThemeField />
+        <section className="settings-section">
+          <h3>Offline and as an app</h3>
+          <p className="hint">
+            Once opened, Navlog stays on this device and works without a connection; only the map
+            needs one for its tiles. Installed, it gets an icon on the home screen or in the start
+            menu and a window of its own.
+          </p>
+          {canInstall ? (
+            <div className="settings-actions">
+              <button type="button" onClick={() => void install()}>
+                Install Navlog
+              </button>
+            </div>
+          ) : (
+            <p className="hint">
+              {isInstalled()
+                ? 'Navlog is installed on this device.'
+                : 'To install it, use the browser\u2019s own menu: Install app in Chrome and Edge, Add to Home Screen in Safari on an iPhone or iPad, Add to Home screen in Firefox on Android.'}
+            </p>
+          )}
+        </section>
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">
