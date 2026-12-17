@@ -1,7 +1,7 @@
 // Export and import of the stored data as JSON files.
 
 import type { Aircraft, Database, Navlog } from './types';
-import { upgradeNavlog } from './upgrade';
+import { upgradeAircraft, upgradeNavlog } from './upgrade';
 
 export interface TransferFile {
   format: 'navlog';
@@ -38,7 +38,7 @@ function checkAircraft(x: unknown): Aircraft {
     throw new Error('Invalid aircraft entry');
   if (!Array.isArray(x.deviationCard))
     throw new Error(`Aircraft ${x.registration} has no deviation card`);
-  return x as unknown as Aircraft;
+  return upgradeAircraft(x as unknown as Aircraft);
 }
 
 function checkNavlog(x: unknown): Navlog {

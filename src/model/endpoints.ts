@@ -7,9 +7,6 @@ export const departureName = (n: Navlog) => n.departure || n.waypoints[0]?.name 
 export const destinationName = (n: Navlog) =>
   n.destination || n.waypoints[n.waypoints.length - 1]?.name || '';
 
-/** The call sign a navlog falls back to: the aircraft's, else its registration. */
-export const defaultCallsign = (aircraft: Aircraft | undefined) =>
-  aircraft?.callsign || aircraft?.registration || '';
-
+/** The call sign: the navlog's when set, else the registration of its aircraft. */
 export const callsign = (n: Navlog, aircraft: Aircraft | undefined) =>
-  n.callsign || defaultCallsign(aircraft);
+  n.callsign || aircraft?.registration || '';

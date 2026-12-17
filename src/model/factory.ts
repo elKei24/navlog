@@ -13,7 +13,6 @@ export function newAircraft(partial: Partial<Aircraft> = {}): Aircraft {
     id: newId(),
     registration: '',
     type: '',
-    callsign: '',
     cruiseCas: 100,
     climbCas: 80,
     climbRate: 500,

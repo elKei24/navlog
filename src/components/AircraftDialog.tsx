@@ -128,13 +128,6 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
             placeholder={PLACEHOLDER.aircraftType}
           />
         </Field>
-        <Field label="Call sign" help="acCallsign">
-          <TextField
-            value={aircraft.callsign}
-            onCommit={(v) => update({ callsign: v })}
-            placeholder={aircraft.registration}
-          />
-        </Field>
         <Field label="Fuel unit" help="acFuelUnit">
           <select
             value={aircraft.fuelUnit}
