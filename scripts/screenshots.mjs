@@ -81,16 +81,10 @@ try {
     );
     // Says why the forecast did not arrive, should a shot time out waiting for it.
     const isForecast = (r) => r.url().startsWith('https://api.open-meteo.com/');
-    context.on('request', (r) => {
-      if (isForecast(r))
-        console.warn(`DEBUG ${new Date().toISOString()} request ${r.url().slice(0, 120)}`);
-    });
-    context.on('response', (r) => {
-      if (isForecast(r)) console.warn(`DEBUG ${new Date().toISOString()} answer ${r.status()}`);
-      if (isForecast(r) && !r.ok()) console.warn(`Open-Meteo answered ${r.status()}`);
-    });
+    context.on('request', (r) => isForecast(r) && console.log('Open-Meteo: request sent'));
+    context.on('response', (r) => isForecast(r) && console.log(`Open-Meteo: answer ${r.status()}`));
     context.on('requestfailed', (r) => {
-      if (isForecast(r)) console.warn(`Open-Meteo request failed: ${r.failure()?.errorText}`);
+      if (isForecast(r)) console.warn(`Open-Meteo: request failed, ${r.failure()?.errorText}`);
     });
     const page = await context.newPage();
     page.on('pageerror', (e) => console.warn(`Page error: ${e.message}`));
