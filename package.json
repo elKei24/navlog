@@ -8,6 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "screenshots": "node scripts/screenshots.mjs",
+    "icons": "node scripts/icons.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint && oxfmt --check",
     "format": "oxfmt",

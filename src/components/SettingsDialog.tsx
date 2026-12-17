@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { install, useCanInstall } from '../pwa';
 import { ThemeField } from './ThemeField';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
 
@@ -11,7 +12,7 @@ interface Props {
   onAeroKeyChange: () => void;
 }
 
-/** The settings that are not about one navlog: the appearance and the user's own OpenAIP API key. */
+/** The settings that are not about one navlog: the appearance, the install button and the user's own OpenAIP API key. */
 export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
@@ -54,6 +55,7 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
     }
   };
   const shown = message ?? error;
+  const canInstall = useCanInstall();
 
   return (
     <dialog
@@ -76,6 +78,18 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
           </button>
         </header>
         <ThemeField />
+        {canInstall && (
+          // Only while the browser offers it to the page (Chrome, Edge); the others have the
+          // installation in their own menus.
+          <section className="settings-section">
+            <h3>App</h3>
+            <div className="settings-actions">
+              <button type="button" onClick={() => void install()}>
+                Install Navlog on this device
+              </button>
+            </div>
+          </section>
+        )}
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">
