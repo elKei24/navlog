@@ -78,6 +78,14 @@ try {
       },
       { ...storage, ...extra },
     );
+    // Says why the forecast did not arrive, should a shot time out waiting for it.
+    const isForecast = (r) => r.url().startsWith('https://api.open-meteo.com/');
+    context.on('response', (r) => {
+      if (isForecast(r) && !r.ok()) console.warn(`Open-Meteo answered ${r.status()}`);
+    });
+    context.on('requestfailed', (r) => {
+      if (isForecast(r)) console.warn(`Open-Meteo request failed: ${r.failure()?.errorText}`);
+    });
     const page = await context.newPage();
     await page.goto(`${base}#/${navlogId}${hash}`);
     return page;
