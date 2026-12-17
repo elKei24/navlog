@@ -117,9 +117,9 @@ describe('legHelp', () => {
     expect(both.wind).toContain('as entered at both waypoints');
     const bare = newNavlog({ waypoints: n.waypoints.map((w) => ({ ...w, weather: {} })) });
     const dflt = legHelp(compute(bare, aircraft).legs[0]!, { navlog: bare, aircraft });
-    expect(dflt.wind).toContain('the default wind of the Weather tab');
-    expect(dflt.temp).toContain('No temperature is entered, so ISA');
-    expect(dflt.qnh).toContain('the default QNH of the Weather tab');
+    expect(dflt.wind).toContain('Calm');
+    expect(dflt.temp).toContain('No temperature is entered or forecast, so ISA');
+    expect(dflt.qnh).toContain('the standard atmosphere');
   });
   it('names the overrides and what they replace', () => {
     const n = navlog();

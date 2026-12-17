@@ -16,7 +16,7 @@ import { NumField, TextField } from '../ui/fields';
 import { Field, help, HelpIcon } from '../ui/help';
 
 /** The tabs of the table part besides the legs, each a section of this panel. */
-export type FlightTab = 'flight' | 'fuel' | 'weather' | 'frequencies';
+export type FlightTab = 'flight' | 'fuel' | 'frequencies';
 
 interface Props {
   tab: FlightTab;
@@ -33,7 +33,7 @@ interface SectionProps {
   set: (patch: Partial<Navlog>) => void;
 }
 
-/** The tab of the table part that is not the legs: flight data, fuel plan, default weather or frequencies. */
+/** The tab of the table part that is not the legs: flight data, fuel plan or frequencies. */
 export function FlightPanel({ tab, navlog, aircraft, computed, onChange }: Props) {
   const set = (patch: Partial<Navlog>) => onChange({ ...navlog, ...patch });
   const Section = SECTIONS[tab];
@@ -47,7 +47,6 @@ export function FlightPanel({ tab, navlog, aircraft, computed, onChange }: Props
 const SECTIONS: Record<FlightTab, (props: SectionProps) => ReactNode> = {
   flight: FlightSection,
   fuel: FuelSection,
-  weather: WeatherSection,
   frequencies: FrequenciesSection,
 };
 
@@ -63,6 +62,9 @@ function FlightSection({ navlog, aircraft, set }: SectionProps) {
         </Field>
         <Field label="Date" help="date">
           <input type="date" value={navlog.date} onChange={(e) => set({ date: e.target.value })} />
+        </Field>
+        <Field label="ETD (UTC)" help="etd">
+          <input type="time" value={navlog.etd} onChange={(e) => set({ etd: e.target.value })} />
         </Field>
         <Field label="Pilot" help="pilot">
           <TextField value={navlog.pilot} onCommit={(v) => set({ pilot: v })} />
@@ -220,52 +222,6 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
           />
         </tbody>
       </table>
-    </section>
-  );
-}
-
-/** The weather used where no waypoint has an entry. */
-function WeatherSection({ navlog, set }: SectionProps) {
-  const dw = navlog.defaultWeather;
-  return (
-    <section className="card card-weather">
-      <p className="hint">
-        The default weather, used where nothing is entered at a waypoint. Enter the weather you have
-        in the legs tab, at the waypoints where you have it.
-      </p>
-      <div className="grid2">
-        <Field label="Wind direction (°T)" help="dwWindDir">
-          <NumField
-            value={dw.windDir}
-            onCommit={(v) => set({ defaultWeather: { ...dw, windDir: v ?? 0 } })}
-          />
-        </Field>
-        <Field label="Wind speed (kt)" help="dwWindSpeed">
-          <NumField
-            value={dw.windSpeed}
-            onCommit={(v) => set({ defaultWeather: { ...dw, windSpeed: v ?? 0 } })}
-          />
-        </Field>
-        <Field label="QNH (hPa)" help="dwQnh">
-          <NumField
-            value={dw.qnh}
-            onCommit={(v) => set({ defaultWeather: { ...dw, qnh: v ?? 1013 } })}
-          />
-        </Field>
-        <Field label="Temperature at sea level (°C)" help="dwTemp">
-          <NumField
-            value={dw.temp}
-            onCommit={(v) => set({ defaultWeather: { ...dw, temp: v ?? null } })}
-            placeholder="ISA"
-          />
-        </Field>
-      </div>
-      <p className="hint">
-        Wind is interpolated between the waypoints where it is entered, temperature with the ISA
-        lapse rate for the leg altitude. Beyond the first and last entry the nearest value is used.
-        The default temperature is lapsed from sea level to the leg altitude in the same way; leave
-        it empty for ISA.
-      </p>
     </section>
   );
 }

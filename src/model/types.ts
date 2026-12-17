@@ -69,11 +69,46 @@ export interface FrequencySection {
   frequencies: Frequency[];
 }
 
+/** Wind, temperature at the waypoint altitude and QNH, as a forecast gives them for one hour. */
+export interface ForecastValues {
+  /** Degrees true, where the wind comes from. */
+  windDir: number;
+  windSpeed: number;
+  /** °C at the altitude of the waypoint. */
+  temp: number;
+  qnh: number;
+}
+
+/** The forecast fetched for one waypoint, and the inputs it was fetched for, which tell when it is stale. */
+export interface ForecastPoint {
+  waypointId: string;
+  lat: number;
+  lon: number;
+  /** The effective altitude of the waypoint at the time of the fetch, ft. */
+  altitude: number;
+  /** One entry per hour from `Forecast.start`; `null` where the model has no value. */
+  hours: (ForecastValues | null)[];
+}
+
+/** The weather forecast fetched from Open-Meteo for the waypoints of a navlog, hour by hour. */
+export interface Forecast {
+  source: 'open-meteo';
+  /** When it was fetched, ISO. */
+  fetchedAt: string;
+  /** The date it was fetched for, YYYY-MM-DD; the hours cover this day and the next, UTC. */
+  date: string;
+  /** The first hour of the series, ISO, UTC. */
+  start: string;
+  points: ForecastPoint[];
+}
+
 export interface Navlog {
   id: string;
   title: string;
   /** ISO date, YYYY-MM-DD. */
   date: string;
+  /** Estimated time of departure, UTC, HH:MM; empty when not set. */
+  etd: string;
   pilot: string;
   aircraftId: string | null;
   /** Overrides the registration of the aircraft as call sign when set. See `callsign` in `endpoints.ts`. */
@@ -96,8 +131,8 @@ export interface Navlog {
   frequencySections: FrequencySection[];
   fieldElevationDeparture: string;
   fieldElevationDestination: string;
-  /** Weather used where nothing is entered at any waypoint. The temperature is at sea level, `null` means ISA. */
-  defaultWeather: { windDir: number; windSpeed: number; qnh: number; temp: number | null };
+  /** The forecast fetched for the waypoints, used where nothing is entered; `null` until fetched. */
+  forecast: Forecast | null;
   createdAt: string;
   updatedAt: string;
 }

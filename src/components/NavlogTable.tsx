@@ -7,6 +7,7 @@ import {
   round,
   type Computed,
   type Leg,
+  type WaypointWeatherInfo,
 } from '../model/compute';
 import type { Aircraft, Navlog, Waypoint, WaypointWeather } from '../model/types';
 import {
@@ -167,7 +168,8 @@ export function NavlogTable({
                 count={wps.length}
                 altitude={altitudes[i]!}
                 leg={computed.legs[i]}
-                context={{ navlog, aircraft }}
+                info={computed.waypoints[i]!}
+                context={{ navlog, aircraft, weatherInfo: computed.waypoints }}
                 selected={wp.id === selectedId}
                 onSelect={() => onSelect(wp.id)}
                 onUpdate={(patch) => update(wp.id, patch)}
@@ -248,6 +250,7 @@ interface RowProps {
   /** Effective altitude, inherited when the waypoint has none of its own. */
   altitude: number;
   leg: Leg | undefined;
+  info: WaypointWeatherInfo;
   context: LegContext;
   selected: boolean;
   onSelect: () => void;
@@ -263,6 +266,7 @@ function WaypointRows({
   count,
   altitude,
   leg,
+  info,
   context,
   selected,
   onSelect,
@@ -276,6 +280,10 @@ function WaypointRows({
     if (selected) ref.current?.scrollIntoView({ block: 'nearest' });
   }, [selected]);
   const w = wp.weather;
+  // The forecast shows as the placeholder of an empty weather field, in the style of an inherited value.
+  const fc = info.forecast;
+  const forecastClass = (kind: keyof typeof info.source) =>
+    info.source[kind] === 'forecast' ? ' forecast' : '';
   return (
     <>
       <tr ref={ref} className={`wp-row${selected ? ' selected' : ''}`} onClick={onSelect}>
@@ -338,35 +346,37 @@ function WaypointRows({
           <NumField
             value={w.windDir}
             onCommit={(v) => onWeather({ windDir: v })}
-            placeholder="dir"
+            placeholder={fc && info.source.wind === 'forecast' ? fmtHeading(fc.windDir) : 'dir'}
             aria-label="Wind direction"
-            className="narrow"
+            className={`narrow${forecastClass('wind')}`}
           />
           <span>/</span>
           <NumField
             value={w.windSpeed}
             onCommit={(v) => onWeather({ windSpeed: v })}
-            placeholder="kt"
+            placeholder={
+              fc && info.source.wind === 'forecast' ? String(Math.round(fc.windSpeed)) : 'kt'
+            }
             aria-label="Wind speed"
-            className="narrow"
+            className={`narrow${forecastClass('wind')}`}
           />
         </td>
         <td {...help('temp')}>
           <NumField
             value={w.temp}
             onCommit={(v) => onWeather({ temp: v })}
-            placeholder="°C"
+            placeholder={fc && info.source.temp === 'forecast' ? String(Math.round(fc.temp)) : '°C'}
             aria-label="Temperature"
-            className="narrow"
+            className={`narrow${forecastClass('temp')}`}
           />
         </td>
         <td {...help('qnh')}>
           <NumField
             value={w.qnh}
             onCommit={(v) => onWeather({ qnh: v })}
-            placeholder="hPa"
+            placeholder={fc && info.source.qnh === 'forecast' ? String(Math.round(fc.qnh)) : 'hPa'}
             aria-label="QNH"
-            className="alt"
+            className={`alt${forecastClass('qnh')}`}
           />
         </td>
         <td colSpan={16} className="wp-fill" />
@@ -424,9 +434,14 @@ function LegRow({
   context: LegContext;
   onUpdate: (patch: Partial<Waypoint>) => void;
 }) {
-  const explicitWind = wp.weather.windDir !== undefined && leg.to.weather.windDir !== undefined;
-  const explicitTemp = wp.weather.temp !== undefined && leg.to.weather.temp !== undefined;
-  const explicitQnh = wp.weather.qnh !== undefined && leg.to.weather.qnh !== undefined;
+  // A value is explicit when both ends of the leg have one, entered or forecast; otherwise it is interpolated.
+  const infos = context.weatherInfo ?? [];
+  const i = context.navlog.waypoints.indexOf(wp);
+  const explicit = (kind: 'wind' | 'temp' | 'qnh') =>
+    infos[i]?.source[kind] !== 'none' && infos[i + 1]?.source[kind] !== 'none';
+  const explicitWind = explicit('wind');
+  const explicitTemp = explicit('temp');
+  const explicitQnh = explicit('qnh');
   const cls = (explicit: boolean) => `num${explicit ? '' : ' interpolated'}`;
   // Each value explained with the inputs it came from, under the full name of its column.
   const explained = legHelp(leg, context);

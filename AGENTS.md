@@ -11,7 +11,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 - Changing `Navlog` or `Waypoint` in `src/model/types.ts`: add the default in `factory.ts` and fill it in for old data in `upgrade.ts`, so stored and imported data keep loading. `upgrade.test.ts` checks this against the frozen stored navlogs in `upgrade.fixtures.ts`; add a fixture when the stored shape changes.
 - Units: NM, kt, ft, degrees true unless named otherwise, hPa, °C, minutes. Keep headings as numbers and format only for display.
 - Every field and column has a help text in `HELP` (`src/model/help.ts`), attached with `Field` or `help()` from `src/ui/help.tsx`; a new computed value of a leg gets a case in `legHelp`. Keep the texts in the voice of the existing ones.
-- No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device.
+- No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device except what the user can see and switch off: the waypoint positions, altitudes and date go to Open-Meteo for the forecast (`src/model/openMeteo.ts`), unless the setting is off.
 - Check changes to the UI in a narrow window too; the phone layout is the `@media (max-width: 800px)` block in `styles.css`.
 - Keep `docs/` in step with user-visible or structural changes.
 - When a change alters what the screenshots in `docs/screenshots/` show (a view, a dialog, a control, a printed sheet, the colours), retake them in the same PR with `npm run screenshots`. The developer guide says what the script needs.

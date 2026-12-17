@@ -2,6 +2,8 @@ import { useEffect, useMemo, useReducer, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
 import { DataDialog } from './components/DataDialog';
 import { SettingsDialog } from './components/SettingsDialog';
+import { useForecast } from './components/useForecast';
+import { readForecastEnabled, storeForecastEnabled } from './model/openMeteo';
 import { FlightPanel, type FlightTab } from './components/FlightPanel';
 import { MapView } from './components/MapView';
 import { NavlogTable } from './components/NavlogTable';
@@ -52,7 +54,6 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'legs', label: 'Legs' },
   { id: 'flight', label: 'Flight' },
   { id: 'fuel', label: 'Fuel' },
-  { id: 'weather', label: 'Weather' },
   { id: 'frequencies', label: 'Frequencies' },
 ];
 const loadTab = (): Tab => {
@@ -90,6 +91,15 @@ export function App() {
   const selected = navlog?.waypoints.find((w) => w.id === selectedId);
   const aircraft = db.aircraft.find((a) => a.id === navlog?.aircraftId);
   const computed = useMemo(() => (navlog ? compute(navlog, aircraft) : null), [navlog, aircraft]);
+  // The forecast of the open navlog, fetched by the hook and stored with the navlog.
+  const [forecastEnabled, setForecastEnabled] = useState(readForecastEnabled);
+  const forecast = useForecast(navlog, forecastEnabled);
+  const changeForecastEnabled = (on: boolean) => {
+    storeForecastEnabled(on);
+    setForecastEnabled(on);
+    // Off means off: nothing fetched earlier is used either.
+    if (!on) actions.clearForecasts();
+  };
 
   const navlogId = navlog?.id ?? null;
   useEffect(() => {
@@ -361,6 +371,11 @@ export function App() {
         error={settings?.error}
         onClose={() => setSettings(null)}
         onAeroKeyChange={aeroKeyChanged}
+        forecastEnabled={forecastEnabled}
+        onForecastEnabledChange={changeForecastEnabled}
+        forecast={forecast}
+        navlog={navlog}
+        computed={computed}
       />
     </>
   );

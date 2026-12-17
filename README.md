@@ -6,7 +6,7 @@
 
 **Open the app: <https://elkei24.github.io/navlog/>**
 
-A VFR navigation log that runs entirely in the browser. Place the waypoints on a map, enter the weather you know, and print the finished log as a PDF in the layout of the classic paper form. Nothing leaves your device: there is no server and no account, the data is stored in the browser and can be exported as a file.
+A VFR navigation log that runs entirely in the browser. Place the waypoints on a map, enter the weather you know, and print the finished log as a PDF in the layout of the classic paper form. There is no server and no account: the data is stored in the browser and can be exported as a file. The only thing that leaves your device is the request for the weather forecast, the positions of the waypoints, and that can be switched off.
 
 ![The map with the route and the navlog table below it](docs/screenshots/desktop-map.jpg)
 
@@ -46,7 +46,7 @@ npm run check      # typecheck, tests, build
 
 ## Credits
 
-Map data from [OpenFreeMap](https://openfreemap.org) and [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite imagery by Esri, Maxar, Earthstar Geographics and the GIS User Community. Topographic map by [OpenTopoMap](https://opentopomap.org) (CC-BY-SA). Aeronautical data by [OpenAIP](https://www.openaip.net) (CC BY-NC 4.0). Magnetic variation from the World Magnetic Model via [geomagnetism](https://github.com/naturalatlas/geomagnetism). Maps rendered with [MapLibre GL JS](https://maplibre.org).
+Map data from [OpenFreeMap](https://openfreemap.org) and [OpenMapTiles](https://openmaptiles.org), © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite imagery by Esri, Maxar, Earthstar Geographics and the GIS User Community. Topographic map by [OpenTopoMap](https://opentopomap.org) (CC-BY-SA). Aeronautical data by [OpenAIP](https://www.openaip.net) (CC BY-NC 4.0). Weather data by [Open-Meteo](https://open-meteo.com) (CC BY 4.0). Magnetic variation from the World Magnetic Model via [geomagnetism](https://github.com/naturalatlas/geomagnetism). Maps rendered with [MapLibre GL JS](https://maplibre.org).
 
 ## Licence
 

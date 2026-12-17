@@ -5,6 +5,7 @@ import { densityRatio, isaTemp, ISA_PRESSURE, pressureAltitude } from '../nav/ai
 import { CARD_HEADINGS } from '../nav/compass';
 import { rhumbMidpoint } from '../nav/geo';
 import { magneticVariation } from '../nav/variation';
+import { utcClock } from '../nav/forecast';
 import {
   altitudeWarningText,
   fmtHeading,
@@ -12,6 +13,8 @@ import {
   formatMinutes,
   round,
   type Leg,
+  type WaypointWeatherInfo,
+  type WeatherSource,
 } from './compute';
 import type { Aircraft, Navlog } from './types';
 
@@ -43,15 +46,15 @@ export const HELP = {
   },
   wind: {
     title: 'Wind',
-    text: 'The wind at the waypoint: the direction it comes from, in degrees true, and the speed in knots. Enter it where you have a forecast; the legs in between get values interpolated along the route, shown in italics. Where no waypoint has a wind, the default of the Weather tab applies.',
+    text: 'The wind at the waypoint: the direction it comes from, in degrees true, and the speed in knots. The forecast from Open-Meteo for the altitude of the waypoint and the planned time there is shown in italics while the field is empty; type a value to use your own. The legs in between get values interpolated along the route, and beyond the first and last entry the nearest one is held, so a single entry sets the wind of the whole route. Forecasts and METARs give the wind in degrees true, as needed here; the tower reports it in degrees magnetic.',
   },
   temp: {
     title: 'Temperature (°C)',
-    text: 'The outside air temperature at the altitude of the waypoint. It gives the true airspeed. Between the entries it is interpolated as a sea-level value with the ISA lapse rate of 2 °C per 1000 ft, so a temperature from the airfield gives the right value at cruising altitude.',
+    text: 'The outside air temperature at the altitude of the waypoint. It gives the true airspeed. The forecast is shown in italics while the field is empty; type a value to use your own. Between the entries it is interpolated as a sea-level value with the ISA lapse rate of 2 °C per 1000 ft, so a temperature from the airfield gives the right value at cruising altitude.',
   },
   qnh: {
     title: 'QNH (hPa)',
-    text: 'The QNH at the waypoint, as reported by the airfields. It gives the pressure altitude, and from that the true airspeed. Interpolated between the entries; where none is entered, the default of the Weather tab applies.',
+    text: 'The QNH at the waypoint, as reported by the airfields. It gives the pressure altitude, and from that the true airspeed. The forecast mean sea-level pressure is shown in italics while the field is empty; type a value to use your own. Interpolated between the entries; without any, 1013 hPa.',
   },
   cas: {
     title: 'Calibrated airspeed (kt)',
@@ -100,7 +103,7 @@ export const HELP = {
   },
   eta: {
     title: 'Time since take-off',
-    text: 'The times of the legs so far added up, h:mm. In flight, add the take-off time to get the ETA at the waypoint.',
+    text: 'The times of the legs so far added up, h:mm. In flight, add the take-off time to get the ETA at the waypoint. With an ETD in the Flight tab, the help of each value names the planned time in UTC.',
   },
   ff: {
     title: 'Fuel flow (per hour)',
@@ -145,7 +148,11 @@ export const HELP = {
   },
   date: {
     title: 'Date',
-    text: 'The date of the flight, printed on the sheet. The magnetic variation is computed for this date.',
+    text: 'The date of the flight, printed on the sheet. The magnetic variation is computed for this date, and the weather forecast is fetched for it.',
+  },
+  etd: {
+    title: 'Estimated time of departure (UTC)',
+    text: 'The planned take-off time in UTC, printed next to the date. From it and the times of the legs, each waypoint gets a planned time, and the weather forecast is taken for that time at each waypoint. Without an ETD the forecast is fetched but not used; the settings say so.',
   },
   pilot: { title: 'Pilot', text: 'Printed in the header of the sheet.' },
   callsign: {
@@ -209,22 +216,10 @@ export const HELP = {
     title: 'Margin',
     text: 'The fuel on board minus the fuel required, and the minutes it lasts at the cruise fuel flow. Red when it is negative: the fuel on board is not enough for this plan.',
   },
-  // The Weather tab.
-  dwWindDir: {
-    title: 'Default wind direction (°T)',
-    text: 'Where the wind comes from, in degrees true, used where no waypoint has a wind. Forecasts and METARs give the wind in degrees true, as needed here; the tower reports it in degrees magnetic.',
-  },
-  dwWindSpeed: {
-    title: 'Default wind speed (kt)',
-    text: 'The wind speed used where no waypoint has a wind.',
-  },
-  dwQnh: {
-    title: 'Default QNH (hPa)',
-    text: 'The QNH used where no waypoint has one. 1013 is the standard atmosphere.',
-  },
-  dwTemp: {
-    title: 'Default temperature at sea level (°C)',
-    text: 'The temperature used where no waypoint has one, as a sea-level value: it is brought to the altitude of each leg with 2 °C per 1000 ft. Empty: ISA, 15 °C at sea level.',
+  // The forecast line of the settings.
+  forecast: {
+    title: 'Weather forecast',
+    text: 'The forecast from Open-Meteo for the waypoints of the route: wind and temperature at the altitude of each waypoint and the mean sea-level pressure as QNH, for the planned time there. It is fetched when the route, the altitudes or the date change, and again when it is older than an hour. Where you enter a value at a waypoint, yours is used; where neither is there, the legs fly in calm air of the standard atmosphere. The automatic forecast can be switched off in the settings.',
   },
   // The Frequencies tab.
   freqSection: {
@@ -275,6 +270,8 @@ export type HelpKey = keyof typeof HELP;
 
 /** What `legHelp` needs besides the leg: the navlog and the aircraft the leg was computed with. */
 export interface LegContext {
+  /** The weather information of the waypoints, from `compute`, for where each value came from. */
+  weatherInfo?: WaypointWeatherInfo[];
   navlog: Navlog;
   aircraft: Aircraft | undefined;
 }
@@ -312,7 +309,10 @@ export type LegValue =
  * The values of one leg, each explained with the inputs it came from, by column key. The texts
  * use the same rounding as the table so that the numbers in them match what is shown.
  */
-export function legHelp(leg: Leg, { navlog, aircraft }: LegContext): Record<LegValue, string> {
+export function legHelp(
+  leg: Leg,
+  { navlog, aircraft, weatherInfo }: LegContext,
+): Record<LegValue, string> {
   const unit = aircraft?.fuelUnit ?? 'gal';
   const reg = aircraft?.registration || 'the aircraft';
   const from = leg.from.name || 'the waypoint';
@@ -323,20 +323,36 @@ export function legHelp(leg: Leg, { navlog, aircraft }: LegContext): Record<LegV
   const pa = pressureAltitude(leg.altitudeMean, w.qnh);
   const mean = Math.round(leg.altitudeMean);
 
-  // Where a weather value came from: typed at both ends, interpolated, or the default.
-  const anyEntered = (has: (wp: Navlog['waypoints'][number]) => boolean) => wps.some(has);
-  const source = (both: boolean, any: boolean, dflt: string) =>
-    both
-      ? 'as entered at both waypoints of the leg'
-      : any
-        ? 'interpolated along the route from the waypoints where it is entered'
-        : dflt;
-  const windBoth = isTyped(leg.from.weather.windDir) && isTyped(leg.to.weather.windDir);
-  const windAny = anyEntered((x) => isTyped(x.weather.windDir) || isTyped(x.weather.windSpeed));
-  const tempBoth = isTyped(leg.from.weather.temp) && isTyped(leg.to.weather.temp);
-  const tempAny = anyEntered((x) => isTyped(x.weather.temp));
-  const qnhBoth = isTyped(leg.from.weather.qnh) && isTyped(leg.to.weather.qnh);
-  const qnhAny = anyEntered((x) => isTyped(x.weather.qnh));
+  // Where a weather value came from: entered or forecast at both ends, interpolated, or the default.
+  type Kind = 'wind' | 'temp' | 'qnh';
+  const typedSource = (wp: Navlog['waypoints'][number], kind: Kind): WeatherSource =>
+    (
+      kind === 'wind'
+        ? isTyped(wp.weather.windDir) || isTyped(wp.weather.windSpeed)
+        : isTyped(wp.weather[kind])
+    )
+      ? 'entered'
+      : 'none';
+  const sourceAt = (wp: Navlog['waypoints'][number], kind: Kind): WeatherSource =>
+    weatherInfo?.[wps.indexOf(wp)]?.source[kind] ?? typedSource(wp, kind);
+  const timeAt = (wp: Navlog['waypoints'][number]) => weatherInfo?.[wps.indexOf(wp)]?.time;
+  const forecastAt = (name: string, wp: Navlog['waypoints'][number]) => {
+    const t = timeAt(wp);
+    return `the forecast at ${name}${t ? ` for ${utcClock(t)} UTC` : ''}`;
+  };
+  const source = (kind: Kind, dflt: string) => {
+    const a = sourceAt(leg.from, kind);
+    const b = sourceAt(leg.to, kind);
+    if (a === 'entered' && b === 'entered') return 'as entered at both waypoints of the leg';
+    if (a === 'forecast' && b === 'forecast')
+      return `from ${forecastAt(from, leg.from)} and ${forecastAt(to, leg.to)}`;
+    if (a !== 'none' && b !== 'none')
+      return `${a === 'entered' ? `as entered at ${from}` : `from ${forecastAt(from, leg.from)}`} and ${b === 'entered' ? `as entered at ${to}` : forecastAt(to, leg.to)}`;
+    if (wps.some((wp) => sourceAt(wp, kind) !== 'none'))
+      return 'interpolated along the route from the waypoints where it is entered or forecast';
+    return dflt;
+  };
+  const tempAny = wps.some((wp) => sourceAt(wp, 'temp') !== 'none');
   const isa = isaTemp(leg.altitudeMean);
 
   const out = {} as Record<LegValue, string>;
@@ -358,15 +374,16 @@ export function legHelp(leg: Leg, { navlog, aircraft }: LegContext): Record<LegV
     } else out.alt = head;
   }
 
-  out.wind = `From ${fmtHeading(w.windDir)}° true at ${Math.round(w.windSpeed)} kt at the middle of the leg, ${source(windBoth, windAny, 'the default wind of the Weather tab')}.`;
+  out.wind =
+    source('wind', '') === ''
+      ? 'Calm: no wind is entered at any waypoint and no forecast applies.'
+      : `From ${fmtHeading(w.windDir)}° true at ${Math.round(w.windSpeed)} kt at the middle of the leg, ${source('wind', '')}.`;
   out.temp = `${Math.round(w.temp)} °C at ${mean} ft, the mean altitude of the leg: ISA ${fmtSigned(w.temp - isa)} (ISA is ${Math.round(isa)} °C there). ${
-    tempBoth || tempAny
-      ? `Taken from the entries with the ISA lapse rate, ${source(tempBoth, tempAny, '')}.`
-      : navlog.defaultWeather.temp === null
-        ? 'No temperature is entered, so ISA.'
-        : `The default of the Weather tab, ${navlog.defaultWeather.temp} °C at sea level, lapsed to ${mean} ft.`
+    tempAny
+      ? `Taken from the entries with the ISA lapse rate, ${source('temp', '')}.`
+      : 'No temperature is entered or forecast, so ISA.'
   }`;
-  out.qnh = `${Math.round(w.qnh)} hPa, ${source(qnhBoth, qnhAny, 'the default QNH of the Weather tab')}. With it, ${mean} ft is a pressure altitude of ${Math.round(pa)} ft (${Math.round(ISA_PRESSURE)} hPa would be standard).`;
+  out.qnh = `${Math.round(w.qnh)} hPa, ${source('qnh', 'the standard atmosphere, as nothing is entered or forecast')}. With it, ${mean} ft is a pressure altitude of ${Math.round(pa)} ft (${Math.round(ISA_PRESSURE)} hPa would be standard).`;
 
   const cas = Math.round(leg.cas);
   if (isTyped(leg.from.casOverride))
@@ -432,7 +449,8 @@ export function legHelp(leg: Leg, { navlog, aircraft }: LegContext): Record<LegV
     leg.gs > 0
       ? `${num(leg.ete, 1)} min: ${num(leg.distance, 1)} NM at ${Math.round(leg.gs)} kt.`
       : 'No ground speed, so no time.';
-  out.eta = `${formatMinutes(leg.eteCumulative)} after take-off at ${to}: the times of the legs up to here added up.`;
+  const arrival = timeAt(leg.to);
+  out.eta = `${formatMinutes(leg.eteCumulative)} after take-off at ${to}: the times of the legs up to here added up.${arrival ? ` ${utcClock(arrival)} UTC with the ETD of ${navlog.etd}.` : ''}`;
 
   const ff = num(leg.fuelFlow, 1);
   if (isTyped(leg.from.fuelFlowOverride))

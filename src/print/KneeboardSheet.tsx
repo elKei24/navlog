@@ -45,7 +45,9 @@ export function KneeboardSheet({ navlog, aircraft, computed }: SheetProps) {
               {departureName(navlog)} <Arrow dir="level" /> {destinationName(navlog)}
             </div>
             <div className="kb-route-sub">
-              {[navlog.title, navlog.date, acLine].filter(Boolean).join(' · ')}
+              {[navlog.title, navlog.date, navlog.etd && `ETD ${navlog.etd} Z`, acLine]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
           </div>
         </header>
