@@ -86,7 +86,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `types.ts` | `Aircraft`, `Waypoint`, `Navlog`, `Database`. Plain JSON-serialisable objects. |
 | `factory.ts` | `newAircraft`, `newWaypoint`, `newNavlog` with the defaults, and `newId`. |
 | `waypoints.ts` | Pure helpers that return a changed navlog: insert, update, remove, move, reverse. Also `effectiveAltitudes`, which resolves inherited altitudes, and `defaultName` / `DEFAULT_NAME` for "WP n" names. |
-| `endpoints.ts` | Fields with a fallback: departure and destination names (the fields when set, else the ends of the route) and the call sign (the navlog's, else the aircraft's, else its registration). |
+| `endpoints.ts` | Fields with a fallback: departure and destination names (the fields when set, else the ends of the route) and the call sign (the navlog's, else the registration of its aircraft). |
 | `compute.ts` | `compute(navlog, aircraft)` turns a navlog into legs, totals and the fuel plan. Also the formatting helpers (`fmtHeading`, `fmtSigned`, `formatMinutes`, `round`). |
 | `store.ts` | The localStorage-backed store: `useDatabase()` for components (via `useSyncExternalStore`) and `actions` to change it. |
 | `upgrade.ts` | `upgradeNavlog` fills in fields that older versions did not store, for stored and for imported data. |

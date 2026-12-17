@@ -7,7 +7,6 @@ export interface Aircraft {
   registration: string;
   /** Type designator, e.g. C172. */
   type: string;
-  callsign: string;
   /** Calibrated airspeed in cruise, kt. */
   cruiseCas: number;
   /** Calibrated airspeed in climb, kt. */
@@ -77,7 +76,7 @@ export interface Navlog {
   date: string;
   pilot: string;
   aircraftId: string | null;
-  /** Overrides the aircraft's call sign (or, without one, its registration) when set. See `callsign` in `endpoints.ts`. */
+  /** Overrides the registration of the aircraft as call sign when set. See `callsign` in `endpoints.ts`. */
   callsign: string;
   /** Departure and destination aerodromes. Empty means the first / last waypoint of the route (see `departureName`). */
   departure: string;

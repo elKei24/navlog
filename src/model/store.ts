@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { EMPTY_DATABASE, type Aircraft, type Database, type Navlog } from './types';
-import { upgradeNavlog } from './upgrade';
+import { upgradeAircraft, upgradeNavlog } from './upgrade';
 
 export const STORAGE_KEY = 'navlog.db';
 
@@ -13,7 +13,7 @@ function load(): Database {
     const parsed = JSON.parse(raw) as Partial<Database>;
     return {
       version: 1,
-      aircraft: parsed.aircraft ?? [],
+      aircraft: (parsed.aircraft ?? []).map(upgradeAircraft),
       navlogs: (parsed.navlogs ?? []).map(upgradeNavlog),
     };
   } catch {
@@ -71,7 +71,8 @@ export const actions = {
   /** Merges imported data: items with a known id replace the stored ones, others are added. */
   merge(data: Partial<Database>) {
     let next = db;
-    for (const a of data.aircraft ?? []) next = { ...next, aircraft: upsert(next.aircraft, a) };
+    for (const a of data.aircraft ?? [])
+      next = { ...next, aircraft: upsert(next.aircraft, upgradeAircraft(a)) };
     for (const n of data.navlogs ?? [])
       next = { ...next, navlogs: upsert(next.navlogs, upgradeNavlog(n)) };
     set(next);

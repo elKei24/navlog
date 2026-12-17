@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { newNavlog, newWaypoint } from './factory';
+import { newAircraft, newNavlog, newWaypoint } from './factory';
 import type { Navlog, Waypoint } from './types';
-import { upgradeNavlog } from './upgrade';
+import { upgradeAircraft, upgradeNavlog } from './upgrade';
 import { STORED_NAVLOGS } from './upgrade.fixtures';
 
 /** A coarse type name, so that a stored value can be compared with a freshly created one. */
@@ -71,5 +71,13 @@ describe('upgradeNavlog', () => {
     });
     expect(upgradeNavlog(n)).toEqual(n);
     expect(upgradeNavlog(JSON.parse(JSON.stringify(n)))).toEqual(n);
+  });
+});
+
+describe('upgradeAircraft', () => {
+  it('drops the call sign an aircraft used to have', () => {
+    const a = newAircraft({ registration: 'EC-ABC' });
+    expect(upgradeAircraft({ ...a, callsign: 'CLUB 12' })).toEqual(a);
+    expect(upgradeAircraft(a)).toEqual(a);
   });
 });

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { round, type Computed } from '../model/compute';
-import { defaultCallsign, departureName, destinationName } from '../model/endpoints';
+import { departureName, destinationName } from '../model/endpoints';
 import { newFrequencySection } from '../model/factory';
 import { defaultSectionTitle, KIND_LABEL } from '../model/frequencies';
 import { PLACEHOLDER } from '../model/placeholders';
@@ -71,7 +71,7 @@ function FlightSection({ navlog, aircraft, set }: SectionProps) {
           <TextField
             value={navlog.callsign}
             onCommit={(v) => set({ callsign: v })}
-            placeholder={defaultCallsign(aircraft)}
+            placeholder={aircraft?.registration}
           />
         </Field>
         <Field label="Departure" help="departure">

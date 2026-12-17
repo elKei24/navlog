@@ -7,7 +7,6 @@
       "id": "demo-aircraft",
       "registration": "EC-NVA",
       "type": "C172",
-      "callsign": "EC-NVA",
       "cruiseCas": 95,
       "climbCas": 75,
       "climbRate": 600,

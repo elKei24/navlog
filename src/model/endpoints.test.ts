@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { callsign, defaultCallsign, departureName, destinationName } from './endpoints';
+import { callsign, departureName, destinationName } from './endpoints';
 import { newAircraft, newNavlog, newWaypoint } from './factory';
 
 const route = () =>
@@ -24,20 +24,17 @@ describe('departure and destination', () => {
 });
 
 describe('callsign', () => {
-  const plane = newAircraft({ registration: 'EC-ABC', callsign: 'CLUB 12' });
+  const plane = newAircraft({ registration: 'EC-ABC' });
 
   it('is the navlog field when set', () => {
     expect(callsign(newNavlog({ callsign: 'TRAINER 1' }), plane)).toBe('TRAINER 1');
   });
 
-  it("falls back to the aircraft's call sign, else its registration", () => {
-    expect(callsign(newNavlog(), plane)).toBe('CLUB 12');
-    expect(callsign(newNavlog(), { ...plane, callsign: '' })).toBe('EC-ABC');
-    expect(defaultCallsign({ ...plane, callsign: '' })).toBe('EC-ABC');
+  it("falls back to the aircraft's registration", () => {
+    expect(callsign(newNavlog(), plane)).toBe('EC-ABC');
   });
 
   it('is empty without an aircraft', () => {
     expect(callsign(newNavlog(), undefined)).toBe('');
-    expect(defaultCallsign(undefined)).toBe('');
   });
 });

@@ -42,7 +42,7 @@ Open **Aircraft** in the top bar. Each aircraft has:
 
 | Field | Used for |
 | --- | --- |
-| Registration, type, call sign | Printed in the header of the log. The call sign can be overridden per flight. |
+| Registration, type | Printed in the header of the log. The registration is also the call sign of a flight unless the flight sets its own. |
 | Cruise CAS, climb CAS | The calibrated airspeed of each leg: the cruise value, or a mix of climb and cruise on legs that climb. |
 | Rate of climb | How much of a climbing leg is flown at climb speed, and whether a climb fits into its leg. Also printed as "RoC" on the classic sheet. |
 | Rate of descent | Whether a descent fits into its leg. |
@@ -110,7 +110,7 @@ The weather of a leg is taken at the middle of the leg, at the mean altitude of 
 
 The tabs next to **Legs** hold everything that is not a waypoint:
 
-- **Flight**: title, date, pilot, call sign (defaults to the aircraft's call sign, else its registration), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
+- **Flight**: title, date, pilot, call sign (defaults to the registration of the aircraft), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
 - **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
 - **Additional distance** is entered below the legs table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
 - **Weather**: the default weather, see above.

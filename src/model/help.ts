@@ -150,7 +150,7 @@ export const HELP = {
   pilot: { title: 'Pilot', text: 'Printed in the header of the sheet.' },
   callsign: {
     title: 'Call sign',
-    text: 'The call sign for this flight, printed in the header. Empty: the call sign of the aircraft, or its registration.',
+    text: 'The call sign for this flight, printed in the header. Empty: the registration of the aircraft.',
   },
   departure: {
     title: 'Departure',
@@ -239,10 +239,6 @@ export const HELP = {
   acType: {
     title: 'Type',
     text: 'The type designator, like C172 or PA28, printed on the sheet.',
-  },
-  acCallsign: {
-    title: 'Call sign',
-    text: 'Used on the sheet when the flight has none of its own. Empty: the registration.',
   },
   acFuelUnit: {
     title: 'Fuel unit',
