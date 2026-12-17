@@ -46,8 +46,8 @@ jobs:
           </fontconfig>
           EOF
           fc-match system-ui
-      # Google Chrome is part of the runner image. A second run covers a forecast that did not arrive.
-      - run: npm run screenshots || npm run screenshots
+      # Google Chrome is part of the runner image.
+      - run: npm run screenshots
         env:
           OPENAIP_TOKEN: ${{ secrets.OPENAIP_TOKEN }}
       - uses: actions/upload-artifact@v7

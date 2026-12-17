@@ -21,8 +21,6 @@ const example = JSON.parse(
   await readFile(join(root, 'examples', 'castellon-to-valencia.json'), 'utf8'),
 );
 const navlogId = example.navlogs[0].id;
-// The flight is dated tomorrow, so that Open-Meteo has a forecast for it and the legs show one.
-example.navlogs[0].date = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const openaipKey =
   process.env.OPENAIP_TOKEN ?? loadEnv('screenshots', root, 'OPENAIP_').OPENAIP_TOKEN ?? '';
 if (!openaipKey)
@@ -63,32 +61,27 @@ const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' },
 );
 
-// Every context asks Open-Meteo for the same forecast. One fetch answers them all, and it tries again
-// after a 429: the runners of GitHub share their addresses, and with them the limit per address.
+// The forecast comes from a recorded answer of Open-Meteo for this route, so that the shots need no
+// forecast service and show the same weather each time. The hours are moved to the date asked for.
 const OPEN_METEO = 'https://api.open-meteo.com/';
-const FORECAST_TIMEOUT = 120_000;
-const forecasts = new Map();
-const fetchForecast = async (route) => {
-  for (let attempt = 1; ; attempt++) {
-    const response = await route.fetch();
-    console.log(`Open-Meteo: answer ${response.status()}`);
-    if (response.status() !== 429 || attempt === 5) {
-      const headers = { ...response.headers() };
-      // The body is already decoded and has a length of its own.
-      delete headers['content-encoding'];
-      delete headers['content-length'];
-      return { status: response.status(), headers, body: await response.body() };
-    }
-    await new Promise((resolve) => setTimeout(resolve, attempt * 10_000));
-  }
-};
+const recorded = JSON.parse(
+  await readFile(join(root, 'scripts', 'screenshots-forecast.json'), 'utf8'),
+);
 const answerForecast = async (route) => {
-  const url = route.request().url();
-  if (!forecasts.has(url)) forecasts.set(url, fetchForecast(route));
-  const answer = await forecasts.get(url);
-  if (answer.status !== 200) forecasts.delete(url);
+  const start = Date.parse(new URL(route.request().url()).searchParams.get('start_date'));
+  const body = recorded.map((location) => ({
+    ...location,
+    hourly: {
+      ...location.hourly,
+      time: location.hourly.time.map((_, i) =>
+        new Date(start + i * 3_600_000).toISOString().slice(0, 16),
+      ),
+    },
+  }));
   // The app aborts a request whose inputs it has outrun; there is nothing to answer then.
-  await route.fulfill(answer).catch(() => {});
+  await route
+    .fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
+    .catch(() => {});
 };
 
 try {
@@ -131,18 +124,7 @@ try {
   };
   const marker = (page, index) => page.locator('.wp-marker').nth(index);
   // An empty weather field shows the forecast in italics once it is there.
-  const forecastFetched = async (page) => {
-    try {
-      await page.locator('input.forecast').first().waitFor({ timeout: FORECAST_TIMEOUT });
-    } catch (e) {
-      const stored = await page.evaluate(() => {
-        const n = JSON.parse(localStorage.getItem('navlog.db') ?? '{}').navlogs?.[0];
-        return JSON.stringify({ date: n?.date, etd: n?.etd, forecast: n?.forecast }).slice(0, 1500);
-      });
-      console.warn(`No forecast in the table. Stored: ${stored}`);
-      throw e;
-    }
-  };
+  const forecastFetched = (page) => page.locator('input.forecast').first().waitFor();
   const shot = async (name, pageOrLocator, options = {}) => {
     const file = join(out, `${name}.jpg`);
     await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });
@@ -176,7 +158,6 @@ try {
     // The sheet has no mark for forecast values, so wait for the answer itself.
     const forecast = context.waitForEvent('response', {
       predicate: (r) => r.url().startsWith(OPEN_METEO) && r.ok(),
-      timeout: FORECAST_TIMEOUT,
     });
     const page = await open(context, '/print', { 'navlog.printLayout': layout });
     await forecast;
