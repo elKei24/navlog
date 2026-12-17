@@ -63,6 +63,34 @@ const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' },
 );
 
+// Every context asks Open-Meteo for the same forecast. One fetch answers them all, and it tries again
+// after a 429: the runners of GitHub share their addresses, and with them the limit per address.
+const OPEN_METEO = 'https://api.open-meteo.com/';
+const FORECAST_TIMEOUT = 120_000;
+const forecasts = new Map();
+const fetchForecast = async (route) => {
+  for (let attempt = 1; ; attempt++) {
+    const response = await route.fetch();
+    console.log(`Open-Meteo: answer ${response.status()}`);
+    if (response.status() !== 429 || attempt === 5) {
+      const headers = { ...response.headers() };
+      // The body is already decoded and has a length of its own.
+      delete headers['content-encoding'];
+      delete headers['content-length'];
+      return { status: response.status(), headers, body: await response.body() };
+    }
+    await new Promise((resolve) => setTimeout(resolve, attempt * 10_000));
+  }
+};
+const answerForecast = async (route) => {
+  const url = route.request().url();
+  if (!forecasts.has(url)) forecasts.set(url, fetchForecast(route));
+  const answer = await forecasts.get(url);
+  if (answer.status !== 200) forecasts.delete(url);
+  // The app aborts a request whose inputs it has outrun; there is nothing to answer then.
+  await route.fulfill(answer).catch(() => {});
+};
+
 try {
   const newContext = (viewport, scale, phone = false) =>
     browser.newContext({
@@ -79,13 +107,7 @@ try {
       },
       { ...storage, ...extra },
     );
-    // Says why the forecast did not arrive, should a shot time out waiting for it.
-    const isForecast = (r) => r.url().startsWith('https://api.open-meteo.com/');
-    context.on('request', (r) => isForecast(r) && console.log('Open-Meteo: request sent'));
-    context.on('response', (r) => isForecast(r) && console.log(`Open-Meteo: answer ${r.status()}`));
-    context.on('requestfailed', (r) => {
-      if (isForecast(r)) console.warn(`Open-Meteo: request failed, ${r.failure()?.errorText}`);
-    });
+    await context.route(`${OPEN_METEO}**`, answerForecast);
     const page = await context.newPage();
     page.on('pageerror', (e) => console.warn(`Page error: ${e.message}`));
     page.on('console', (m) => {
@@ -111,7 +133,7 @@ try {
   // An empty weather field shows the forecast in italics once it is there.
   const forecastFetched = async (page) => {
     try {
-      await page.locator('input.forecast').first().waitFor({ timeout: 20_000 });
+      await page.locator('input.forecast').first().waitFor({ timeout: FORECAST_TIMEOUT });
     } catch (e) {
       const stored = await page.evaluate(() => {
         const n = JSON.parse(localStorage.getItem('navlog.db') ?? '{}').navlogs?.[0];
@@ -153,8 +175,8 @@ try {
     const context = await newContext(PRINT, 2);
     // The sheet has no mark for forecast values, so wait for the answer itself.
     const forecast = context.waitForEvent('response', {
-      predicate: (r) => r.url().includes('open-meteo.com') && r.ok(),
-      timeout: 20_000,
+      predicate: (r) => r.url().startsWith(OPEN_METEO) && r.ok(),
+      timeout: FORECAST_TIMEOUT,
     });
     const page = await open(context, '/print', { 'navlog.printLayout': layout });
     await forecast;
