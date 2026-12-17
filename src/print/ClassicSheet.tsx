@@ -34,7 +34,9 @@ export function ClassicSheet({ navlog, aircraft, computed }: SheetProps) {
             <th>Name:</th>
             <td colSpan={3}>{navlog.pilot}</td>
             <th>Date:</th>
-            <td>{navlog.date}</td>
+            <td>
+              {[navlog.date, navlog.etd && `ETD ${navlog.etd} Z`].filter(Boolean).join(' · ')}
+            </td>
             <th>A/C Registration:</th>
             <td>{aircraft?.registration}</td>
             <th>Call Sign:</th>

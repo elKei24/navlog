@@ -12,7 +12,9 @@ function expectShapeOf(fresh: object, actual: object) {
   for (const [key, value] of Object.entries(fresh)) {
     expect(actual, `field ${key}`).toHaveProperty(key);
     const got = (actual as Record<string, unknown>)[key];
-    if (value === null) expect(['null', 'string', 'number'], `field ${key}`).toContain(kind(got));
+    // A field that starts as null may hold anything once set.
+    if (value === null)
+      expect(['null', 'string', 'number', 'object'], `field ${key}`).toContain(kind(got));
     else expect(kind(got), `field ${key}`).toBe(kind(value));
   }
 }
@@ -28,15 +30,16 @@ describe('upgradeNavlog', () => {
       expect(n.id).toBe(stored.id);
       expect(n.title).toBe(stored.title);
       expect(n.waypoints).toHaveLength(stored.waypoints.length);
-      expect(n.defaultWeather).toEqual(stored.defaultWeather);
+      expect(n).not.toHaveProperty('defaultWeather');
       // The old frequency lists are gone, their content lives on in the sections.
       expect(n).not.toHaveProperty('frequencies');
       expect(n).not.toHaveProperty('alternateFrequencies');
-      expect(n.frequencySections.map((s) => s.kind)).toEqual([
-        'departure',
-        'destination',
-        'alternate',
-      ]);
+      expect(n.frequencySections.map((s) => s.kind)).toEqual(
+        stored.frequencySections?.map((s) => s.kind) ?? ['departure', 'destination', 'alternate'],
+      );
+      // The ETD and the forecast start empty.
+      expect(n.etd).toBe('');
+      expect(n.forecast).toBeNull();
       // A second run changes nothing.
       expect(upgradeNavlog(n)).toEqual(n);
     });
@@ -61,6 +64,29 @@ describe('upgradeNavlog', () => {
     const n = upgradeNavlog(JSON.parse(STORED_NAVLOGS[Object.keys(STORED_NAVLOGS)[1]!]!));
     expect([n.departure, n.destination]).toEqual(['LECN', 'LEVC']);
     expect(n.waypoints.map((w: Waypoint) => w.altitude)).toEqual([1500, null, 230]);
+  });
+
+  it('folds the default weather of the Weather tab into the first waypoint where nothing is entered', () => {
+    const json = Object.values(STORED_NAVLOGS);
+    // Standard defaults: nothing to keep.
+    expect(upgradeNavlog(JSON.parse(json[0]!)).waypoints[0]!.weather).toEqual({});
+    // Wind 090/10 and 22 °C at sea level, nowhere entered: to the first waypoint, the
+    // temperature lapsed to its 1500 ft. The QNH is entered at the second waypoint and stays there.
+    const second = upgradeNavlog(JSON.parse(json[1]!));
+    expect(second.waypoints[0]!.weather).toEqual({
+      windDir: 90,
+      windSpeed: 10,
+      temp: Math.round((22 - 1.98 * 1.5) * 10) / 10,
+    });
+    expect(second.waypoints[1]!.weather).toEqual({ qnh: 1020 });
+    // The first waypoint's own QNH is kept, the wind and temperature join it.
+    const third = upgradeNavlog(JSON.parse(json[2]!));
+    expect(third.waypoints[0]!.weather).toEqual({
+      qnh: 1021,
+      windDir: 300,
+      windSpeed: 12,
+      temp: Math.round((9 - 1.98 * 1.181) * 10) / 10,
+    });
   });
 
   it('leaves a current navlog untouched', () => {

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { newAircraft, newNavlog, newWaypoint } from './factory';
+import { forecastInputs } from './openMeteo';
+import type { Forecast, ForecastValues } from './types';
 import {
   altitudeWarning,
   altitudeWarningText,
@@ -112,18 +114,25 @@ describe('compute', () => {
       [3500, 3500],
     ]);
   });
-  it('lapses the default temperature from sea level to the altitude of each leg', () => {
+  it('holds a single temperature entry along the route, lapsed to the altitude of each leg', () => {
     const n = navlog();
     for (const wp of n.waypoints) wp.weather = {};
     n.waypoints[0]!.altitude = 1000;
     n.waypoints[1]!.altitude = 1000;
     n.waypoints[2]!.altitude = 5000;
-    n.defaultWeather = { ...n.defaultWeather, temp: 20 };
+    n.waypoints[0]!.weather = { temp: 20 - 1.98 }; // 20 °C at sea level, at 1000 ft
     const c = compute(n, aircraft);
     expect(c.legs[0]!.weather.temp).toBeCloseTo(20 - 1.98); // leg at 1000 ft
     expect(c.legs[1]!.weather.temp).toBeCloseTo(20 - 3 * 1.98); // leg mean 3000 ft
-    n.defaultWeather = { ...n.defaultWeather, temp: null };
-    expect(compute(n, aircraft).legs[1]!.weather.temp).toBeCloseTo(15 - 3 * 1.98); // ISA
+  });
+  it('falls back to calm and the standard atmosphere where nothing is entered', () => {
+    const n = navlog();
+    for (const wp of n.waypoints) wp.weather = {};
+    const leg = compute(n, aircraft).legs[1]!;
+    expect(leg.weather.windSpeed).toBe(0);
+    expect(leg.weather.qnh).toBeCloseTo(1013.25);
+    expect(leg.weather.temp).toBeCloseTo(15 - 3 * 1.98); // ISA at the 3000 ft of the leg
+    expect(leg.gs).toBeCloseTo(leg.tas);
   });
   it('works without an aircraft and with fewer than two waypoints', () => {
     const n = navlog();
@@ -132,6 +141,93 @@ describe('compute', () => {
     expect(c.legs).toEqual([]);
     expect(c.totalDistance).toBe(0);
     expect(c.fuel.required).toBeCloseTo(0.8 + 1.7);
+  });
+});
+
+describe('compute with a forecast', () => {
+  /** A forecast for the navlog's waypoints: the same values every hour, except where `hour` says otherwise. */
+  function forecastFor(
+    n: ReturnType<typeof navlog>,
+    values: ForecastValues,
+    hour?: (h: number) => ForecastValues | null,
+  ): Forecast {
+    return {
+      source: 'open-meteo',
+      fetchedAt: '2026-04-11T06:00:00.000Z',
+      date: n.date,
+      start: '2026-04-11T00:00:00.000Z',
+      points: forecastInputs(n).map((input) => ({
+        ...input,
+        hours: Array.from({ length: 48 }, (_, h) => (hour ? hour(h) : values)),
+      })),
+    };
+  }
+  const forecast: ForecastValues = { windDir: 270, windSpeed: 20, temp: 5, qnh: 1000 };
+  const bare = () => {
+    const n = navlog();
+    for (const wp of n.waypoints) wp.weather = {};
+    n.etd = '10:00';
+    n.forecast = forecastFor(n, forecast);
+    return n;
+  };
+
+  it('uses the forecast where nothing is entered, and says so', () => {
+    const c = compute(bare(), aircraft);
+    for (const info of c.waypoints) {
+      expect(info.forecast).toEqual(forecast);
+      expect(info.source).toEqual({ wind: 'forecast', temp: 'forecast', qnh: 'forecast' });
+    }
+    expect(c.legs[0]!.weather.windDir).toBeCloseTo(270);
+    expect(c.legs[0]!.weather.windSpeed).toBeCloseTo(20);
+    expect(c.legs[0]!.weather.qnh).toBeCloseTo(1000);
+    // 5 °C at the 2000 ft and 3000 ft waypoints, lapsed to the mean of the leg.
+    expect(c.legs[0]!.weather.temp).toBeCloseTo(5, 0);
+  });
+  it('lets an entered value win over the forecast, field by field', () => {
+    const n = bare();
+    n.waypoints[0]!.weather = { windDir: 90, windSpeed: 10 };
+    n.waypoints[1]!.weather = { windDir: 90, windSpeed: 10 };
+    const c = compute(n, aircraft);
+    expect(c.waypoints[0]!.source).toEqual({ wind: 'entered', temp: 'forecast', qnh: 'forecast' });
+    expect(c.legs[0]!.weather.windDir).toBeCloseTo(90);
+    expect(c.legs[0]!.weather.qnh).toBeCloseTo(1000);
+  });
+  it('plans the time over each waypoint from the ETD and takes the forecast for it', () => {
+    const n = bare();
+    const later = { ...forecast, windDir: 180 };
+    // Westerly until 10:00 UTC, southerly from 11:00 on.
+    n.forecast = forecastFor(n, forecast, (h) => (h <= 10 ? forecast : later));
+    const c = compute(n, aircraft);
+    expect(c.departure).toBe(Date.UTC(2026, 3, 11, 10));
+    expect(c.waypoints[0]!.time).toBe(c.departure);
+    expect(c.waypoints[1]!.time).toBeCloseTo(c.departure! + c.legs[0]!.ete * 60_000, -3);
+    expect(c.waypoints[0]!.forecast!.windDir).toBe(270);
+    // The second waypoint is reached a few minutes past ten: the wind has started to turn.
+    const dir = c.waypoints[1]!.forecast!.windDir;
+    expect(dir).toBeGreaterThan(180);
+    expect(dir).toBeLessThan(270);
+  });
+  it('applies nothing without an ETD, but still gives the times nothing', () => {
+    const n = bare();
+    n.etd = '';
+    const c = compute(n, aircraft);
+    expect(c.departure).toBeNull();
+    expect(c.waypoints.every((i) => i.forecast === undefined && i.time === null)).toBe(true);
+    expect(c.waypoints[0]!.source.wind).toBe('none');
+    expect(c.legs[0]!.weather.windSpeed).toBe(0); // calm, the fallback
+  });
+  it('ignores a forecast fetched for another date or position, or with no values for the hour', () => {
+    const n = bare();
+    n.forecast = { ...n.forecast!, date: '2026-04-12' };
+    expect(compute(n, aircraft).waypoints[0]!.forecast).toBeUndefined();
+    const m = bare();
+    m.waypoints[0]!.lat += 0.01;
+    const c = compute(m, aircraft);
+    expect(c.waypoints[0]!.forecast).toBeUndefined();
+    expect(c.waypoints[1]!.forecast).toEqual(forecast);
+    const o = bare();
+    o.forecast = forecastFor(o, forecast, () => null);
+    expect(compute(o, aircraft).waypoints[0]!.forecast).toBeUndefined();
   });
 });
 

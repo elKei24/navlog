@@ -24,15 +24,15 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 ![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
 
-The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance and the OpenAIP key, see below).
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance, the weather forecast and the OpenAIP key, see below).
 
 Every field and every number explains itself. On a desktop, rest the pointer on a label, on a column header of the legs table or on a value in a leg row, or put the cursor into a field: a note says what the field is for and how to use it, and for a computed value how it came about from the inputs, for instance "85 kt: CAS 80 kt at a pressure altitude of 3601 ft and 13 °C". On a phone, tap a column header, a value in a leg row or the ⓘ next to a label; tap anywhere else to close the note. Until you have a navlog, the app shows the first steps instead of the map.
 
 Navlog comes in a light and a dark appearance and follows the system's choice. **Settings** lets you pick one for this browser instead. The map and the printed sheet keep their colours either way.
 
-The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
+The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the navlogs never leave the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
 
-On a large screen the map takes the upper part and the table takes the lower part. The **Split / Map / Table / Print** switch next to the navlog list shows only the map or only the table when you want more room for one of them, or the [print view](#printing); the choice between the first three is remembered. The table part has five tabs: **Legs**, the navlog table itself, and **Flight**, **Fuel**, **Weather** and **Frequencies** for everything about the flight that is not a waypoint. The tab is remembered as well. On a phone, the map, the table and the print view are three separate views with a navigation bar at the bottom; the table view has the same five tabs.
+On a large screen the map takes the upper part and the table takes the lower part. The **Split / Map / Table / Print** switch next to the navlog list shows only the map or only the table when you want more room for one of them, or the [print view](#printing); the choice between the first three is remembered. The table part has four tabs: **Legs**, the navlog table itself, and **Flight**, **Fuel** and **Frequencies** for everything about the flight that is not a waypoint. The tab is remembered as well. On a phone, the map, the table and the print view are three separate views with a navigation bar at the bottom; the table view has the same four tabs.
 
 ## Aircraft
 
@@ -96,13 +96,19 @@ You can leave the altitude of a waypoint empty. It then flies at the altitude of
 
 ### Weather
 
+The weather comes by itself: Navlog fetches a forecast from [Open-Meteo](https://open-meteo.com) for every waypoint and shows it in italics in the empty weather fields of the legs table. For each waypoint it takes the wind and the temperature at the altitude of the waypoint and the mean sea-level pressure as QNH, for the planned time there: the ETD of the **Flight** tab plus the times of the legs up to it. Enter the ETD in UTC; without one the forecast is fetched but not used, and a line above the table says so. The forecast is fetched when the route, the altitudes or the date change, and again when it is older than an hour; the line above the table says when it was fetched and has a button to fetch it again. It is stored with the navlog, so it is there offline and in an export. Open-Meteo answers for about three months back and sixteen days ahead; outside that, or without a connection, the line says why there is none.
+
+Nothing you type is overwritten: enter a value at a waypoint and it wins over the forecast there, field by field, so you can keep the forecast wind and put in the QNH from the ATIS. The help of each leg value says where it came from, with the forecast times.
+
+The forecast sends the positions and altitudes of the waypoints and the date of the flight to Open-Meteo, nothing else. If you would rather keep the route on your device, switch **Fetch the forecast from Open-Meteo** off under **Settings**; the forecasts stored so far are dropped, and you enter the weather yourself.
+
 Enter the weather you have, where you have it. Each of wind, temperature and QNH is independent, so you can enter the wind forecast at three points and the QNH at the two airfields only.
 
 - **Wind** is interpolated as a vector between the entries along the route.
 - **Temperature** is reduced to sea level with the ISA lapse rate at the altitude of the waypoint where it was entered, interpolated, and brought back to the altitude of the leg. The temperature at an airfield at 20 ft thus gives the right value for a leg at 3000 ft.
 - **QNH** is interpolated between the entries. QNH is already a sea-level value, so it needs no altitude correction; the pressure at the cruising altitude is derived from it.
 
-Beyond the first and the last entry the nearest entry is used. Where nothing is entered at any waypoint, the default weather of the **Weather** tab applies. Its temperature is a sea-level value, like the QNH, and is brought to the altitude of each leg with the ISA lapse rate; a sea-level 20 °C gives 14 °C at 3000 ft. Leave it empty to use ISA at the leg altitude.
+Beyond the first and the last entry the nearest entry is used, so a single entry sets the value for the whole route. Where nothing is entered at any waypoint and no forecast applies, the legs fly in calm air of the standard atmosphere: no wind, 1013 hPa and ISA at the altitude of the leg.
 
 The weather of a leg is taken at the middle of the leg, at the mean altitude of the leg.
 
@@ -110,10 +116,9 @@ The weather of a leg is taken at the middle of the leg, at the mean altitude of 
 
 The tabs next to **Legs** hold everything that is not a waypoint:
 
-- **Flight**: title, date, pilot, call sign (defaults to the registration of the aircraft), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The notes are printed in the notes box of the sheet.
+- **Flight**: title, date and ETD in UTC, pilot, call sign (defaults to the registration of the aircraft), departure and destination (default to the first and last waypoint), alternate, the field elevations and notes. The ETD is printed next to the date and gives each waypoint its planned time for the forecast. The notes are printed in the notes box of the sheet.
 - **Fuel**: taxi fuel, trip fuel (sum of the legs), contingency (the larger of 5 minutes and 5 % of the trip), fuel to the alternate, final reserve (in minutes), fuel for the additional distance, the total required, the fuel on board and the margin. The margin turns red when the fuel on board is not enough.
 - **Additional distance** is entered below the legs table: a distance on top of the trip, flown at the average ground speed of the trip, for the fuel plan and the totals of the sheet.
-- **Weather**: the default weather, see above.
 - **Frequencies** in sections. A new navlog has one section each for the departure, the destination and the alternate; their titles follow those names unless you type your own. Add sections for en-route stations (FIS, a TMA, a CTR you cross), rename them and remove the ones you do not need. Each section is one column of the frequency box on the sheet, two side by side.
 
 The date matters: the magnetic variation is computed from the World Magnetic Model for the date of the flight.
@@ -183,4 +188,4 @@ When a new version of Navlog is out, the copy on your device fetches it in the b
 
 ![The map, the legs and the fuel plan on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table and the print view are separate views, switched with the bar at the bottom; the tabs at the top of the table view switch between the legs, the flight data, the fuel plan, the default weather and the frequencies. The menu behind the **☰** button holds the actions of the top bar. The help opens on a tap, on a column header, on a value of a leg or on the ⓘ next to a label, and closes on a tap anywhere else. In the legs table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
+On a small screen the map, the table and the print view are separate views, switched with the bar at the bottom; the tabs at the top of the table view switch between the legs, the flight data, the fuel plan and the frequencies. The menu behind the **☰** button holds the actions of the top bar. The help opens on a tap, on a column header, on a value of a leg or on the ⓘ next to a label, and closes on a tap anywhere else. In the legs table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.

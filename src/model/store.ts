@@ -1,7 +1,7 @@
 // Persists the database in localStorage and exposes it to React.
 
 import { useSyncExternalStore } from 'react';
-import { EMPTY_DATABASE, type Aircraft, type Database, type Navlog } from './types';
+import { EMPTY_DATABASE, type Aircraft, type Database, type Forecast, type Navlog } from './types';
 import { upgradeAircraft, upgradeNavlog } from './upgrade';
 
 export const STORAGE_KEY = 'navlog.db';
@@ -64,6 +64,17 @@ export const actions = {
   },
   saveNavlog(navlog: Navlog) {
     set({ ...db, navlogs: upsert(db.navlogs, { ...navlog, updatedAt: new Date().toISOString() }) });
+  },
+  /** Stores a fetched forecast with its navlog. The pilot did not change anything, so `updatedAt` stays. */
+  saveForecast(navlogId: string, forecast: Forecast | null) {
+    const navlog = db.navlogs.find((n) => n.id === navlogId);
+    if (!navlog || navlog.forecast === forecast) return;
+    set({ ...db, navlogs: upsert(db.navlogs, { ...navlog, forecast }) });
+  },
+  /** Drops the forecasts of every navlog, when the automatic forecast is switched off. */
+  clearForecasts() {
+    if (db.navlogs.every((n) => n.forecast === null)) return;
+    set({ ...db, navlogs: db.navlogs.map((n) => (n.forecast ? { ...n, forecast: null } : n)) });
   },
   deleteNavlog(id: string) {
     set({ ...db, navlogs: db.navlogs.filter((n) => n.id !== id) });

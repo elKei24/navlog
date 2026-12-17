@@ -10,10 +10,20 @@ interface Props {
   onClose: () => void;
   /** Called after the OpenAIP key was saved or removed, so that the map can rebuild the overlay. */
   onAeroKeyChange: () => void;
+  /** Whether the forecast is fetched from Open-Meteo, and the switch for it. */
+  forecastEnabled: boolean;
+  onForecastEnabledChange: (on: boolean) => void;
 }
 
-/** The settings that are not about one navlog: the appearance, the install button and the user's own OpenAIP API key. */
-export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props) {
+/** The settings that are not about one navlog: the appearance, the install button, the forecast and the user's own OpenAIP API key. */
+export function SettingsDialog({
+  open,
+  error,
+  onClose,
+  onAeroKeyChange,
+  forecastEnabled,
+  onForecastEnabledChange,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
   const [stored, setStored] = useState(readAeroKey);
@@ -90,6 +100,26 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
             </div>
           </section>
         )}
+        <section className="settings-section">
+          <h3>Weather forecast</h3>
+          <label className="settings-check">
+            <input
+              type="checkbox"
+              checked={forecastEnabled}
+              onChange={(e) => onForecastEnabledChange(e.target.checked)}
+            />
+            Fetch the forecast from Open-Meteo
+          </label>
+          <p className="hint">
+            The wind, temperature and QNH at each waypoint for the planned time there, from{' '}
+            <a href="https://open-meteo.com" target="_blank" rel="noreferrer">
+              Open-Meteo
+            </a>
+            , a free forecast service. The positions and altitudes of the waypoints and the date of
+            the flight are sent there, nothing else; the answer is stored with the navlog. Switch it
+            off to keep the route on this device and enter the weather yourself.
+          </p>
+        </section>
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">

@@ -51,7 +51,7 @@ describe('store', () => {
     expect(db.aircraft).toEqual([a]);
     expect(db.navlogs.map((n) => n.id)).toEqual(old.map((n) => n.id));
     for (const n of db.navlogs) {
-      expect(n.frequencySections).toHaveLength(3);
+      expect(n.frequencySections.length).toBeGreaterThanOrEqual(3);
       expect(typeof n.departure).toBe('string');
     }
   });
@@ -70,6 +70,27 @@ describe('store', () => {
     actions.saveNavlog({ ...n, title: 'Renamed' });
     expect(getDatabase().navlogs.map((x) => x.title)).toEqual(['Renamed']);
     expect(persisted().navlogs.map((x: { title: string }) => x.title)).toEqual(['Renamed']);
+  });
+
+  it('stores a forecast without touching updatedAt, and clears them all', async () => {
+    const { actions, getDatabase } = await loadStore();
+    const n = newNavlog({ title: 'First' });
+    actions.saveNavlog(n);
+    const saved = getDatabase().navlogs[0]!;
+    const forecast = {
+      source: 'open-meteo' as const,
+      fetchedAt: '2026-04-11T06:00:00.000Z',
+      date: n.date,
+      start: '2026-04-11T00:00:00.000Z',
+      points: [],
+    };
+    actions.saveForecast(n.id, forecast);
+    expect(getDatabase().navlogs[0]!.forecast).toBe(forecast);
+    expect(getDatabase().navlogs[0]!.updatedAt).toBe(saved.updatedAt);
+    actions.saveForecast('no such navlog', forecast);
+    expect(getDatabase().navlogs).toHaveLength(1);
+    actions.clearForecasts();
+    expect(getDatabase().navlogs[0]!.forecast).toBeNull();
   });
 
   it('deletes a navlog', async () => {

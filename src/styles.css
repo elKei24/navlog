@@ -717,6 +717,18 @@ th[data-help] > span {
   font-size: 13px;
   font-weight: 600;
 }
+.settings-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  margin: 4px 0 6px;
+}
+.settings-check input {
+  margin: 0;
+}
 .settings-actions {
   display: flex;
   justify-content: flex-end;
@@ -1024,9 +1036,42 @@ label.inline {
 .navlog-table input.overridden {
   background: var(--override);
 }
-input.inherited::placeholder {
+input.inherited::placeholder,
+input.forecast::placeholder {
   color: var(--text);
   font-style: italic;
+}
+/* The date and the ETD share two cells of the flight form, side by side. */
+.field-pair {
+  grid-column: span 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 12px;
+  min-width: 0;
+}
+.field-pair label {
+  min-width: 0;
+}
+.field-pair input {
+  min-width: 0;
+  width: 100%;
+}
+/* The forecast line above the legs table: what was fetched when, and the button to fetch again. */
+.forecast-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  padding: 2px 12px 6px;
+  font-size: 13px;
+}
+.forecast-status .error {
+  margin: 0;
+}
+.forecast-status button {
+  font-size: 12px;
+  padding: 3px 9px;
 }
 .checkpoint {
   display: flex;

@@ -21,6 +21,8 @@ const example = JSON.parse(
   await readFile(join(root, 'examples', 'castellon-to-valencia.json'), 'utf8'),
 );
 const navlogId = example.navlogs[0].id;
+// The flight is dated tomorrow, so that Open-Meteo has a forecast for it and the legs show one.
+example.navlogs[0].date = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const openaipKey =
   process.env.OPENAIP_TOKEN ?? loadEnv('screenshots', root, 'OPENAIP_').OPENAIP_TOKEN ?? '';
 if (!openaipKey)
@@ -94,6 +96,9 @@ try {
     await page.waitForTimeout(500);
   };
   const marker = (page, index) => page.locator('.wp-marker').nth(index);
+  // The forecast line above the legs says "fetched" once the forecast is there.
+  const forecastFetched = (page) =>
+    page.locator('.forecast-status', { hasText: 'fetched' }).waitFor({ timeout: 20_000 });
   const shot = async (name, pageOrLocator, options = {}) => {
     const file = join(out, `${name}.jpg`);
     await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });
@@ -109,6 +114,7 @@ try {
     await marker(page, 2).click();
     await page.mouse.move(DESKTOP.width / 2, DESKTOP.height / 2);
     await mapIdle(page);
+    await forecastFetched(page);
     if (wanted('desktop-map')) await shot('desktop-map', page);
     await page.getByRole('tab', { name: 'Flight' }).click();
     if (wanted('desktop-flight')) await shot('desktop-flight', page);
@@ -142,6 +148,7 @@ try {
     const views = [await page.screenshot()];
     await page.getByRole('navigation').getByRole('button', { name: 'Table' }).tap();
     await page.waitForTimeout(300);
+    await forecastFetched(page);
     views.push(await page.screenshot());
     await page.getByRole('tab', { name: 'Fuel' }).tap();
     await page.waitForTimeout(300);

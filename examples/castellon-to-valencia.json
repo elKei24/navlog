@@ -22,6 +22,7 @@
       "id": "demo-lech-levc",
       "title": "Castellón to Valencia",
       "date": "2026-04-18",
+      "etd": "09:00",
       "pilot": "Demo Pilot",
       "aircraftId": "demo-aircraft",
       "callsign": "",
@@ -194,12 +195,7 @@
       ],
       "fieldElevationDeparture": "1181 ft",
       "fieldElevationDestination": "240 ft",
-      "defaultWeather": {
-        "windDir": 90,
-        "windSpeed": 8,
-        "qnh": 1019,
-        "temp": null
-      },
+      "forecast": null,
       "createdAt": "2026-12-12T12:00:00.000Z",
       "updatedAt": "2026-12-12T12:00:00.000Z"
     }
