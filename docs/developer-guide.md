@@ -9,6 +9,7 @@ Navlog is a single-page app without a backend: Vite, React and TypeScript, MapLi
 - [Data model and storage](#data-model-and-storage)
 - [The computation](#the-computation)
 - [The map](#the-map)
+- [Help](#help)
 - [Dark mode](#dark-mode)
 - [Printing](#printing)
 - [Phone layout](#phone-layout)
@@ -54,7 +55,7 @@ src/nav/                pure navigation maths, no React, fully tested
 src/model/              data types, computation of the legs, storage, export/import
 src/components/         the React components
 src/print/              the print view and the print layouts
-src/ui/                 small shared pieces: input fields, icons, a media-query hook, the route, the theme
+src/ui/                 small shared pieces: input fields, the help popover, icons, a media-query hook, the route, the theme
 docs/                   this documentation and the screenshots
 examples/               an example flight to import, the one in the screenshots
 scripts/                retakes the screenshots, renders the icons
@@ -91,6 +92,7 @@ Everything here is a pure function of its arguments and has a `.test.ts` next to
 | `upgrade.ts` | `upgradeNavlog` fills in fields that older versions did not store, for stored and for imported data. |
 | `frequencies.ts` | Titles of the frequency sections, derived from the departure, destination and alternate when not set. |
 | `placeholders.ts` | The sample values shown in empty form fields, taken from the example flight in `examples/`. |
+| `help.ts` | `HELP`, the help text of every field and column, and `legHelp`, which words each value of a leg with the inputs it came from. Pure; see [Help](#help). |
 | `transfer.ts` | Export file format, validation on import, saving a file (the File System Access API where the browser has it, a download elsewhere). |
 
 ### `src/components/`
@@ -166,6 +168,18 @@ Waypoints are MapLibre `Marker`s with a custom element (dot plus label). Draggin
 New waypoints get their name from `inferPlaceName`, which queries the `openmaptiles` source for the `aerodrome_label`, `place`, `water_name` and `mountain_peak` layers and picks the nearest feature weighted by a reach per kind (a city reaches 4 NM, a hamlet 1 NM, an aerodrome 2 NM). The tiles label a lake along its centre line, not at a point, so the distance to a lake is the one to that line (`distanceToPathNm`). A click inside a lake or pond polygon of the `water` layer (`insideRings`) gives the lake a longer reach and more weight, so that the water of a wide lake is named after the lake.
 
 MapLibre's web worker is loaded through `setWorkerUrl` with Vite's `?url` import, because the default worker URL does not survive bundling.
+
+## Help
+
+Every field and every computed value has a help text. The texts are data, in `src/model/help.ts`: `HELP` holds the static ones by key (a title, which is the full name of an abbreviated label, and one or more paragraphs), and `legHelp(leg, { navlog, aircraft })` returns, for one computed leg, a text per column that names the value and the inputs it came from, with the same rounding as the table. `help.test.ts` checks the texts against a computed navlog. Add an entry to `HELP` for every new field or column, and a case to `legHelp` for every new value of a leg.
+
+The mechanism is in `src/ui/help.tsx`. An element opens the help by carrying a `data-help` attribute with the text and an optional `data-help-title`; `help(key)` and `helpText(text, title)` produce them, and `Field` is a `<label>` with the attribute, the label text, the ⓘ and the control. `HelpLayer`, mounted once in `App`, listens on the document and renders the one popover:
+
+- With a pointer that hovers (`(hover: hover)`), the popover opens when the pointer rests on an element with `data-help` for a quarter of a second and closes when it leaves, and it opens while a field inside such an element has the focus, for keyboard users. A click on the ⓘ pins it.
+- Without one, a tap opens it: on a column header, on a value of a leg, on the ⓘ, or on anything else with `data-help` that is not a control and not a label (a tap on a label focuses its field). A tap anywhere else, on the popover, or on the same element again closes it. A tap is also a click whose last `pointerdown` was a touch, for a laptop with a touch screen.
+- Escape, scrolling and a resize close it. A `MutationObserver` follows the attribute while it is open, so that the text of a leg value changes as its field is edited, and closes it when the element leaves the DOM.
+
+The popover is placed below the element, centred and clamped to the viewport, or above it when there is no room below; the arrow follows the element. It carries the `popover` attribute and is shown with `showPopover()`, which puts it into the top layer, above a modal `<dialog>` such as the aircraft form. The ⓘ is a `<span>` and not a `<button>`: a click on a label activates its first labelable descendant, which has to stay the field.
 
 ## Dark mode
 

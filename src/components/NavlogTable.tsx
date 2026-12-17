@@ -17,7 +17,9 @@ import {
   reverseRoute,
   updateWaypoint,
 } from '../model/waypoints';
+import { HELP, legHelp, type HelpKey, type LegContext } from '../model/help';
 import { NumField, TextField } from '../ui/fields';
+import { Field, help, helpText, HelpIcon } from '../ui/help';
 
 interface Props {
   navlog: Navlog;
@@ -29,47 +31,31 @@ interface Props {
   onChange: (navlog: Navlog) => void;
 }
 
-const COLUMNS: { key: string; label: string; title?: string }[] = [
-  { key: 'checkpoint', label: 'Check point' },
-  { key: 'vor', label: 'VOR' },
-  { key: 'tc', label: 'TC', title: 'True course' },
-  {
-    key: 'alt',
-    label: 'Alt',
-    title: 'Altitude, ft. Leave empty to keep the altitude of the previous waypoint.',
-  },
-  { key: 'wind', label: 'Wind', title: 'Wind direction (true) / speed (kt)' },
-  { key: 'temp', label: 'Temp', title: 'Outside air temperature, °C' },
-  { key: 'qnh', label: 'QNH', title: 'QNH, hPa' },
-  {
-    key: 'cas',
-    label: 'CAS',
-    title: 'Calibrated airspeed, kt. Derived from the aircraft, type a value to override.',
-  },
-  { key: 'tas', label: 'TAS', title: 'True airspeed, kt' },
-  { key: 'wca', label: 'WCA', title: 'Wind correction angle, −L / +R' },
-  { key: 'th', label: 'TH', title: 'True heading' },
-  {
-    key: 'var',
-    label: 'Var',
-    title:
-      'Magnetic variation, −E / +W. From the World Magnetic Model, type a value (east positive) to override.',
-  },
-  { key: 'mh', label: 'MH', title: 'Magnetic heading' },
-  { key: 'dev', label: 'Dev', title: 'Compass deviation from the aircraft card' },
-  { key: 'ch', label: 'CH', title: 'Compass heading' },
-  { key: 'dist', label: 'Dist', title: 'Leg distance, NM' },
-  { key: 'rem', label: 'Rem', title: 'Distance remaining after the leg, NM' },
-  { key: 'gs', label: 'GS', title: 'Ground speed, kt' },
-  { key: 'ete', label: 'ETE', title: 'Estimated time en route, minutes' },
-  { key: 'eta', label: 'Σ', title: 'Time since takeoff at the end of the leg' },
-  {
-    key: 'ff',
-    label: 'FF',
-    title: 'Fuel flow on the leg, per hour. From the aircraft, type a value to override.',
-  },
-  { key: 'fuel', label: 'Fuel', title: 'Fuel for the leg' },
-  { key: 'fuelRem', label: 'Rem', title: 'Fuel remaining after the leg' },
+/** The columns of the table. The help of a column is the entry of the same key in `HELP`. */
+const COLUMNS: { key: string; label: string; help?: HelpKey }[] = [
+  { key: 'checkpoint', label: 'Check point', help: 'checkpoint' },
+  { key: 'vor', label: 'VOR', help: 'vor' },
+  { key: 'tc', label: 'TC', help: 'tc' },
+  { key: 'alt', label: 'Alt', help: 'alt' },
+  { key: 'wind', label: 'Wind', help: 'wind' },
+  { key: 'temp', label: 'Temp', help: 'temp' },
+  { key: 'qnh', label: 'QNH', help: 'qnh' },
+  { key: 'cas', label: 'CAS', help: 'cas' },
+  { key: 'tas', label: 'TAS', help: 'tas' },
+  { key: 'wca', label: 'WCA', help: 'wca' },
+  { key: 'th', label: 'TH', help: 'th' },
+  { key: 'var', label: 'Var', help: 'var' },
+  { key: 'mh', label: 'MH', help: 'mh' },
+  { key: 'dev', label: 'Dev', help: 'dev' },
+  { key: 'ch', label: 'CH', help: 'ch' },
+  { key: 'dist', label: 'Dist', help: 'dist' },
+  { key: 'rem', label: 'Rem', help: 'rem' },
+  { key: 'gs', label: 'GS', help: 'gs' },
+  { key: 'ete', label: 'ETE', help: 'ete' },
+  { key: 'eta', label: 'Σ', help: 'eta' },
+  { key: 'ff', label: 'FF', help: 'ff' },
+  { key: 'fuel', label: 'Fuel', help: 'fuel' },
+  { key: 'fuelRem', label: 'Rem', help: 'fuelRem' },
   { key: 'actions', label: '' },
 ];
 
@@ -107,8 +93,7 @@ export function NavlogTable({
   return (
     <>
       <div className="toolbar">
-        <label className="inline">
-          Aircraft
+        <Field className="inline" label="Aircraft" help="aircraftPick">
           <select
             value={navlog.aircraftId ?? ''}
             onChange={(e) => onChange({ ...navlog, aircraftId: e.target.value || null })}
@@ -121,7 +106,7 @@ export function NavlogTable({
               </option>
             ))}
           </select>
-        </label>
+        </Field>
         {aircraft && (
           <span className="hint">
             CAS {aircraft.cruiseCas} / climb {aircraft.climbCas} kt · {aircraft.fuelFlow} {unit}/h ·
@@ -160,8 +145,8 @@ export function NavlogTable({
           <thead>
             <tr>
               {COLUMNS.map((c) => (
-                <th key={c.key} className={`col-${c.key}`} title={c.title}>
-                  {c.label}
+                <th key={c.key} className={`col-${c.key}`} {...(c.help ? help(c.help) : {})}>
+                  {c.help ? <span>{c.label}</span> : c.label}
                 </th>
               ))}
             </tr>
@@ -182,6 +167,7 @@ export function NavlogTable({
                 count={wps.length}
                 altitude={altitudes[i]!}
                 leg={computed.legs[i]}
+                context={{ navlog, aircraft }}
                 selected={wp.id === selectedId}
                 onSelect={() => onSelect(wp.id)}
                 onUpdate={(patch) => update(wp.id, patch)}
@@ -197,7 +183,7 @@ export function NavlogTable({
           {computed.legs.length > 0 && (
             <tfoot>
               <tr>
-                <td colSpan={15} className="total-label">
+                <td colSpan={15} className="total-label" {...help('totalTrip')}>
                   Total trip
                 </td>
                 <td className="num">{round(computed.totalDistance, 1)}</td>
@@ -211,9 +197,10 @@ export function NavlogTable({
                 <td />
               </tr>
               <tr>
-                <td colSpan={15} className="total-label">
+                <td colSpan={15} className="total-label" {...help('extraDistance')}>
                   <span className="inline-field">
-                    Additional distance{' '}
+                    Additional distance
+                    <HelpIcon />{' '}
                     <NumField
                       value={navlog.extraDistance || undefined}
                       onCommit={(v) => onChange({ ...navlog, extraDistance: v ?? 0 })}
@@ -233,7 +220,7 @@ export function NavlogTable({
                 <td />
               </tr>
               <tr className="grand-total">
-                <td colSpan={15} className="total-label">
+                <td colSpan={15} className="total-label" {...help('grandTotal')}>
                   Total
                 </td>
                 <td className="num">{round(computed.grandTotal.distance, 1)}</td>
@@ -261,6 +248,7 @@ interface RowProps {
   /** Effective altitude, inherited when the waypoint has none of its own. */
   altitude: number;
   leg: Leg | undefined;
+  context: LegContext;
   selected: boolean;
   onSelect: () => void;
   onUpdate: (patch: Partial<Waypoint>) => void;
@@ -275,6 +263,7 @@ function WaypointRows({
   count,
   altitude,
   leg,
+  context,
   selected,
   onSelect,
   onUpdate,
@@ -329,17 +318,23 @@ function WaypointRows({
           </div>
         </td>
         <td />
-        <td>
+        <td
+          {...helpText(
+            wp.altitude === null
+              ? `${altitude} ft, inherited from the previous waypoint. ${HELP.alt.text}`
+              : HELP.alt.text,
+            HELP.alt.title,
+          )}
+        >
           <NumField
             value={wp.altitude}
             onCommit={(v) => onUpdate({ altitude: v ?? null })}
             placeholder={String(altitude)}
-            title={wp.altitude === null ? 'Inherited from the previous waypoint' : undefined}
             aria-label="Altitude"
             className={`alt${wp.altitude === null ? ' inherited' : ''}`}
           />
         </td>
-        <td className="wind-cell">
+        <td className="wind-cell" {...help('wind')}>
           <NumField
             value={w.windDir}
             onCommit={(v) => onWeather({ windDir: v })}
@@ -356,7 +351,7 @@ function WaypointRows({
             className="narrow"
           />
         </td>
-        <td>
+        <td {...help('temp')}>
           <NumField
             value={w.temp}
             onCommit={(v) => onWeather({ temp: v })}
@@ -365,7 +360,7 @@ function WaypointRows({
             className="narrow"
           />
         </td>
-        <td>
+        <td {...help('qnh')}>
           <NumField
             value={w.qnh}
             onCommit={(v) => onWeather({ qnh: v })}
@@ -411,7 +406,7 @@ function WaypointRows({
           </button>
         </td>
       </tr>
-      {leg && <LegRow leg={leg} index={index} wp={wp} onUpdate={onUpdate} />}
+      {leg && <LegRow leg={leg} index={index} wp={wp} context={context} onUpdate={onUpdate} />}
     </>
   );
 }
@@ -420,41 +415,45 @@ function LegRow({
   leg,
   index,
   wp,
+  context,
   onUpdate,
 }: {
   leg: Leg;
   index: number;
   wp: Waypoint;
+  context: LegContext;
   onUpdate: (patch: Partial<Waypoint>) => void;
 }) {
   const explicitWind = wp.weather.windDir !== undefined && leg.to.weather.windDir !== undefined;
   const explicitTemp = wp.weather.temp !== undefined && leg.to.weather.temp !== undefined;
   const explicitQnh = wp.weather.qnh !== undefined && leg.to.weather.qnh !== undefined;
   const cls = (explicit: boolean) => `num${explicit ? '' : ' interpolated'}`;
+  // Each value explained with the inputs it came from, under the full name of its column.
+  const explained = legHelp(leg, context);
+  const at = (key: keyof typeof explained) => helpText(explained[key], HELP[key].title);
   return (
     <tr className="leg-row">
       <td className="leg-label">leg {index + 1}</td>
       <td />
-      <td className="num">{fmtHeading(leg.tc)}</td>
-      <td
-        className={`num${leg.altitudeWarning ? ' warn' : ''}`}
-        title={altitudeWarningText(leg) || undefined}
-      >
+      <td className="num" {...at('tc')}>
+        {fmtHeading(leg.tc)}
+      </td>
+      <td className={`num${leg.altitudeWarning ? ' warn' : ''}`} {...at('alt')}>
         {leg.altitudeFrom === leg.altitudeTo
           ? leg.altitudeFrom
           : `${leg.altitudeFrom} → ${leg.altitudeTo}`}
         {leg.altitudeWarning && ' ⚠'}
       </td>
-      <td className={cls(explicitWind)} title={explicitWind ? undefined : 'Interpolated'}>
+      <td className={cls(explicitWind)} {...at('wind')}>
         {fmtHeading(leg.weather.windDir)} / {Math.round(leg.weather.windSpeed)}
       </td>
-      <td className={cls(explicitTemp)} title={explicitTemp ? undefined : 'Interpolated or ISA'}>
+      <td className={cls(explicitTemp)} {...at('temp')}>
         {Math.round(leg.weather.temp)}
       </td>
-      <td className={cls(explicitQnh)} title={explicitQnh ? undefined : 'Interpolated or default'}>
+      <td className={cls(explicitQnh)} {...at('qnh')}>
         {Math.round(leg.weather.qnh)}
       </td>
-      <td>
+      <td {...at('cas')}>
         <NumField
           value={wp.casOverride}
           onCommit={(v) => onUpdate({ casOverride: v })}
@@ -463,29 +462,50 @@ function LegRow({
           className={`narrow${wp.casOverride === undefined ? '' : ' overridden'}`}
         />
       </td>
-      <td className="num">{Math.round(leg.tas)}</td>
-      <td className="num">{fmtSigned(leg.wca)}</td>
-      <td className="num">{fmtHeading(leg.th)}</td>
-      <td>
+      <td className="num" {...at('tas')}>
+        {Math.round(leg.tas)}
+      </td>
+      <td className="num" {...at('wca')}>
+        {fmtSigned(leg.wca)}
+      </td>
+      <td className="num" {...at('th')}>
+        {fmtHeading(leg.th)}
+      </td>
+      <td {...at('var')}>
         <NumField
           value={wp.variationOverride}
           digits={1}
           onCommit={(v) => onUpdate({ variationOverride: v })}
           placeholder={fmtSigned(leg.variation)}
-          title="Variation as applied (−E / +W). Type the variation east-positive to override."
           aria-label="Variation override"
           className={`narrow${wp.variationOverride === undefined ? '' : ' overridden'}`}
         />
       </td>
-      <td className="num">{fmtHeading(leg.mh)}</td>
-      <td className="num">{fmtSigned(leg.deviation)}</td>
-      <td className="num strong">{fmtHeading(leg.ch)}</td>
-      <td className="num">{round(leg.distance, 1)}</td>
-      <td className="num muted">{round(leg.remainingDistance, 1)}</td>
-      <td className="num">{Math.round(leg.gs)}</td>
-      <td className="num">{round(leg.ete, 1)}</td>
-      <td className="num muted">{formatMinutes(leg.eteCumulative)}</td>
-      <td>
+      <td className="num" {...at('mh')}>
+        {fmtHeading(leg.mh)}
+      </td>
+      <td className="num" {...at('dev')}>
+        {fmtSigned(leg.deviation)}
+      </td>
+      <td className="num strong" {...at('ch')}>
+        {fmtHeading(leg.ch)}
+      </td>
+      <td className="num" {...at('dist')}>
+        {round(leg.distance, 1)}
+      </td>
+      <td className="num muted" {...at('rem')}>
+        {round(leg.remainingDistance, 1)}
+      </td>
+      <td className="num" {...at('gs')}>
+        {Math.round(leg.gs)}
+      </td>
+      <td className="num" {...at('ete')}>
+        {round(leg.ete, 1)}
+      </td>
+      <td className="num muted" {...at('eta')}>
+        {formatMinutes(leg.eteCumulative)}
+      </td>
+      <td {...at('ff')}>
         <NumField
           value={wp.fuelFlowOverride}
           digits={1}
@@ -495,8 +515,12 @@ function LegRow({
           className={`narrow${wp.fuelFlowOverride === undefined ? '' : ' overridden'}`}
         />
       </td>
-      <td className="num">{round(leg.fuel, 1)}</td>
-      <td className="num muted">{round(leg.remainingFuel, 1)}</td>
+      <td className="num" {...at('fuel')}>
+        {round(leg.fuel, 1)}
+      </td>
+      <td className="num muted" {...at('fuelRem')}>
+        {round(leg.remainingFuel, 1)}
+      </td>
       <td />
     </tr>
   );

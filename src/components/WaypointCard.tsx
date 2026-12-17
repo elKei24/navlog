@@ -6,6 +6,7 @@ import {
   updateWaypoint,
 } from '../model/waypoints';
 import { NumField, TextField } from '../ui/fields';
+import { Field, help } from '../ui/help';
 
 interface Props {
   navlog: Navlog;
@@ -29,6 +30,7 @@ export function WaypointCard({ navlog, waypoint, onChange, onSelect }: Props) {
           placeholder="Name"
           aria-label="Name"
           autoFocus={!waypoint.name}
+          {...help('wpName')}
         />
         <button type="button" className="close" aria-label="Close" onClick={() => onSelect(null)}>
           ×
@@ -39,33 +41,31 @@ export function WaypointCard({ navlog, waypoint, onChange, onSelect }: Props) {
         onCommit={(v) => update({ note: v })}
         placeholder="Note (what to look for)"
         aria-label="Note"
+        {...help('wpNote')}
       />
       <div className="wp-card-row">
-        <label title="Leave empty to keep the altitude of the previous waypoint">
-          Altitude (ft)
+        <Field label="Altitude (ft)" help="alt">
           <NumField
             value={waypoint.altitude}
             onCommit={(v) => update({ altitude: v ?? null })}
             placeholder={String(altitude)}
             className={waypoint.altitude === null ? 'inherited' : ''}
           />
-        </label>
-        <label>
-          Lat
+        </Field>
+        <Field label="Lat" help="wpPosition">
           <NumField
             value={waypoint.lat}
             digits={5}
             onCommit={(v) => v !== undefined && update({ lat: v })}
           />
-        </label>
-        <label>
-          Lon
+        </Field>
+        <Field label="Lon" help="wpPosition">
           <NumField
             value={waypoint.lon}
             digits={5}
             onCommit={(v) => v !== undefined && update({ lon: v })}
           />
-        </label>
+        </Field>
       </div>
       <div className="wp-card-actions">
         <button

@@ -26,6 +26,8 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance and the OpenAIP key, see below).
 
+Every field and every number explains itself. On a desktop, rest the pointer on a label, on a column header of the legs table or on a value in a leg row, or put the cursor into a field: a note says what the field is for and how to use it, and for a computed value how it came about from the inputs, for instance "85 kt: CAS 80 kt at a pressure altitude of 3601 ft and 13 °C". On a phone, tap a column header, a value in a leg row or the ⓘ next to a label; tap anywhere else to close the note. Until you have a navlog, the app shows the first steps instead of the map.
+
 Navlog comes in a light and a dark appearance and follows the system's choice. **Settings** lets you pick one for this browser instead. The map and the printed sheet keep their colours either way.
 
 The address in the browser follows what you open: every navlog has an address of its own, and so has its print view (the same address with `/print` at the end). Bookmark one to get straight back to it, and use the browser's Back button to return from the print view or to the navlog you had open before. Such a link works only in the browser that holds the navlog, because the data never leaves the device; elsewhere the app says that the navlog is not there. Opening the app without such an address shows the navlog that was open last.
@@ -81,6 +83,8 @@ Per leg: TC, altitude, the weather used, CAS, TAS, WCA, TH, variation, MH, devia
 Three values in the leg rows can be overridden: the **CAS** of the leg, the **variation** and the **fuel flow** (FF). Each field shows the derived value as a placeholder; type a value to override it and clear the field to go back. Type the variation east-positive, as it is printed on charts; the log shows and prints it as −E / +W like the paper form. A fuel flow override changes the fuel of that leg only; the contingency, the final reserve and the additional distance keep the aircraft's cruise flow.
 
 Interpolated weather values and inherited altitudes are shown in italics.
+
+Every value of a leg row explains itself with the inputs it came from: the TAS with the pressure altitude and temperature, the WCA with the wind and the course, the deviation with the two card entries it was interpolated between, the fuel remaining with the fuel on board and the taxi fuel. Rest the pointer on the value, or tap it on a phone. The column headers explain the columns.
 
 ### Altitudes
 
@@ -179,4 +183,4 @@ When a new version of Navlog is out, the copy on your device fetches it in the b
 
 ![The map, the legs and the fuel plan on a phone](screenshots/phone.jpg)
 
-On a small screen the map, the table and the print view are separate views, switched with the bar at the bottom; the tabs at the top of the table view switch between the legs, the flight data, the fuel plan, the default weather and the frequencies. The menu behind the **☰** button holds the actions of the top bar. In the legs table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
+On a small screen the map, the table and the print view are separate views, switched with the bar at the bottom; the tabs at the top of the table view switch between the legs, the flight data, the fuel plan, the default weather and the frequencies. The menu behind the **☰** button holds the actions of the top bar. The help opens on a tap, on a column header, on a value of a leg or on the ⓘ next to a label, and closes on a tap anywhere else. In the legs table, the check point column stays in view while you scroll sideways. The hint on how to use the map is folded behind the **?** button at its bottom left; it shows by itself while the route is still empty and folds away when you move the map.
