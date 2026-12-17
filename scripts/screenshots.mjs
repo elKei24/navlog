@@ -21,8 +21,6 @@ const example = JSON.parse(
   await readFile(join(root, 'examples', 'castellon-to-valencia.json'), 'utf8'),
 );
 const navlogId = example.navlogs[0].id;
-// The flight is dated tomorrow, so that Open-Meteo has a forecast for it and the legs show one.
-example.navlogs[0].date = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
 const openaipKey =
   process.env.OPENAIP_TOKEN ?? loadEnv('screenshots', root, 'OPENAIP_').OPENAIP_TOKEN ?? '';
 if (!openaipKey)
@@ -63,6 +61,29 @@ const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: 'chrome' },
 );
 
+// The forecast comes from a recorded answer of Open-Meteo for this route, so that the shots need no
+// forecast service and show the same weather each time. The hours are moved to the date asked for.
+const OPEN_METEO = 'https://api.open-meteo.com/';
+const recorded = JSON.parse(
+  await readFile(join(root, 'scripts', 'screenshots-forecast.json'), 'utf8'),
+);
+const answerForecast = async (route) => {
+  const start = Date.parse(new URL(route.request().url()).searchParams.get('start_date'));
+  const body = recorded.map((location) => ({
+    ...location,
+    hourly: {
+      ...location.hourly,
+      time: location.hourly.time.map((_, i) =>
+        new Date(start + i * 3_600_000).toISOString().slice(0, 16),
+      ),
+    },
+  }));
+  // The app aborts a request whose inputs it has outrun; there is nothing to answer then.
+  await route
+    .fulfill({ json: body, headers: { 'access-control-allow-origin': '*' } })
+    .catch(() => {});
+};
+
 try {
   const newContext = (viewport, scale, phone = false) =>
     browser.newContext({
@@ -79,7 +100,12 @@ try {
       },
       { ...storage, ...extra },
     );
+    await context.route(`${OPEN_METEO}**`, answerForecast);
     const page = await context.newPage();
+    page.on('pageerror', (e) => console.warn(`Page error: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error') console.warn(`Console error: ${m.text()}`);
+    });
     await page.goto(`${base}#/${navlogId}${hash}`);
     return page;
   };
@@ -98,8 +124,7 @@ try {
   };
   const marker = (page, index) => page.locator('.wp-marker').nth(index);
   // An empty weather field shows the forecast in italics once it is there.
-  const forecastFetched = (page) =>
-    page.locator('input.forecast').first().waitFor({ timeout: 20_000 });
+  const forecastFetched = (page) => page.locator('input.forecast').first().waitFor();
   const shot = async (name, pageOrLocator, options = {}) => {
     const file = join(out, `${name}.jpg`);
     await pageOrLocator.screenshot({ path: file, ...JPEG, ...options });
@@ -130,7 +155,12 @@ try {
     const name = layout === 'classic' ? 'print' : 'kneeboard';
     if (!wanted(name)) continue;
     const context = await newContext(PRINT, 2);
+    // The sheet has no mark for forecast values, so wait for the answer itself.
+    const forecast = context.waitForEvent('response', {
+      predicate: (r) => r.url().startsWith(OPEN_METEO) && r.ok(),
+    });
     const page = await open(context, '/print', { 'navlog.printLayout': layout });
+    await forecast;
     await page.locator('.sheet').waitFor();
     await page.waitForTimeout(300);
     await shot(name, page.locator('.sheet'));

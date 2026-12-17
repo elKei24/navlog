@@ -14,7 +14,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 - No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device except what the user can see and switch off: the waypoint positions, altitudes and date go to Open-Meteo for the forecast (`src/model/openMeteo.ts`), unless the setting is off.
 - Check changes to the UI in a narrow window too; the phone layout is the `@media (max-width: 800px)` block in `styles.css`, and a wider block folds the top bar into its menu.
 - Keep `docs/` in step with user-visible or structural changes.
-- When a change alters what the screenshots in `docs/screenshots/` show (a view, a dialog, a control, a printed sheet, the colours), retake them in the same PR with `npm run screenshots`. The developer guide says what the script needs.
+- When a change alters what the screenshots in `docs/screenshots/` show (a view, a dialog, a control, a printed sheet, the colours), retake them in the same PR: add the `screenshots` label to the PR, and CI commits new ones to its branch. Or run `npm run screenshots` locally; the developer guide says what the script needs. Look at the result either way. Do not leave them stale with a note in the PR description.
 
 ## Commits
 

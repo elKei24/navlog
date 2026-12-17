@@ -1,0 +1,90 @@
+# Retakes the screenshots in docs/screenshots/ when a pull request gets the `screenshots` label,
+# commits them to the pull request's branch and removes the label again, so that adding it once
+# more takes them again.
+name: Screenshots
+
+on:
+  pull_request:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Runs the code of the pull request, so it gets no token that can push.
+  take:
+    # A pull request from a fork gets neither the secret nor the push.
+    if: github.event.label.name == 'screenshots' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # The app asks for system-ui, which is the wide DejaVu Sans on the runner and wraps the top bar.
+      - name: Use Inter as the system font
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y --no-install-recommends fonts-inter
+          mkdir -p ~/.config/fontconfig
+          cat > ~/.config/fontconfig/fonts.conf <<'EOF'
+          <?xml version="1.0"?>
+          <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+          <fontconfig>
+            <alias><family>system-ui</family><prefer><family>Inter</family></prefer></alias>
+            <alias><family>sans-serif</family><prefer><family>Inter</family></prefer></alias>
+          </fontconfig>
+          EOF
+          fc-match system-ui
+      # Google Chrome is part of the runner image.
+      - run: npm run screenshots
+        env:
+          OPENAIP_TOKEN: ${{ secrets.OPENAIP_TOKEN }}
+      - uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: docs/screenshots/
+
+  # Installs and runs nothing from the pull request before it pushes.
+  push:
+    needs: take
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+          # A push with the workflow token would start no CI run; a push with this personal token does.
+          token: ${{ secrets.SCREENSHOTS_TOKEN }}
+      - uses: actions/download-artifact@v8
+        with:
+          name: screenshots
+          path: docs/screenshots/
+      - run: |
+          git add docs/screenshots
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'docs: retake the screenshots'
+          git push
+
+  unlabel:
+    needs: [take, push]
+    if: always() && github.event.label.name == 'screenshots'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - run: gh pr edit "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --remove-label screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
