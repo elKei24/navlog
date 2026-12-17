@@ -172,27 +172,114 @@ export function parseForecast(
   return { source: 'open-meteo', fetchedAt, date, start: new Date(start).toISOString(), points };
 }
 
-/** Fetches the forecast for the inputs on the date. Throws with a readable message when it cannot. */
+/** A request without an answer is given up after this long. */
+export const FETCH_TIMEOUT_MS = 20_000;
+
+/** Why a fetch failed, and whether the same request can succeed later. */
+export class ForecastError extends Error {
+  constructor(
+    message: string,
+    /** False for a request Open-Meteo refuses or answers with something unreadable. */
+    readonly retryable: boolean,
+    /** How long Open-Meteo asks to wait, when it says so. */
+    readonly retryAfterMs?: number,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
+}
+
+const RETRY_DELAYS_MS = [5_000, 15_000, 60_000, 300_000];
+
+/** How long to wait before the next try after this many failures in a row. */
+export function retryDelayMs(failures: number, retryAfterMs?: number): number {
+  const backoff = RETRY_DELAYS_MS[Math.min(failures, RETRY_DELAYS_MS.length) - 1]!;
+  // One second more than asked for: the limit of Open-Meteo resets on the full second.
+  return retryAfterMs === undefined ? backoff : Math.max(backoff, retryAfterMs + 1000);
+}
+
+/**
+ * Fetches the forecast for the inputs on the date. Throws a `ForecastError` with a readable
+ * message when it cannot, and the reason of the signal when that aborts it.
+ */
 export async function fetchForecast(
   inputs: ForecastInput[],
   date: string,
   signal?: AbortSignal,
 ): Promise<Forecast> {
   const url = forecastUrl(inputs, date);
-  let response: Response;
+  const request = new AbortController();
+  const abort = () => request.abort(signal?.reason);
+  if (signal?.aborted) abort();
+  signal?.addEventListener('abort', abort);
+  const timeout = setTimeout(
+    () => request.abort(new ForecastError('Open-Meteo did not answer', true)),
+    FETCH_TIMEOUT_MS,
+  );
   try {
-    response = await fetch(url, { signal });
+    const response = await fetch(url, { signal: request.signal });
+    const body: unknown = await response.json().catch(() => null);
+    if (request.signal.aborted) throw request.signal.reason;
+    if (!response.ok) {
+      const reason =
+        body && typeof body === 'object' && 'reason' in body && typeof body.reason === 'string'
+          ? body.reason
+          : `Open-Meteo answered ${response.status}`;
+      const seconds = Number(response.headers.get('Retry-After') ?? NaN);
+      throw new ForecastError(
+        reason,
+        response.status === 429 || response.status >= 500,
+        Number.isFinite(seconds) ? seconds * 1000 : undefined,
+      );
+    }
+    try {
+      return parseForecast(body, inputs, date);
+    } catch (e) {
+      throw new ForecastError(e instanceof Error ? e.message : String(e), false, undefined, {
+        cause: e,
+      });
+    }
   } catch (e) {
-    if (signal?.aborted) throw e;
-    throw new Error('No connection to Open-Meteo', { cause: e });
+    if (e instanceof ForecastError || signal?.aborted) throw e;
+    throw new ForecastError('No connection to Open-Meteo', true, undefined, { cause: e });
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener('abort', abort);
   }
-  const body: unknown = await response.json().catch(() => null);
-  if (!response.ok) {
-    const reason =
-      body && typeof body === 'object' && 'reason' in body && typeof body.reason === 'string'
-        ? body.reason
-        : `Open-Meteo answered ${response.status}`;
-    throw new Error(reason);
+}
+
+/** Resolves after the time; rejects with the reason of the signal when that aborts first. */
+const sleep = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const abort = () => {
+      clearTimeout(timer);
+      reject(signal!.reason as Error);
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', abort);
+      resolve();
+    }, ms);
+    signal?.addEventListener('abort', abort, { once: true });
+  });
+
+/**
+ * Fetches the forecast and, when that fails for a reason that can pass (no connection, no answer,
+ * too many requests, a server error), tries again after a growing pause until it has it or the
+ * signal aborts. `onFailure` gets the message of each failed try that another one follows.
+ */
+export async function fetchForecastRetrying(
+  inputs: ForecastInput[],
+  date: string,
+  signal: AbortSignal | undefined,
+  onFailure: (message: string) => void,
+): Promise<Forecast> {
+  for (let failures = 1; ; failures++) {
+    try {
+      return await fetchForecast(inputs, date, signal);
+    } catch (e) {
+      if (!(e instanceof ForecastError) || !e.retryable) throw e;
+      onFailure(e.message);
+      await sleep(retryDelayMs(failures, e.retryAfterMs), signal);
+    }
   }
-  return parseForecast(body, inputs, date);
 }
