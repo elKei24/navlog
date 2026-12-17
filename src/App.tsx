@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useState } from 'react';
+import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
 import { AircraftDialog } from './components/AircraftDialog';
 import { DataDialog } from './components/DataDialog';
 import { SettingsDialog } from './components/SettingsDialog';
@@ -80,6 +80,22 @@ export function App() {
   // Counts the saves of the OpenAIP key, so that the map rebuilds its overlay.
   const [aeroKeyVersion, aeroKeyChanged] = useReducer((n: number) => n + 1, 0);
   const [menuOpen, setMenuOpen] = useState(false);
+  const topbarRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!topbarRef.current?.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   // A navlog the URL names but this browser does not have stays missing, instead of another one
   // turning up in its place: the link may come from a different browser, or the navlog is deleted.
   const navlog =
@@ -160,7 +176,7 @@ export function App() {
 
   return (
     <>
-      <header className="topbar">
+      <header className="topbar" ref={topbarRef}>
         <h1>
           <CompassIcon width={22} height={22} />
           <span className="title-text">Navlog</span>

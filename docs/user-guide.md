@@ -24,7 +24,7 @@ Everything you enter is stored in the browser you use, on the device you use. No
 
 ![The map with the route and the navlog table below it](screenshots/desktop-map.jpg)
 
-The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance, the weather forecast and the OpenAIP key, see below).
+The top bar holds the list of your navlogs and the buttons to create, duplicate and delete one, and to open the aircraft settings, the export and import dialog and the settings (the appearance, the weather forecast and the OpenAIP key, see below). In a narrow window these buttons are in the menu behind the **☰** button.
 
 Every field and every number explains itself. On a desktop, rest the pointer on a label, on a column header of the legs table or on a value in a leg row, or put the cursor into a field: a note says what the field is for and how to use it, and for a computed value how it came about from the inputs, for instance "85 kt: CAS 80 kt at a pressure altitude of 3601 ft and 13 °C". On a phone, tap a column header, a value in a leg row or the ⓘ next to a label; tap anywhere else to close the note. Until you have a navlog, the app shows the first steps instead of the map.
 

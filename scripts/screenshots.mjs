@@ -28,7 +28,8 @@ const openaipKey =
 if (!openaipKey)
   console.warn('No OPENAIP_TOKEN: the map is taken without the aeronautical overlay.');
 
-const DESKTOP = { width: 1280, height: 800 };
+// Wider than the breakpoint at which the top bar folds its buttons into a menu.
+const DESKTOP = { width: 1600, height: 1000 };
 // Tall enough for the whole sheet: an element screenshot shows only what its scroll box shows.
 const PRINT = { width: 1280, height: 1000 };
 const PHONE = { width: 390, height: 664 };
@@ -108,7 +109,7 @@ try {
   // Desktop: the map with a waypoint selected and the legs below, the flight tab, the
   // aircraft dialog.
   if (['desktop-map', 'desktop-flight', 'aircraft'].some(wanted)) {
-    const context = await newContext(DESKTOP, 2);
+    const context = await newContext(DESKTOP, 1.6);
     const page = await open(context, '');
     await mapIdle(page);
     await marker(page, 2).click();
