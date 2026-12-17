@@ -129,7 +129,13 @@ try {
     const name = layout === 'classic' ? 'print' : 'kneeboard';
     if (!wanted(name)) continue;
     const context = await newContext(PRINT, 2);
+    // The sheet has no mark for forecast values, so wait for the answer itself.
+    const forecast = context.waitForEvent('response', {
+      predicate: (r) => r.url().includes('open-meteo.com') && r.ok(),
+      timeout: 20_000,
+    });
     const page = await open(context, '/print', { 'navlog.printLayout': layout });
+    await forecast;
     await page.locator('.sheet').waitFor();
     await page.waitForTimeout(300);
     await shot(name, page.locator('.sheet'));
