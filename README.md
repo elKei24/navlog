@@ -19,6 +19,7 @@ A VFR navigation log that runs entirely in the browser. Place the waypoints on a
 - **Your aircraft.** Cruise and climb speeds, rate of climb, fuel flow and the compass deviation card, kept per aircraft.
 - **Fuel plan.** Taxi, trip, contingency, alternate, final reserve and additional distance against the fuel on board.
 - **Print to PDF.** An A4 landscape sheet in the layout of the traditional form, with room for the actual times, or a kneeboard sheet reduced to what is needed in flight.
+- **Explains itself.** Every field and every number has a help text: what it is for, and for a computed value how it came about from the inputs. Hover over it, or tap it on a phone.
 - **Phone and desktop.** One layout for a large screen, and a map, a table and a flight view with a bottom navigation on a phone.
 - **Your data stays yours.** Everything lives in the browser. Export a single navlog, a single aircraft or everything as JSON and import it on another device.
 

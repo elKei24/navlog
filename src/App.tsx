@@ -10,6 +10,7 @@ import { compute } from './model/compute';
 import { newId, newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
 import { PrintView } from './print/PrintView';
+import { HelpLayer } from './ui/help';
 import {
   CompassIcon,
   GitHubIcon,
@@ -344,13 +345,15 @@ export function App() {
             )}
           </>
         ) : (
-          <p className="hint empty">
-            {missing
-              ? 'This link leads to a navlog that is not stored in this browser. Navlogs are kept on the device they were made on; export and import carries them over.'
-              : 'Create a navlog to start planning.'}
-          </p>
+          <EmptyState
+            missing={missing}
+            first={db.navlogs.length === 0}
+            onCreate={create}
+            onAircraft={() => setAircraftOpen(true)}
+          />
         )}
       </main>
+      <HelpLayer />
       <AircraftDialog open={aircraftOpen} onClose={() => setAircraftOpen(false)} />
       <DataDialog open={dataOpen} onClose={() => setDataOpen(false)} current={navlog} />
       <SettingsDialog
@@ -360,5 +363,61 @@ export function App() {
         onAeroKeyChange={aeroKeyChanged}
       />
     </>
+  );
+}
+
+/** What the main area shows without a navlog: a notice for a dead link, the first steps for a new user. */
+function EmptyState({
+  missing,
+  first,
+  onCreate,
+  onAircraft,
+}: {
+  missing: boolean;
+  first: boolean;
+  onCreate: () => void;
+  onAircraft: () => void;
+}) {
+  if (missing)
+    return (
+      <p className="hint empty">
+        This link leads to a navlog that is not stored in this browser. Navlogs are kept on the
+        device they were made on; export and import carries them over.
+      </p>
+    );
+  if (!first)
+    return <p className="hint empty">Choose a navlog in the top bar, or create one with New.</p>;
+  return (
+    <div className="empty start">
+      <h2>Plan a VFR flight</h2>
+      <ol>
+        <li>
+          <b>Add your aircraft</b>: its speeds, rate of climb, fuel flow and compass deviation card.
+        </li>
+        <li>
+          <b>Create a navlog</b> and click on the map to place the waypoints. Drag them to move
+          them.
+        </li>
+        <li>
+          <b>Enter what you know</b>: the weather at the waypoints where you have a forecast, the
+          fuel on board in the Fuel tab. The log computes the rest.
+        </li>
+        <li>
+          <b>Print</b> the sheet, or save it as a PDF.
+        </li>
+      </ol>
+      <p className="hint">
+        Every field and number explains itself: rest the pointer on it, or tap it or the ⓘ next to
+        it on a phone. Nothing leaves this browser; export keeps a backup.
+      </p>
+      <div className="start-actions">
+        <button type="button" onClick={onAircraft}>
+          Aircraft
+        </button>
+        <button type="button" className="primary" onClick={onCreate}>
+          New navlog
+        </button>
+      </div>
+    </div>
   );
 }

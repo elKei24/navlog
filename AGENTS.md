@@ -10,6 +10,7 @@ Read `docs/developer-guide.md` for the code layout, the data model and how `comp
 - `src/nav/` is pure, React-free maths with a `.test.ts` next to every file. Keep it that way and add tests for new maths.
 - Changing `Navlog` or `Waypoint` in `src/model/types.ts`: add the default in `factory.ts` and fill it in for old data in `upgrade.ts`, so stored and imported data keep loading. `upgrade.test.ts` checks this against the frozen stored navlogs in `upgrade.fixtures.ts`; add a fixture when the stored shape changes.
 - Units: NM, kt, ft, degrees true unless named otherwise, hPa, °C, minutes. Keep headings as numbers and format only for display.
+- Every field and column has a help text in `HELP` (`src/model/help.ts`), attached with `Field` or `help()` from `src/ui/help.tsx`; a new computed value of a leg gets a case in `legHelp`. Keep the texts in the voice of the existing ones.
 - No analytics and no third-party scripts beyond the map tiles and imagery. Nothing leaves the device.
 - Check changes to the UI in a narrow window too; the phone layout is the `@media (max-width: 800px)` block in `styles.css`.
 - Keep `docs/` in step with user-visible or structural changes.

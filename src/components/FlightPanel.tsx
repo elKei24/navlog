@@ -11,7 +11,9 @@ import type {
   FrequencySectionKind,
   Navlog,
 } from '../model/types';
+import type { HelpKey } from '../model/help';
 import { NumField, TextField } from '../ui/fields';
+import { Field, help, HelpIcon } from '../ui/help';
 
 /** The tabs of the table part besides the legs, each a section of this panel. */
 export type FlightTab = 'flight' | 'fuel' | 'weather' | 'frequencies';
@@ -56,76 +58,66 @@ function FlightSection({ navlog, aircraft, set }: SectionProps) {
   return (
     <section className="card card-flight">
       <div className="grid2">
-        <label>
-          Title
+        <Field label="Title" help="title">
           <TextField value={navlog.title} onCommit={(v) => set({ title: v })} />
-        </label>
-        <label>
-          Date
+        </Field>
+        <Field label="Date" help="date">
           <input type="date" value={navlog.date} onChange={(e) => set({ date: e.target.value })} />
-        </label>
-        <label>
-          Pilot
+        </Field>
+        <Field label="Pilot" help="pilot">
           <TextField value={navlog.pilot} onCommit={(v) => set({ pilot: v })} />
-        </label>
-        <label>
-          Call sign
+        </Field>
+        <Field label="Call sign" help="callsign">
           <TextField
             value={navlog.callsign}
             onCommit={(v) => set({ callsign: v })}
             placeholder={defaultCallsign(aircraft)}
           />
-        </label>
-        <label title="Empty: the first waypoint of the route">
-          Departure
+        </Field>
+        <Field label="Departure" help="departure">
           <TextField
             value={navlog.departure}
             onCommit={(v) => set({ departure: v })}
             placeholder={navlog.waypoints[0]?.name || 'first waypoint'}
           />
-        </label>
-        <label title="Empty: the last waypoint of the route">
-          Destination
+        </Field>
+        <Field label="Destination" help="destination">
           <TextField
             value={navlog.destination}
             onCommit={(v) => set({ destination: v })}
             placeholder={navlog.waypoints[navlog.waypoints.length - 1]?.name || 'last waypoint'}
           />
-        </label>
-        <label>
-          Alternate
+        </Field>
+        <Field label="Alternate" help="alternate">
           <TextField
             value={navlog.alternate}
             onCommit={(v) => set({ alternate: v })}
             placeholder={PLACEHOLDER.alternate}
           />
-        </label>
-        <label>
-          Field elevation {dep || 'departure'}
+        </Field>
+        <Field label={`Field elevation ${dep || 'departure'}`} help="fieldElevation">
           <TextField
             value={navlog.fieldElevationDeparture}
             onCommit={(v) => set({ fieldElevationDeparture: v })}
             placeholder={PLACEHOLDER.fieldElevationDeparture}
           />
-        </label>
-        <label>
-          Field elevation {dest || 'destination'}
+        </Field>
+        <Field label={`Field elevation ${dest || 'destination'}`} help="fieldElevation">
           <TextField
             value={navlog.fieldElevationDestination}
             onCommit={(v) => set({ fieldElevationDestination: v })}
             placeholder={PLACEHOLDER.fieldElevationDestination}
           />
-        </label>
+        </Field>
       </div>
-      <label>
-        Notes
+      <Field label="Notes" help="notes">
         <textarea
           value={navlog.notes}
           onChange={(e) => set({ notes: e.target.value })}
           rows={4}
           placeholder="Printed in the notes box of the log"
         />
-      </label>
+      </Field>
     </section>
   );
 }
@@ -143,7 +135,7 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
       </p>
       <table className="fuel-table">
         <tbody>
-          <FuelRow label="Taxi" unit={unit}>
+          <FuelRow label="Taxi" help="taxi" unit={unit}>
             <NumField
               value={navlog.taxiFuel || undefined}
               onCommit={(v) => set({ taxiFuel: v ?? 0 })}
@@ -152,17 +144,19 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
           </FuelRow>
           <FuelRow
             label="Trip"
+            help="trip"
             unit={unit}
             value={f.trip}
             note={`${round(computed.totalTime)} min`}
           />
           <FuelRow
             label="Contingency"
+            help="contingency"
             unit={unit}
             value={f.contingency}
             note="max(5 min, 5 % of trip)"
           />
-          <FuelRow label="Alternate" unit={unit} note={navlog.alternate}>
+          <FuelRow label="Alternate" help="alternateFuel" unit={unit} note={navlog.alternate}>
             <NumField
               value={navlog.alternateFuel || undefined}
               onCommit={(v) => set({ alternateFuel: v ?? 0 })}
@@ -171,6 +165,7 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
           </FuelRow>
           <FuelRow
             label="Final reserve"
+            help="reserve"
             unit={unit}
             value={f.reserve}
             note={
@@ -187,13 +182,21 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
           />
           <FuelRow
             label="Additional"
+            help="additional"
             unit={unit}
             value={f.extra}
             note={`${navlog.extraDistance} NM, ${round(computed.extra.time)} min`}
           />
-          <FuelRow label="Required" unit={unit} value={f.required} className="total" />
+          <FuelRow
+            label="Required"
+            help="required"
+            unit={unit}
+            value={f.required}
+            className="total"
+          />
           <FuelRow
             label="On board"
+            help="onBoard"
             unit={unit}
             note={
               f.flow > 0 && navlog.fuelOnBoard > 0
@@ -209,6 +212,7 @@ function FuelSection({ navlog, aircraft, computed, set }: SectionProps) {
           </FuelRow>
           <FuelRow
             label="Margin"
+            help="margin"
             unit={unit}
             value={f.margin}
             note={f.flow > 0 ? `${round((f.margin / f.flow) * 60)} min` : ''}
@@ -230,35 +234,31 @@ function WeatherSection({ navlog, set }: SectionProps) {
         in the legs tab, at the waypoints where you have it.
       </p>
       <div className="grid2">
-        <label>
-          Wind direction (°T)
+        <Field label="Wind direction (°T)" help="dwWindDir">
           <NumField
             value={dw.windDir}
             onCommit={(v) => set({ defaultWeather: { ...dw, windDir: v ?? 0 } })}
           />
-        </label>
-        <label>
-          Wind speed (kt)
+        </Field>
+        <Field label="Wind speed (kt)" help="dwWindSpeed">
           <NumField
             value={dw.windSpeed}
             onCommit={(v) => set({ defaultWeather: { ...dw, windSpeed: v ?? 0 } })}
           />
-        </label>
-        <label>
-          QNH (hPa)
+        </Field>
+        <Field label="QNH (hPa)" help="dwQnh">
           <NumField
             value={dw.qnh}
             onCommit={(v) => set({ defaultWeather: { ...dw, qnh: v ?? 1013 } })}
           />
-        </label>
-        <label>
-          Temperature at sea level (°C)
+        </Field>
+        <Field label="Temperature at sea level (°C)" help="dwTemp">
           <NumField
             value={dw.temp}
             onCommit={(v) => set({ defaultWeather: { ...dw, temp: v ?? null } })}
             placeholder="ISA"
           />
-        </label>
+        </Field>
       </div>
       <p className="hint">
         Wind is interpolated between the waypoints where it is entered, temperature with the ISA
@@ -326,6 +326,7 @@ function FrequenciesSection({ navlog, set }: SectionProps) {
 /** One line of the fuel plan: label, a typed or a computed quantity, the unit and a short note. */
 function FuelRow({
   label,
+  help: key,
   unit,
   value,
   note,
@@ -333,6 +334,7 @@ function FuelRow({
   children,
 }: {
   label: string;
+  help: HelpKey;
   unit: string;
   value?: number;
   note?: ReactNode;
@@ -341,7 +343,10 @@ function FuelRow({
 }) {
   return (
     <tr className={className}>
-      <th>{label}</th>
+      <th {...help(key)}>
+        {label}
+        <HelpIcon />
+      </th>
       <td className="val">{children ?? round(value ?? 0, 1)}</td>
       <td className="unit">{unit}</td>
       <td className="note">{note}</td>
@@ -368,17 +373,15 @@ function FrequencySectionEditor({
   return (
     <div className="freq-list">
       <div className="freq-head">
-        <span className="freq-kind">{KIND_LABEL[section.kind]}</span>
+        <span className="freq-kind" {...help('freqSection')}>
+          {KIND_LABEL[section.kind]}
+          <HelpIcon />
+        </span>
         <TextField
           value={section.title}
           onCommit={(v) => onChange({ ...section, title: v })}
           placeholder={fallback || (section.kind === 'custom' ? 'Title' : KIND_LABEL[section.kind])}
           aria-label="Section title"
-          title={
-            section.kind === 'custom'
-              ? 'Title of the section'
-              : `Empty: the ${KIND_LABEL[section.kind].toLowerCase()} of the flight`
-          }
         />
         <button
           type="button"

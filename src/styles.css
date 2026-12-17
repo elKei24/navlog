@@ -205,6 +205,105 @@ label > textarea {
   flex: 1;
 }
 
+/* Help. Elements with data-help open the popover (src/ui/help.tsx): labels and column headers
+   carry an ⓘ or a dotted underline as a sign, the values of a leg only the help cursor. */
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.help-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin: -1px 0;
+  color: var(--faint);
+  cursor: help;
+  flex: none;
+  vertical-align: -3px;
+}
+.help-icon svg {
+  display: block;
+}
+.help-icon:hover,
+[data-help]:hover > .help-icon,
+[data-help]:hover > .field-label > .help-icon {
+  color: var(--accent);
+}
+th[data-help],
+td[data-help]:not(:has(input)),
+legend[data-help],
+.freq-kind[data-help],
+label[data-help] > .field-label {
+  cursor: help;
+}
+th[data-help] > span {
+  text-decoration: underline dotted var(--faint);
+  text-underline-offset: 3px;
+}
+.help-pop {
+  /* The popover attribute puts it in the top layer; its browser styles are replaced here. */
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  z-index: 1000;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 16px));
+  padding: 8px 11px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow: visible;
+  pointer-events: none;
+  animation: help-in 0.12s ease-out;
+}
+.help-pop.pinned {
+  pointer-events: auto;
+}
+.help-pop b {
+  display: block;
+  margin-bottom: 3px;
+  font-weight: 650;
+}
+.help-pop p {
+  margin: 0;
+}
+.help-pop p + p {
+  margin-top: 6px;
+}
+/* The arrow, under --arrow-x from the left edge, towards the element. */
+.help-pop::before {
+  content: '';
+  position: absolute;
+  left: calc(var(--arrow-x, 50%) - 6px);
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: inherit;
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+.help-pop[data-place='below']::before {
+  top: -6px;
+}
+.help-pop[data-place='above']::before {
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+@keyframes help-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 /* Top bar */
 .topbar {
   display: flex;
@@ -305,6 +404,44 @@ label > textarea {
   padding: 48px 24px;
   text-align: center;
   font-size: 16px;
+}
+/* The first steps, shown while there is no navlog yet. */
+.start {
+  align-self: center;
+  max-width: 520px;
+  width: 100%;
+  margin: 24px;
+  padding: 24px 28px;
+  text-align: left;
+  font-size: 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+}
+.start h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.start ol {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.45;
+}
+.start .hint {
+  margin: 14px 0 0;
+  line-height: 1.45;
+}
+.start-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
 }
 
 /* Dialogs */
@@ -1032,6 +1169,10 @@ input.inherited::placeholder {
   padding: 0 12px 0 0;
   color: var(--muted);
   white-space: nowrap;
+  cursor: help;
+}
+.fuel-table th .help-icon {
+  margin-left: 2px;
 }
 .fuel-table td {
   padding: 0;
@@ -1094,12 +1235,18 @@ input.inherited::placeholder {
   font-weight: 600;
 }
 .freq-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--muted);
   font-weight: 600;
   min-width: 70px;
+}
+.deviation-card legend .help-icon {
+  margin-left: 2px;
 }
 .freq-add {
   display: flex;
@@ -1351,6 +1498,16 @@ input.inherited::placeholder {
   .wp-card-actions button,
   .col-actions button {
     min-height: 34px;
+  }
+  /* A finger needs more than the 16 px icon: the padding widens the tap area without moving it. */
+  .help-icon {
+    width: 28px;
+    height: 28px;
+    margin: -7px -6px;
+  }
+  .start {
+    margin: 12px;
+    padding: 18px;
   }
   .toolbar {
     gap: 6px;

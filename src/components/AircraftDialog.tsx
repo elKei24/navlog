@@ -5,6 +5,7 @@ import { actions, useDatabase } from '../model/store';
 import type { Aircraft } from '../model/types';
 import { CARD_HEADINGS } from '../nav/compass';
 import { NumField, TextField } from '../ui/fields';
+import { Field, help, HelpIcon } from '../ui/help';
 import { NARROW, useMediaQuery } from '../ui/useMediaQuery';
 
 export function AircraftDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -117,28 +118,24 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
   return (
     <form className="aircraft-form" onSubmit={(e) => e.preventDefault()}>
       <div className="grid2">
-        <label>
-          Registration
+        <Field label="Registration" help="acRegistration">
           <TextField value={aircraft.registration} onCommit={(v) => update({ registration: v })} />
-        </label>
-        <label>
-          Type
+        </Field>
+        <Field label="Type" help="acType">
           <TextField
             value={aircraft.type}
             onCommit={(v) => update({ type: v })}
             placeholder={PLACEHOLDER.aircraftType}
           />
-        </label>
-        <label title="Empty: the registration">
-          Call sign
+        </Field>
+        <Field label="Call sign" help="acCallsign">
           <TextField
             value={aircraft.callsign}
             onCommit={(v) => update({ callsign: v })}
             placeholder={aircraft.registration}
           />
-        </label>
-        <label>
-          Fuel unit
+        </Field>
+        <Field label="Fuel unit" help="acFuelUnit">
           <select
             value={aircraft.fuelUnit}
             onChange={(e) => update({ fuelUnit: e.target.value as Aircraft['fuelUnit'] })}
@@ -146,33 +143,31 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
             <option value="gal">US gallons</option>
             <option value="L">litres</option>
           </select>
-        </label>
-        <label>
-          Cruise CAS (kt)
+        </Field>
+        <Field label="Cruise CAS (kt)" help="acCruiseCas">
           <NumField value={aircraft.cruiseCas} onCommit={(v) => update({ cruiseCas: v ?? 0 })} />
-        </label>
-        <label>
-          Climb CAS (kt)
+        </Field>
+        <Field label="Climb CAS (kt)" help="acClimbCas">
           <NumField value={aircraft.climbCas} onCommit={(v) => update({ climbCas: v ?? 0 })} />
-        </label>
-        <label>
-          Rate of climb (ft/min)
+        </Field>
+        <Field label="Rate of climb (ft/min)" help="acClimbRate">
           <NumField value={aircraft.climbRate} onCommit={(v) => update({ climbRate: v ?? 0 })} />
-        </label>
-        <label>
-          Rate of descent (ft/min)
+        </Field>
+        <Field label="Rate of descent (ft/min)" help="acDescentRate">
           <NumField
             value={aircraft.descentRate}
             onCommit={(v) => update({ descentRate: v ?? 0 })}
           />
-        </label>
-        <label>
-          Fuel flow ({aircraft.fuelUnit}/h)
+        </Field>
+        <Field label={`Fuel flow (${aircraft.fuelUnit}/h)`} help="acFuelFlow">
           <NumField value={aircraft.fuelFlow} onCommit={(v) => update({ fuelFlow: v ?? 0 })} />
-        </label>
+        </Field>
       </div>
       <fieldset className="deviation-card">
-        <legend>Compass deviation card</legend>
+        <legend {...help('acDeviationCard')}>
+          Compass deviation card
+          <HelpIcon />
+        </legend>
         <p className="hint">For each magnetic heading, the compass heading to steer.</p>
         <div className="deviation-grid">
           {CARD_HEADINGS.map((h, i) => (
@@ -187,14 +182,13 @@ function AircraftForm({ aircraft, onDelete }: { aircraft: Aircraft; onDelete: ()
           ))}
         </div>
       </fieldset>
-      <label>
-        Notes
+      <Field label="Notes" help="acNotes">
         <textarea
           value={aircraft.notes}
           onChange={(e) => update({ notes: e.target.value })}
           rows={2}
         />
-      </label>
+      </Field>
       <div className="form-actions">
         <button type="button" className="danger" onClick={onDelete}>
           Delete aircraft
