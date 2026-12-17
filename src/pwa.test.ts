@@ -31,6 +31,12 @@ describe('web app manifest', () => {
     expect(manifest.icons.some((i) => i.src.endsWith('.svg'))).toBe(true);
   });
 
+  it('lets the page extend under the system bars, which the styles keep clear', () => {
+    // An installed app on Android is drawn edge to edge; without viewport-fit=cover the page
+    // reports no safe-area insets and the bottom navigation ends up behind the navigation bar.
+    expect(page).toMatch(/<meta name="viewport" content="[^"]*\bviewport-fit=cover\b[^"]*" \/>/);
+  });
+
   it('is linked from the page, with the touch icon and the favicon', () => {
     expect(page).toContain('<link rel="manifest" href="/manifest.webmanifest" />');
     expect(page).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png" />');

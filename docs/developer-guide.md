@@ -219,6 +219,8 @@ The kneeboard sheet is two grid columns with a gutter for the fold; its route st
 
 `useMediaQuery('(max-width: 800px)')` decides between the two layouts in `App`. On a phone the map and the table part are separate views with a bottom navigation (the print view is the third), the tab strip of the table part scrolls sideways, the top bar actions move into a menu, and dialogs are full-screen with a scrolling body. The CSS for it is the `@media (max-width: 800px)` block in `styles.css`. Inputs are 16 px there so that iOS does not zoom into them.
 
+The viewport meta tag in `index.html` has `viewport-fit=cover`: an installed app on Android is drawn edge to edge, under the status bar and the navigation bar, and only with it does the page get the size of those bars as `env(safe-area-inset-*)`; without it the insets are zero and the bottom navigation sits behind the navigation bar. `styles.css` pads the top bar by the top inset, the bottom navigation (and `.main` without one) by the bottom inset, the root element by the side insets, and the full-screen dialogs on phones by all four. On a desktop and in a browser tab the insets are zero and nothing changes.
+
 ## Offline and installation
 
 The app is a progressive web app: a web app manifest makes it installable, and a service worker keeps a copy of the build on the device, so that the installed app, or the page in a browser that has opened it once, starts without a connection. Nothing of this touches the data, which is in localStorage either way, and nothing is sent anywhere. The map tiles come from other origins and are not cached: offline, the map stays empty and everything else works.
