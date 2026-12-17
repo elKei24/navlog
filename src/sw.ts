@@ -2,9 +2,9 @@
 // connection and the browser offers to install it. The Vite plugin in vite.config.ts compiles this
 // file to sw.js and fills in the two placeholders from the build: every file of the build goes
 // into one cache, named after the build, and is served from there. A new build makes a new
-// worker; it fills its own cache while the old one still serves, and takes over when the app asks
-// it to (see src/pwa.ts), which is when the old caches go. The map tiles come from other origins
-// and are not touched here.
+// worker; it fills its own cache while the old one still serves, then takes over at once and
+// drops the old caches, and the open pages reload (see src/pwa.ts). The map tiles come from
+// other origins and are not touched here.
 //
 // This file is compiled on its own, with the DOM typings of the rest of the project, so the few
 // worker types it needs are declared here instead of pulling in the webworker lib.
@@ -21,15 +21,11 @@ interface FetchEvent extends ExtendableEvent {
   readonly request: Request;
   respondWith(r: Promise<Response> | Response): void;
 }
-interface ExtendableMessageEvent extends ExtendableEvent {
-  readonly data: unknown;
-}
 interface ServiceWorkerScope {
   skipWaiting(): Promise<void>;
   clients: { claim(): Promise<void> };
   addEventListener(type: 'install' | 'activate', listener: (e: ExtendableEvent) => void): void;
   addEventListener(type: 'fetch', listener: (e: FetchEvent) => void): void;
-  addEventListener(type: 'message', listener: (e: ExtendableMessageEvent) => void): void;
 }
 
 const sw = self as unknown as ServiceWorkerScope;
@@ -38,7 +34,13 @@ const CACHE_PREFIX = 'navlog-';
 const base = __PRECACHE__[0]!;
 
 sw.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(__CACHE__).then((cache) => cache.addAll(__PRECACHE__)));
+  // Take over as soon as the cache is complete, instead of waiting for the old pages to close.
+  e.waitUntil(
+    caches
+      .open(__CACHE__)
+      .then((cache) => cache.addAll(__PRECACHE__))
+      .then(() => sw.skipWaiting()),
+  );
 });
 
 sw.addEventListener('activate', (e) => {
@@ -54,11 +56,6 @@ sw.addEventListener('activate', (e) => {
       )
       .then(() => sw.clients.claim()),
   );
-});
-
-// The app tells the waiting worker to take over once the user chose to update.
-sw.addEventListener('message', (e) => {
-  if ((e.data as { type?: string } | null)?.type === 'SKIP_WAITING') void sw.skipWaiting();
 });
 
 sw.addEventListener('fetch', (e) => {

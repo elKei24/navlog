@@ -1,6 +1,6 @@
 // The app's side of working offline and being installed: registers the service worker (src/sw.ts),
-// notices when a new build is waiting and lets the user switch to it, and keeps the browser's
-// offer to install the app for a button in the settings.
+// reloads the page when a new build has taken over, and keeps the browser's offer to install the
+// app for a button in the settings.
 import { useSyncExternalStore } from 'react';
 
 const listeners = new Set<() => void>();
@@ -12,19 +12,12 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
-/** The service worker of a newer build, installed and waiting for the pages of the old one to let go. */
-let waiting: ServiceWorker | null = null;
-
-const setWaiting = (sw: ServiceWorker | null) => {
-  waiting = sw;
-  notify();
-};
-
 /**
  * Registers the service worker in a production build. A new build is noticed when the browser
- * checks for one (on each visit, and here also each time the app comes back into view): its
- * worker installs beside the running one and waits, so that the open page keeps all of its files
- * until the user chooses to update.
+ * checks for one (on each visit, and here also each time the app comes back into view), so
+ * updates arrive while the app is being opened rather than in the middle of planning. The new
+ * worker fills its own cache, takes over and drops the old one, and every open page reloads, so
+ * that none keeps running an old build whose files are gone.
  */
 export function registerServiceWorker() {
   if (!import.meta.env.PROD || !('serviceWorker' in navigator)) return;
@@ -33,39 +26,20 @@ export function registerServiceWorker() {
   // and that is no reason to reload it.
   const hadController = serviceWorker.controller !== null;
   serviceWorker.addEventListener('controllerchange', () => {
-    if (hadController) location.reload();
+    if (!hadController) return;
+    // A number field commits what was typed when it loses the focus; everything else is already
+    // in localStorage.
+    (document.activeElement as HTMLElement | null)?.blur?.();
+    location.reload();
   });
   void serviceWorker
     .register(`${import.meta.env.BASE_URL}sw.js`)
     .then((reg) => {
-      const watch = (sw: ServiceWorker | null) => {
-        if (!sw) return;
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'installed' && serviceWorker.controller) setWaiting(sw);
-        });
-      };
-      if (reg.waiting && serviceWorker.controller) setWaiting(reg.waiting);
-      watch(reg.installing);
-      reg.addEventListener('updatefound', () => watch(reg.installing));
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') void reg.update();
       });
     })
     .catch((err: unknown) => console.warn('Service worker not registered', err));
-}
-
-/** Whether a newer build is ready. `applyUpdate` switches to it, which reloads the page. */
-export const useUpdateReady = (): boolean =>
-  useSyncExternalStore(
-    subscribe,
-    () => waiting !== null,
-    () => false,
-  );
-
-export function applyUpdate() {
-  // The worker activates, takes over every open page of the app, and each of them reloads
-  // (see `controllerchange` above). Everything the user typed is already in localStorage.
-  waiting?.postMessage({ type: 'SKIP_WAITING' });
 }
 
 /** The event Chromium-based browsers fire when the app may be installed; not in the DOM typings. */
@@ -100,6 +74,3 @@ export async function install() {
   notify();
   await prompt.prompt();
 }
-
-/** Whether the app runs as an installed app, in a window of its own, rather than in a browser tab. */
-export const isInstalled = () => matchMedia('(display-mode: standalone)').matches;

@@ -10,7 +10,6 @@ import { compute } from './model/compute';
 import { newId, newNavlog } from './model/factory';
 import { actions, useDatabase } from './model/store';
 import { PrintView } from './print/PrintView';
-import { applyUpdate, useUpdateReady } from './pwa';
 import {
   CompassIcon,
   GitHubIcon,
@@ -79,8 +78,6 @@ export function App() {
   // Counts the saves of the OpenAIP key, so that the map rebuilds its overlay.
   const [aeroKeyVersion, aeroKeyChanged] = useReducer((n: number) => n + 1, 0);
   const [menuOpen, setMenuOpen] = useState(false);
-  // A newer build is installed and waits for the user to switch to it.
-  const updateReady = useUpdateReady();
   // A navlog the URL names but this browser does not have stays missing, instead of another one
   // turning up in its place: the link may come from a different browser, or the navlog is deleted.
   const navlog =
@@ -235,16 +232,6 @@ export function App() {
           <button type="button" onClick={act(() => setSettings({}))}>
             Settings
           </button>
-          {updateReady && (
-            <button
-              type="button"
-              className="primary update"
-              title="A new version of Navlog is ready. Reloads the page."
-              onClick={act(applyUpdate)}
-            >
-              Update
-            </button>
-          )}
           <a
             className="repo-link"
             href="https://github.com/elKei24/navlog"

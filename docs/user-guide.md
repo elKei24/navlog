@@ -154,9 +154,9 @@ To try the app with something in it, import [`examples/castellon-to-valencia.jso
 
 Navlog keeps a copy of itself on your device the first time you open it, so that it starts and works without a connection from then on: in the air, at an airfield without reception, or on a plane's kneeboard. Only the map needs a connection for its tiles; the route, the table, the aircraft and the printing work either way. The data was always on the device, see above.
 
-You can also install Navlog like an app, with an icon on the home screen or in the start menu and a window of its own, without the browser's address bar. **Settings** has an **Install Navlog** button in browsers that offer it that way (Chrome and Edge); the others have it in their own menu: **Add to Home Screen** in the share menu of Safari on an iPhone or iPad, **Add to Home screen** in the menu of Firefox on Android, **Install app** or **Add to Dock** in the menus of Chrome, Edge and Safari on a desktop.
+You can also install Navlog like an app, with an icon on the home screen or in the start menu and a window of its own, without the browser's address bar. **Settings** has an **Install Navlog on this device** button in browsers that offer it that way (Chrome and Edge); the others have it in their own menu: **Add to Home Screen** in the share menu of Safari on an iPhone or iPad, **Add to Home screen** in the menu of Firefox on Android, **Install app** or **Add to Dock** in the menus of Chrome, Edge and Safari on a desktop.
 
-When a new version of Navlog is out, the copy on your device fetches it in the background the next time you open the app with a connection, and an **Update** button appears in the top bar (in the **☰** menu on a phone). Press it when it suits you: the page reloads with the new version, with everything you entered still there. The version that is running is shown next to the GitHub link.
+When a new version of Navlog is out, the copy on your device fetches it in the background the next time you open the app with a connection, and the page reloads with it, with everything you entered still there. The version that is running is shown next to the GitHub link.
 
 ## How the numbers are derived
 

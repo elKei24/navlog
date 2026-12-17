@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { install, isInstalled, useCanInstall } from '../pwa';
+import { install, useCanInstall } from '../pwa';
 import { ThemeField } from './ThemeField';
 import { checkAeroKey, KEY_REJECTED, readAeroKey, storeAeroKey } from './aeroLayers';
 
@@ -12,7 +12,7 @@ interface Props {
   onAeroKeyChange: () => void;
 }
 
-/** The settings that are not about one navlog: the appearance and the user's own OpenAIP API key. */
+/** The settings that are not about one navlog: the appearance, the install button and the user's own OpenAIP API key. */
 export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [text, setText] = useState(readAeroKey);
@@ -78,27 +78,18 @@ export function SettingsDialog({ open, error, onClose, onAeroKeyChange }: Props)
           </button>
         </header>
         <ThemeField />
-        <section className="settings-section">
-          <h3>Offline and as an app</h3>
-          <p className="hint">
-            Once opened, Navlog stays on this device and works without a connection; only the map
-            needs one for its tiles. Installed, it gets an icon on the home screen or in the start
-            menu and a window of its own.
-          </p>
-          {canInstall ? (
+        {canInstall && (
+          // Only while the browser offers it to the page (Chrome, Edge); the others have the
+          // installation in their own menus.
+          <section className="settings-section">
+            <h3>App</h3>
             <div className="settings-actions">
               <button type="button" onClick={() => void install()}>
-                Install Navlog
+                Install Navlog on this device
               </button>
             </div>
-          ) : (
-            <p className="hint">
-              {isInstalled()
-                ? 'Navlog is installed on this device.'
-                : 'To install it, use the browser\u2019s own menu: Install app in Chrome and Edge, Add to Home Screen in Safari on an iPhone or iPad, Add to Home screen in Firefox on Android.'}
-            </p>
-          )}
-        </section>
+          </section>
+        )}
         <section className="settings-section">
           <h3>Aeronautical data</h3>
           <p className="hint">

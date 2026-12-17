@@ -271,9 +271,6 @@ label > textarea {
   box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
-.topbar .update {
-  margin-left: 6px;
-}
 .repo-link {
   display: inline-flex;
   align-items: center;
@@ -1243,9 +1240,6 @@ input.inherited::placeholder {
   .topbar .actions .spacer {
     border-top: 1px solid var(--border);
     margin: 4px 0;
-  }
-  .topbar .actions .update {
-    margin-left: 0;
   }
   .topbar .actions .repo-link {
     margin: 4px 0 0;
