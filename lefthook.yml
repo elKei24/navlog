@@ -2,7 +2,7 @@
 pre-commit:
   jobs:
     - name: format
-      run: npx oxfmt {staged_files}
+      run: npx oxfmt --no-error-on-unmatched-pattern {staged_files}
       glob: '*.{ts,tsx,js,mjs,cjs,json,jsonc,css,html,yml,yaml}'
       stage_fixed: true
     - name: lint
