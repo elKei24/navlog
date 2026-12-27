@@ -34,7 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "conventional-changelog-conventionalcommits": "^10.4.1",
     "lefthook": "^2.3.2",
-    "oxfmt": "^0.83.0",
+    "oxfmt": "^0.84.0",
     "oxlint": "^1.97.0",
     "oxlint-tsgolint": "^7.0.2009",
     "pbf": "^5.2.1",
